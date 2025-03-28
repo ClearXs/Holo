@@ -1,0 +1,11 @@
+[database]
+url=""
+username=""
+password=""
+database=""
+
+[llm]
+url=""
+api_key=""
+
+[vector-store]

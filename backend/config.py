@@ -1,0 +1,61 @@
+
+from dataclasses import dataclass
+from dacite import from_dict
+import os
+import pathlib
+import toml
+
+
+root = os.getcwd()
+
+DEFAULT_CONFIG = """
+[database]
+url=""
+username=""
+password=""
+
+[llm]
+url=""
+api_key=""
+
+[vector-store]
+"""
+
+
+@dataclass
+class LLM:
+    url: str
+    api_key: str
+
+
+@dataclass
+class Database:
+    url: str
+    username: str
+    password: str
+    database: str
+
+
+@dataclass
+class Config:
+    llm: LLM
+
+
+def read_config() -> Config:
+    config_path = pathlib.Path(root).joinpath(
+        'backend').joinpath("config.toml")
+
+    with open(config_path) as f:
+        if f is not None:
+            data = toml.load(f)
+        else:
+            data = toml.loads(DEFAULT_CONFIG)
+
+    return from_dict(data_class=Config, data=data)
+
+
+def write_config(config: Config):
+    config_path = pathlib.Path(root).joinpath(
+        'backend').joinpath("config.toml")
+    
+    
