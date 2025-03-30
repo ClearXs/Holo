@@ -1,11 +1,15 @@
+data_dir='./data'
+
 [database]
-url=""
-username=""
-password=""
-database=""
+host="74.48.78.226"
+username="postgres"
+password="allio"
+database="holo"
 
 [llm]
 url=""
 api_key=""
 
-[vector-store]
+[vector_store]
+host="74.48.78.226"
+port=6000

@@ -51,3 +51,5 @@ todesktop.json
 .pytest_cache
 
 /src-tauri/bin
+
+/data

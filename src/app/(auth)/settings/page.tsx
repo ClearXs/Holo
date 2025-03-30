@@ -9,12 +9,40 @@ import {
 } from '@tabler/icons-react';
 import { Separator } from '@/components/ui/separator';
 import { useState } from 'react';
-import SidebarNav from '@/features/settings/components/sidebar-nav';
+import SidebarNav from '@/components/sidebar-nav';
 import SettingsProfile from '@/features/settings/profile';
 import SettingsAccount from '@/features/settings/account/page';
 import SettingsAppearance from '@/features/settings/appearance/page';
 import SettingsNotifications from '@/features/settings/notifications';
 import SettingsDisplay from '@/features/settings/display';
+
+const sidebarNavItems = [
+  {
+    key: 'profile',
+    title: 'Profile',
+    icon: <IconUser size={18} />,
+  },
+  {
+    key: 'account',
+    title: 'Account',
+    icon: <IconTool size={18} />,
+  },
+  {
+    key: 'appearance',
+    title: 'Appearance',
+    icon: <IconPalette size={18} />,
+  },
+  {
+    key: 'notifications',
+    title: 'Notifications',
+    icon: <IconNotification size={18} />,
+  },
+  {
+    key: 'display',
+    title: 'Display',
+    icon: <IconBrowserCheck size={18} />,
+  },
+];
 
 export default function Settings() {
   const [selectKey, setSelectKey] = useState('profile');
@@ -49,31 +77,3 @@ export default function Settings() {
     </>
   );
 }
-
-const sidebarNavItems = [
-  {
-    key: 'profile',
-    title: 'Profile',
-    icon: <IconUser size={18} />,
-  },
-  {
-    key: 'account',
-    title: 'Account',
-    icon: <IconTool size={18} />,
-  },
-  {
-    key: 'appearance',
-    title: 'Appearance',
-    icon: <IconPalette size={18} />,
-  },
-  {
-    key: 'notifications',
-    title: 'Notifications',
-    icon: <IconNotification size={18} />,
-  },
-  {
-    key: 'display',
-    title: 'Display',
-    icon: <IconBrowserCheck size={18} />,
-  },
-];

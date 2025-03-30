@@ -30,15 +30,24 @@ class LLM:
 
 @dataclass
 class Database:
-    url: str
+    host: str
     username: str
     password: str
     database: str
 
 
 @dataclass
+class VectorStore:
+    host: str
+    port: int
+
+
+@dataclass
 class Config:
+    data_dir: str
     llm: LLM
+    database: Database
+    vector_store: VectorStore
 
 
 def read_config() -> Config:
@@ -57,5 +66,8 @@ def read_config() -> Config:
 def write_config(config: Config):
     config_path = pathlib.Path(root).joinpath(
         'backend').joinpath("config.toml")
-    
-    
+
+    json = config.__dict__.copy()
+
+    with open(config_path, 'w') as f:
+        toml.dump(json, f)

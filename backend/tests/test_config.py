@@ -1,5 +1,5 @@
 import pytest
-from backend.config import read_config
+from backend.configure import read_config
 
 
 @pytest.mark.asyncio

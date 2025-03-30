@@ -1,0 +1,39 @@
+import os
+import pathlib
+from typing import Optional
+from backend.config import Config, read_config
+from backend.data.database import Database
+from backend.data.vector_store import VectorStore
+
+root = os.getcwd()
+
+
+class Configure:
+    data_dir: pathlib.Path = pathlib.Path(root).joinpath("data")
+    database: Optional[Database] = None
+    vector_store: Optional[VectorStore] = None
+    config: Optional[Config] = None
+
+    @staticmethod
+    def reload():
+        Configure.config = read_config()
+        # reload data_dir
+        Configure.data_dir = pathlib.Path(root).joinpath(Configure.data_dir)
+        Configure.database.refresh(Configure.config)
+        Configure.vector_store = VectorStore()
+        Configure.vector_store.refresh(Configure.config)
+
+
+def init_configure():
+    Configure.config = read_config()
+
+    Configure.data_dir = pathlib.Path(root).joinpath(Configure.data_dir)
+
+    if os.path.exists(Configure.data_dir) == False:
+        os.makedirs(Configure.data_dir)
+
+    Configure.database = Database()
+    Configure.database.setup(Configure.config)
+
+    Configure.vector_store = VectorStore()
+    Configure.vector_store.setup(Configure.config)
