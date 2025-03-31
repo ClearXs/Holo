@@ -14,9 +14,10 @@ import Link from 'next/link';
 import React, { useEffect, useState } from 'react';
 import useKnowledgeStore from './store';
 import { useToast } from '@/hooks/use-toast';
-import Documents from '@/features/document/DocumentList';
+import Documents from '@/features/document/Doc';
 import SidebarNav, { SidebarNavProps } from '@/components/sidebar-nav';
 import { GearIcon, ReaderIcon, TargetIcon } from '@radix-ui/react-icons';
+import useDocApi, { type Doc } from '@/services/doc';
 
 const documentSideNavItems: SidebarNavProps['items'] = [
   {
@@ -36,11 +37,11 @@ const documentSideNavItems: SidebarNavProps['items'] = [
   },
 ];
 
-export type DocumentProps = {
+export type DocProps = {
   knowledgeId: string;
 };
 
-const Document: React.FC<DocumentProps> = ({ knowledgeId }) => {
+const Doc: React.FC<DocProps> = ({ knowledgeId }) => {
   const knowledgeApi = useKnowledgeApi();
   const [loading, setLoading] = useState(false);
 
@@ -48,7 +49,6 @@ const Document: React.FC<DocumentProps> = ({ knowledgeId }) => {
   const setKnowledge = useKnowledgeStore((state) => state.setKnowledge);
 
   const { toast } = useToast();
-
   const [selectNavKey, setSelectNavKey] = useState('Document');
 
   useEffect(() => {
@@ -108,7 +108,7 @@ const Document: React.FC<DocumentProps> = ({ knowledgeId }) => {
               </aside>
               <div className='flex w-full'>
                 {selectNavKey === 'Document' && (
-                  <Documents className='w-full' />
+                  <AttachDataDocuments knowledgeId={knowledgeId} />
                 )}
                 {selectNavKey === 'RetrievalTesting' && <></>}
                 {selectNavKey === 'Settings' && <></>}
@@ -121,4 +121,33 @@ const Document: React.FC<DocumentProps> = ({ knowledgeId }) => {
   );
 };
 
-export default Document;
+const AttachDataDocuments: React.FC<{ knowledgeId: string }> = ({
+  knowledgeId,
+}) => {
+  const docApi = useDocApi();
+  const [loading, setLoading] = useState<boolean>(false);
+  const [docs, setDocs] = useState<Doc[]>([]);
+  const { toast } = useToast();
+
+  useEffect(() => {
+    setLoading(true);
+    docApi
+      .list(knowledgeId)
+      .then((res) => {
+        if (res.code === 200) {
+          setDocs(res.data);
+        } else {
+          toast({ variant: 'destructive', content: res.msg });
+        }
+      })
+      .finally(() => setLoading(false));
+  }, []);
+
+  return (
+    <>
+      <Documents docs={docs} className='w-full' />
+    </>
+  );
+};
+
+export default Doc;

@@ -11,7 +11,7 @@ from backend.models import Document, DocumentPublic
 from backend.server.types import R, Page
 
 
-router = APIRouter(prefix="/document", tags=["document"])
+router = APIRouter(prefix="/doc", tags=["doc"])
 
 
 @router.post('/upload', response_model=R[bool])

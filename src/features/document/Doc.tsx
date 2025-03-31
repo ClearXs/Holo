@@ -1,17 +1,20 @@
 'use client';
 
 import { Main } from '@/components/layout/main';
-import { columns } from './components/columns';
 import { DataTable } from './components/data-table';
 import { TasksDialogs } from './components/tasks-dialogs';
 import { TasksPrimaryButtons } from './components/tasks-primary-buttons';
 import TasksProvider from './context/tasks-context';
-import { tasks } from './data/tasks';
 import React from 'react';
+import { Doc } from '@/services/doc';
+import useColumns from './components/columns';
 
-interface DocumentListProps extends React.HTMLAttributes<HTMLElement> {}
+interface DocumentsProps extends React.HTMLAttributes<HTMLElement> {
+  docs: Doc[];
+}
 
-export default function Documents({ ...props }: DocumentListProps) {
+export default function Documents({ docs, ...props }: DocumentsProps) {
+  const columns = useColumns();
   return (
     <TasksProvider>
       <Main {...props}>
@@ -25,7 +28,7 @@ export default function Documents({ ...props }: DocumentListProps) {
           <TasksPrimaryButtons />
         </div>
         <div className='-mx-4 flex-1 overflow-auto px-4 py-1 lg:flex-row lg:space-x-12 lg:space-y-0'>
-          <DataTable data={tasks} columns={columns} />
+          <DataTable data={docs} columns={columns} />
         </div>
       </Main>
       <TasksDialogs />

@@ -26,6 +26,7 @@ api_key=""
 class LLM:
     url: str
     api_key: str
+    model: str
 
 
 @dataclass
@@ -46,6 +47,7 @@ class VectorStore:
 class Config:
     data_dir: str
     llm: LLM
+    embed: LLM
     database: Database
     vector_store: VectorStore
 

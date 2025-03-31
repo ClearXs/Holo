@@ -1,4 +1,4 @@
-import Document from './document';
+import Doc from './doc';
 
 export default async function DocumentPage({
   params,
@@ -7,5 +7,5 @@ export default async function DocumentPage({
 }) {
   const id = (await params).id;
 
-  return <Document knowledgeId={id} />;
+  return <Doc knowledgeId={id} />;
 }

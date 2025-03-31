@@ -13,7 +13,7 @@ const useDocApi = () => {
   const upload = (knowledgeId: string, files: File[]): Promise<R<boolean>> => {
     const body = new FormData();
     files.forEach((file) => body.append('files', file));
-    return fetch(`/backend/doc/upload?knowledgeId=${knowledgeId}`, {
+    return fetch(`/backend/doc/upload?knowledge_id=${knowledgeId}`, {
       method: 'POST',
       headers: {
         'Content-Type': 'multipart/form-data',
@@ -38,7 +38,7 @@ const useDocApi = () => {
     name?: string
   ): Promise<R<Page<Doc>>> => {
     return fetch(
-      `/backend/doc/page?knowledgeId=${knowledgeId}&page=${page}&pageSize=${pageSize}&${
+      `/backend/doc/page?knowledge_id=${knowledgeId}&page=${page}&pageSize=${pageSize}&${
         name !== undefined ? `name=${name}` : ''
       }`,
       {
@@ -50,7 +50,21 @@ const useDocApi = () => {
     });
   };
 
-  return { upload, details, page };
+  const list = (knowledgeId: string, name?: string): Promise<R<Doc[]>> => {
+    return fetch(
+      `/backend/doc/list?knowledge_id=${knowledgeId}${
+        name !== undefined ? `&name=${name}` : ''
+      }`,
+      {
+        method: 'GET',
+        headers: { 'content-type': 'json' },
+      }
+    ).then((res) => {
+      return res.json().then();
+    });
+  };
+
+  return { upload, details, page, list };
 };
 
 export default useDocApi;

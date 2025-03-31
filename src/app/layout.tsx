@@ -11,7 +11,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang='en'>
-      <body className={`antialiased w-[100vw] h-[100vh]`}>
+      <body className={`antialiased w-full h-full`}>
         <FontProvider>{children}</FontProvider>
         <Toaster />
       </body>

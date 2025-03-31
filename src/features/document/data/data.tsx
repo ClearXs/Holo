@@ -1,71 +1,29 @@
 import {
-  IconArrowDown,
-  IconArrowRight,
-  IconArrowUp,
-  IconCircle,
   IconCircleCheck,
   IconCircleX,
   IconExclamationCircle,
   IconStopwatch,
-} from '@tabler/icons-react'
-
-export const labels = [
-  {
-    value: 'bug',
-    label: 'Bug',
-  },
-  {
-    value: 'feature',
-    label: 'Feature',
-  },
-  {
-    value: 'documentation',
-    label: 'Documentation',
-  },
-]
+} from '@tabler/icons-react';
 
 export const statuses = [
   {
-    value: 'backlog',
-    label: 'Backlog',
+    value: 'pending',
+    label: 'Pending',
     icon: IconExclamationCircle,
   },
   {
-    value: 'todo',
-    label: 'Todo',
-    icon: IconCircle,
-  },
-  {
-    value: 'in progress',
-    label: 'In Progress',
+    value: 'progress',
+    label: 'Progress',
     icon: IconStopwatch,
   },
   {
-    value: 'done',
-    label: 'Done',
+    value: 'success',
+    label: 'Success',
     icon: IconCircleCheck,
   },
   {
-    value: 'canceled',
-    label: 'Canceled',
+    value: 'failed',
+    label: 'Failed',
     icon: IconCircleX,
   },
-]
-
-export const priorities = [
-  {
-    label: 'Low',
-    value: 'low',
-    icon: IconArrowDown,
-  },
-  {
-    label: 'Medium',
-    value: 'medium',
-    icon: IconArrowRight,
-  },
-  {
-    label: 'High',
-    value: 'high',
-    icon: IconArrowUp,
-  },
-]
+];

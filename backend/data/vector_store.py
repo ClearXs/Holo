@@ -7,7 +7,7 @@ import chromadb
 
 class VectorStore(DataStore):
 
-    chroma: Optional[chromadb.HttpClient] = None
+    chroma: Optional[chromadb.ClientAPI] = None
 
     def refresh(self, config: Config):
         self.setup(config)

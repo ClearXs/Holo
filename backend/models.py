@@ -1,6 +1,6 @@
 
 import uuid
-from sqlmodel import Field, SQLModel
+from sqlmodel import JSON, Column, Field, SQLModel
 
 from backend.util import generate_datetime_now
 
@@ -25,7 +25,7 @@ class DocumentBase(SQLModel):
         default_factory=generate_datetime_now)
     knowledge_id: uuid.UUID = Field(foreign_key="knowledge.id")
     status: str = Field(default='pending')
-    chunk_params: str | None = Field(default=None)
+    chunk_params: dict | None = Field(default=None, sa_column=Column(JSON), default_factory=dict)
 
 
 class Document(DocumentBase, table=True):
