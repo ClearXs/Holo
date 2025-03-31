@@ -54,4 +54,5 @@ REWRITE_QUERY_PROMPT = """
 我的问题是：{query}
 
 生成的查询列表:
+
 """
