@@ -10,7 +10,6 @@ from backend.configure import Configure
 from backend.models import Document, DocumentPublic
 from backend.server.types import R, Page
 
-
 router = APIRouter(prefix="/doc", tags=["doc"])
 
 
@@ -20,7 +19,8 @@ async def upload(knowledge_id: str, files: list[UploadFile]):
     with Session(Configure.database.engine) as session:
         for file in files:
             doc = Document(id=uuid.uuid4(), name=file.filename,
-                           knowledge_id=uuid.UUID(knowledge_id))
+                           knowledge_id=uuid.UUID(knowledge_id),
+                           chunk_params={"chunk_size": 1024, "chunk_overlap": 100, "separator": ""})
             try:
                 await put_file(doc, file)
             except Exception as e:
