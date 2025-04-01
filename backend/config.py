@@ -44,9 +44,17 @@ class VectorStore:
 
 
 @dataclass
+class Langfuse:
+    public_key: str
+    secret_key: str
+    host: str
+
+
+@dataclass
 class Config:
     data_dir: str
     llm: LLM
+    langfuse: Langfuse
     embedding: LLM
     database: Database
     vector_store: VectorStore

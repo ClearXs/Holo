@@ -91,12 +91,12 @@ def extract(doc_id: str):
 
 
 @router.get('/retrieval')
-async def retrieval(doc_id: str, question: str, similarity_top_k: int = 3, num_chunks_per_query: int = 5):
+def retrieval(doc_id: str, question: str, similarity_top_k: int = 3, num_chunks_per_query: int = 5):
     with Session(Configure.database.engine) as session:
         stmt = select(Document).where(Document.id == uuid.UUID(doc_id))
         result = session.exec(stmt).first()
-        asyncio.run(DataAgent(result[0]).retrieval(
-            question, similarity_top_k=similarity_top_k, num_chunks_per_query=num_chunks_per_query))
+        result = DataAgent(result[0]).retrieval(
+            question, similarity_top_k=similarity_top_k, num_chunks_per_query=num_chunks_per_query)
     return R(code=200, msg="success", data=result)
 
 

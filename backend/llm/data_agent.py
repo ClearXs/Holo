@@ -2,11 +2,13 @@ import asyncio
 import json
 import os
 import pathlib
+from typing import List
 
 from backend.configure import Configure
 from backend.llm.prompt import REWRITE_QUERY_PROMPT
 from backend.models import Document
-from llama_index.core import SimpleDirectoryReader, Settings, VectorStoreIndex, StorageContext, load_index_from_storage, QueryBundle
+from llama_index.core import SimpleDirectoryReader, PromptTemplate, Settings, VectorStoreIndex, StorageContext, load_index_from_storage, QueryBundle
+from llama_index.core.callbacks import CallbackManager
 from llama_index.core.schema import NodeWithScore
 from llama_index.core.base.base_retriever import BaseRetriever
 from llama_index.core.node_parser import SentenceSplitter
@@ -14,8 +16,9 @@ from llama_index.llms.openllm import OpenLLM
 from llama_index.core.indices.keyword_table import KeywordTableIndex
 from llama_index.vector_stores.chroma import ChromaVectorStore
 from llama_index.core.query_engine import RetrieverQueryEngine
-from llama_index.embeddings.ollama import OllamaEmbedding
+from llama_index.embeddings.openai import OpenAIEmbedding
 from llama_index.embeddings.siliconflow import SiliconFlowEmbedding
+from langfuse.llama_index import LlamaIndexCallbackHandler
 
 DEFAULT_CHUNK_SIZE = 1024
 DEFAULT_CHUNK_OVERLAP = 100
@@ -31,7 +34,7 @@ class DataAgent:
 
     async def extract_and_save(self):
         # load source -> chunk -> vector_store index and keyword index
-        self.setup()
+        setup()
 
         # load docs
         nodes = self.load_file()
@@ -60,8 +63,12 @@ class DataAgent:
         chroma = Configure.vector_store.chroma
 
         collection_id = str(self.doc.id)
-        if chroma.get_collection(collection_id) is not None:
-            chroma.delete_collection(collection_id)
+        try:
+
+            if chroma.get_collection(collection_id) is not None:
+                chroma.delete_collection(collection_id)
+        except Exception as e:
+            print(f"Error deleting collection {collection_id}: {e}")
 
         collection = chroma.create_collection(
             self.doc.id)
@@ -74,38 +81,24 @@ class DataAgent:
             str(self.doc.id)).joinpath('keyword')
         index.storage_context.persist(persist_dir=str(keyword_dir))
 
-    def setup(self):
-        config = Configure.config
-
-        Settings.llm = OpenLLM(
-            api_base=config.llm.url,
-            api_key=config.llm.api_key,
-            model=config.llm.model,
-            max_tokens=4096,
-            is_chat_model=True,
-            is_function_calling_model=True,)
-
-        Settings.embed_model = SiliconFlowEmbedding(api_key=config.embedding.api_key,
-                                                    model=config.embedding.model)
-
     def load_file(self):
         filepath = pathlib.Path(Configure.data_dir).joinpath(
             str(self.doc.id)).joinpath(self.doc.name)
         return SimpleDirectoryReader(input_files=[filepath]).load_data()
 
-    async def retrieval(self, question: str, similarity_top_k: int = 3, num_chunks_per_query: int = 5):
+    def retrieval(self, question: str, similarity_top_k: int = 3, num_chunks_per_query: int = 5):
 
         # build fusion retriever
         # vector store
-        self.setup()
+        setup()
 
         # vector store retriever
-        collection = Configure.vector_store.chroma.create_collection(
+        collection = Configure.vector_store.chroma.get_collection(
             self.doc.id)
         vector_store = ChromaVectorStore(chroma_collection=collection)
 
-        vector_store_index = VectorStoreIndex(storage_context=StorageContext(
-            vector_stores=vector_store))
+        vector_store_index = VectorStoreIndex.from_vector_store(
+            vector_store=vector_store)
 
         vector_retriever = vector_store_index.as_retriever(
             similarity_top_k=similarity_top_k)
@@ -121,7 +114,7 @@ class DataAgent:
 
         retriever = FusionRetriever([vector_retriever, keyword_retriever])
 
-        response = RetrieverQueryEngine(retriever=retriever).aquery(question)
+        response = RetrieverQueryEngine(retriever=retriever).query(question)
 
         return response
 
@@ -134,21 +127,73 @@ class FusionRetriever(BaseRetriever):
 
     def _retrieve(self, query_bundle: QueryBundle) -> list[NodeWithScore]:
         queries = self.rewrite_query(query_bundle.query_str, sub_ques_nums=3)
-        result = asyncio.run(self.exec_queries(queries))
-        results = self.rerank(result)
-
+        results_dic = self.exec_queries(queries)
+        results = self.rerank(results_dic)
         return results
 
     def rewrite_query(self, query: str, sub_ques_nums: int = 3):
-        response = Settings.llm.predict(REWRITE_QUERY_PROMPT,
+        response = Settings.llm.predict(PromptTemplate(REWRITE_QUERY_PROMPT),
                                         query=query, sub_ques_nums=sub_ques_nums)
+        return response.split('\n')
 
-    async def exec_queries(self, queries: list[str], similarity_top_k: int = 3):
+    def exec_queries(self, queries: list[str], similarity_top_k: int = 3):
         results = []
 
         for query in queries:
             for retriever in self.retrievers:
-                results.append(retriever.aretrieve(query))
+                results.append(retriever.retrieve(query))
 
-    def rerank(result: dict):
-        pass
+        results_dict = {}
+        for i, (query, query_result) in enumerate(zip(queries, results)):
+            results_dict[(query, i)] = query_result
+
+        return results_dict
+
+    def rerank(self, results_dic: dict, similarity_top_k: int = 3):
+
+        # BRF rerank algorithm
+
+        k = 60.0
+        fused_scores = {}
+        text_to_node = {}
+
+        for node_with_scores in results_dic.values():
+            for rank, node_with_score in enumerate(sorted(node_with_scores, key=lambda x: x.score or 0.0, reverse=True)):
+                text = node_with_score.node.get_content()
+                text_to_node[text] = node_with_score
+                if text not in fused_scores:
+                    fused_scores[text] = 0.0
+                fused_scores[text] += 1.0 / (rank + k)
+
+        reranked_results = dict(
+            sorted(fused_scores.items(), key=lambda x: x[1], reverse=True))
+
+        reranked_nodes: List[NodeWithScore] = []
+
+        for text, score in reranked_results.items():
+            reranked_nodes.append(text_to_node[text])
+            reranked_nodes[-1].score = score
+
+        return reranked_nodes[:similarity_top_k]
+
+
+def setup():
+    config = Configure.config
+
+    Settings.llm = OpenLLM(
+        api_base=config.llm.url,
+        api_key=config.llm.api_key,
+        model=config.llm.model,
+        max_tokens=2048,
+        is_chat_model=True,
+        is_function_calling_model=True)
+
+    Settings.embed_model = SiliconFlowEmbedding(api_key=config.embedding.api_key,
+                                                model=config.embedding.model)
+
+    langfuse_callback_handler = LlamaIndexCallbackHandler(
+        public_key="pk-lf-8379c704-0d5e-4eb0-bf27-1ba233ee4be2",
+        secret_key="sk-lf-9f3f7c33-b369-4308-8984-0d23457a52d9",
+        host="https://cloud.langfuse.com"
+    )
+    Settings.callback_manager = CallbackManager([langfuse_callback_handler])

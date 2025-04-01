@@ -7,15 +7,20 @@ password="allio"
 database="holo"
 
 [llm]
-url="https://api.uniapi.io/v1"
+url="https://hk.uniapi.io/v1"
 api_key="sk-gCuMSBINSInSKJk_P_cT7vbh6KV-j9EArA09jZ1qmu886KHf5yytXYNjx8I"
 model="gpt-4o"
 
 [embedding]
-url="http://74.48.78.226:5000/v1/embeddings"
+url="http://74.48.78.226:5000/v1"
 api_key="sk-ciqxthcvvioekjgdoyvrxbbedhnheljpvfysisufylievpvk"
 model="Pro/BAAI/bge-m3"
 
 [vector_store]
 host="74.48.78.226"
 port=6000
+
+[langfuse]
+host="https://cloud.langfuse.com"
+public_key="pk-lf-8379c704-0d5e-4eb0-bf27-1ba233ee4be2"
+secret_key="sk-lf-9f3f7c33-b369-4308-8984-0d23457a52d9"
