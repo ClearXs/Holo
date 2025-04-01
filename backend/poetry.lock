@@ -1613,6 +1613,22 @@ typing-inspect = ">=0.8.0"
 wrapt = "*"
 
 [[package]]
+name = "llama-index-embeddings-ollama"
+version = "0.6.0"
+description = "llama-index embeddings ollama integration"
+optional = false
+python-versions = "<4.0,>=3.9"
+groups = ["main"]
+files = [
+    {file = "llama_index_embeddings_ollama-0.6.0-py3-none-any.whl", hash = "sha256:c52997a6be71da4f242109990ff7db179420c5ff1534404801995fb30bdc822a"},
+    {file = "llama_index_embeddings_ollama-0.6.0.tar.gz", hash = "sha256:ec62fabf298aceb34d205a5098a2dc2bd7924d3d9b566c24ca1ebd64bc3dfe90"},
+]
+
+[package.dependencies]
+llama-index-core = ">=0.12.0,<0.13.0"
+ollama = ">=0.3.1"
+
+[[package]]
 name = "llama-index-embeddings-openai"
 version = "0.3.1"
 description = "llama-index embeddings openai integration"
@@ -1629,6 +1645,22 @@ llama-index-core = ">=0.12.0,<0.13.0"
 openai = ">=1.1.0"
 
 [[package]]
+name = "llama-index-embeddings-siliconflow"
+version = "0.2.1"
+description = "llama-index embeddings siliconflow integration"
+optional = false
+python-versions = "<4.0,>=3.9"
+groups = ["main"]
+files = [
+    {file = "llama_index_embeddings_siliconflow-0.2.1-py3-none-any.whl", hash = "sha256:bac76309ac4bff4f894b16ec35b762e65b0fe128e51f1a162e8c5c5a96a13446"},
+    {file = "llama_index_embeddings_siliconflow-0.2.1.tar.gz", hash = "sha256:665c2f36de03a569ab28e787d4d5837cd4b647105b6edbaaa084c8d70064e614"},
+]
+
+[package.dependencies]
+aiohttp = "*"
+llama-index-core = ">=0.12.0,<0.13.0"
+
+[[package]]
 name = "llama-index-indices-managed-llama-cloud"
 version = "0.6.9"
 description = "llama-index indices llama-cloud integration"
@@ -1643,6 +1675,22 @@ files = [
 [package.dependencies]
 llama-cloud = ">=0.1.13,<0.2.0"
 llama-index-core = ">=0.12.0,<0.13.0"
+
+[[package]]
+name = "llama-index-llms-ollama"
+version = "0.5.4"
+description = "llama-index llms ollama integration"
+optional = false
+python-versions = "<4.0,>=3.9"
+groups = ["main"]
+files = [
+    {file = "llama_index_llms_ollama-0.5.4-py3-none-any.whl", hash = "sha256:203688429a99454ae261877dd48f68f65374edf92ba25796a6a8a2346fd005f0"},
+    {file = "llama_index_llms_ollama-0.5.4.tar.gz", hash = "sha256:e5e7e7a4e65478c762906d08f594647d8148ffdc32ae908d56b73c0df8ea04f2"},
+]
+
+[package.dependencies]
+llama-index-core = ">=0.12.4,<0.13.0"
+ollama = ">=0.4.3"
 
 [[package]]
 name = "llama-index-llms-openai"
@@ -2322,6 +2370,22 @@ files = [
 rsa = ["cryptography (>=3.0.0)"]
 signals = ["blinker (>=1.4.0)"]
 signedtoken = ["cryptography (>=3.0.0)", "pyjwt (>=2.0.0,<3)"]
+
+[[package]]
+name = "ollama"
+version = "0.4.7"
+description = "The official Python client for Ollama."
+optional = false
+python-versions = "<4.0,>=3.8"
+groups = ["main"]
+files = [
+    {file = "ollama-0.4.7-py3-none-any.whl", hash = "sha256:85505663cca67a83707be5fb3aeff0ea72e67846cea5985529d8eca4366564a1"},
+    {file = "ollama-0.4.7.tar.gz", hash = "sha256:891dcbe54f55397d82d289c459de0ea897e103b86a3f1fad0fdb1895922a75ff"},
+]
+
+[package.dependencies]
+httpx = ">=0.27,<0.29"
+pydantic = ">=2.9.0,<3.0.0"
 
 [[package]]
 name = "onnxruntime"
@@ -4701,4 +4765,4 @@ type = ["pytest-mypy"]
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.12,<4.0"
-content-hash = "aac6d6af286f801d4d4b276520bfe2a4db7feb85b0e70d28ec0a881b6949d872"
+content-hash = "05411c01b7c125f4ffe493d9c1814dbd18b91e29141ae16344e251af61d74a7e"

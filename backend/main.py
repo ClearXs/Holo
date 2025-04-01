@@ -7,12 +7,14 @@ from backend.configure import init_configure
 from backend.server.knowledge import router as knowledge_router
 from backend.server.document import router as document_router
 from backend.server.config import router as config_router
+from backend.server.chunk import router as chunk_router
 
 app = FastAPI()
 
 app.include_router(document_router)
 app.include_router(knowledge_router)
 app.include_router(config_router)
+app.include_router(chunk_router)
 
 
 @app.get("/health")

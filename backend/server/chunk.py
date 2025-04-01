@@ -1,5 +1,8 @@
 from fastapi import APIRouter
 
+from backend.configure import Configure
+from backend.server.types import R
+
 
 router = APIRouter(prefix="/chunk", tags=["chunk"])
 
@@ -9,20 +12,17 @@ def lists(doc_id: str):
     """
         List all chunks
         """
-    return {"message": "List all chunks"}
+    chroma = Configure.vector_store.chroma
+    coll = chroma.get_collection(doc_id)
+    r = coll.get()
+    # keyword
+    return R(code=200, msg="", data=r)
 
 
-@router.get('/retrieval')
-def retrieval(doc_id: str, question: str):
-    """
-    Retrieval chunks
-    """
-    return {"message": "Retrieval chunks"}
+@router.post('/add')
+def add(doc_id: str):
+    chroma = Configure.vector_store.chroma
+    coll = chroma.get_collection(doc_id)
 
-
-@router.get('/evaluation')
-def evaluation(doc_id: str, question: str):
-    """
-    Evaluation chunks
-    """
-    return {"message": "Evaluation chunks"}
+    # build documents
+    pass

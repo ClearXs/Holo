@@ -47,7 +47,7 @@ class VectorStore:
 class Config:
     data_dir: str
     llm: LLM
-    embed: LLM
+    embedding: LLM
     database: Database
     vector_store: VectorStore
 

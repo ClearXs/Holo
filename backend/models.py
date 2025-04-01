@@ -25,7 +25,7 @@ class DocumentBase(SQLModel):
         default_factory=generate_datetime_now)
     knowledge_id: uuid.UUID = Field(foreign_key="knowledge.id")
     status: str = Field(default='pending')
-    chunk_params: dict | None = Field(default=None, sa_column=Column(JSON), default_factory=dict)
+    chunk_params: dict | None = Field(default=None, sa_column=Column(JSON))
 
 
 class Document(DocumentBase, table=True):

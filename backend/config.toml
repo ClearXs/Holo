@@ -7,8 +7,14 @@ password="allio"
 database="holo"
 
 [llm]
-url=""
-api_key=""
+url="https://api.uniapi.io/v1"
+api_key="sk-gCuMSBINSInSKJk_P_cT7vbh6KV-j9EArA09jZ1qmu886KHf5yytXYNjx8I"
+model="gpt-4o"
+
+[embedding]
+url="http://74.48.78.226:5000/v1/embeddings"
+api_key="sk-ciqxthcvvioekjgdoyvrxbbedhnheljpvfysisufylievpvk"
+model="Pro/BAAI/bge-m3"
 
 [vector_store]
 host="74.48.78.226"

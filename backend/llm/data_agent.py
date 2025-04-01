@@ -1,17 +1,21 @@
 import asyncio
+import json
+import os
 import pathlib
-
-from tqdm import tqdm
 
 from backend.configure import Configure
 from backend.llm.prompt import REWRITE_QUERY_PROMPT
 from backend.models import Document
-from llama_index.core import SimpleDirectoryReader, Settings, VectorStoreIndex, StorageContext, load_index_from_storage, BaseRetriever, QueryBundle, NodeWithScore
+from llama_index.core import SimpleDirectoryReader, Settings, VectorStoreIndex, StorageContext, load_index_from_storage, QueryBundle
+from llama_index.core.schema import NodeWithScore
+from llama_index.core.base.base_retriever import BaseRetriever
 from llama_index.core.node_parser import SentenceSplitter
 from llama_index.llms.openllm import OpenLLM
 from llama_index.core.indices.keyword_table import KeywordTableIndex
 from llama_index.vector_stores.chroma import ChromaVectorStore
 from llama_index.core.query_engine import RetrieverQueryEngine
+from llama_index.embeddings.ollama import OllamaEmbedding
+from llama_index.embeddings.siliconflow import SiliconFlowEmbedding
 
 DEFAULT_CHUNK_SIZE = 1024
 DEFAULT_CHUNK_OVERLAP = 100
@@ -30,12 +34,12 @@ class DataAgent:
         self.setup()
 
         # load docs
-        nodes = await self.load_file()
-        chunk_params = self.doc.chunk_params
+        nodes = self.load_file()
+        chunk_params = json.loads(self.doc.chunk_params)
 
         chunk_size = DEFAULT_CHUNK_SIZE
         if chunk_params is not None and chunk_params['chunk_size'] is not None:
-            chunk_size = chunk_params['chunk_size']
+            chunk_size = chunk_params.get('chunk_size')
 
         chunk_overlap = DEFAULT_CHUNK_OVERLAP
         if chunk_params is not None and chunk_params['chunk_overlap'] is not None:
@@ -52,13 +56,20 @@ class DataAgent:
         nodes = Settings.embed_model(nodes)
 
         # vector store
-        collection = Configure.vector_store.chroma.create_collection(
+
+        chroma = Configure.vector_store.chroma
+
+        collection_id = str(self.doc.id)
+        if chroma.get_collection(collection_id) is not None:
+            chroma.delete_collection(collection_id)
+
+        collection = chroma.create_collection(
             self.doc.id)
         vector_store = ChromaVectorStore(chroma_collection=collection)
         vector_store.add(nodes)
 
         # keyword store
-        index = KeywordTableIndex(nodes)
+        index = KeywordTableIndex(nodes, llm=Settings.llm)
         keyword_dir = pathlib.Path(Configure.data_dir).joinpath(
             str(self.doc.id)).joinpath('keyword')
         index.storage_context.persist(persist_dir=str(keyword_dir))
@@ -67,16 +78,20 @@ class DataAgent:
         config = Configure.config
 
         Settings.llm = OpenLLM(
-            api_base=config.llm.url, api_key=config.llm.api_key, model=config.llm.model)
+            api_base=config.llm.url,
+            api_key=config.llm.api_key,
+            model=config.llm.model,
+            max_tokens=4096,
+            is_chat_model=True,
+            is_function_calling_model=True,)
 
-        Settings.embed_model = OpenLLM(
-            api_base=config.embed.url, api_key=config.embed.api_key, model=config.embed.model)
+        Settings.embed_model = SiliconFlowEmbedding(api_key=config.embedding.api_key,
+                                                    model=config.embedding.model)
 
-    async def load_file(self):
+    def load_file(self):
         filepath = pathlib.Path(Configure.data_dir).joinpath(
             str(self.doc.id)).joinpath(self.doc.name)
-        reader = SimpleDirectoryReader(input_files=[filepath])
-        return reader.aload_data()
+        return SimpleDirectoryReader(input_files=[filepath]).load_data()
 
     async def retrieval(self, question: str, similarity_top_k: int = 3, num_chunks_per_query: int = 5):
 

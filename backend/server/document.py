@@ -1,5 +1,6 @@
 
 
+import asyncio
 from typing import List, Optional
 import uuid
 from fastapi import APIRouter, UploadFile
@@ -7,6 +8,7 @@ from sqlalchemy import select
 from sqlmodel import Session
 
 from backend.configure import Configure
+from backend.llm.data_agent import DataAgent
 from backend.models import Document, DocumentPublic
 from backend.server.types import R, Page
 
@@ -77,6 +79,33 @@ def details(doc_id: str):
         stmt = select(Document).where(Document.id == doc_id)
         result = session.exec(stmt).first()
     return R(code=200, msg="success", data=result)
+
+
+@router.get('/extract')
+def extract(doc_id: str):
+    with Session(Configure.database.engine) as session:
+        stmt = select(Document).where(Document.id == uuid.UUID(doc_id))
+        result = session.exec(stmt).first()
+        asyncio.run(DataAgent(result[0]).extract_and_save())
+    return R(code=200, msg="success", data=result)
+
+
+@router.get('/retrieval')
+async def retrieval(doc_id: str, question: str, similarity_top_k: int = 3, num_chunks_per_query: int = 5):
+    with Session(Configure.database.engine) as session:
+        stmt = select(Document).where(Document.id == uuid.UUID(doc_id))
+        result = session.exec(stmt).first()
+        asyncio.run(DataAgent(result[0]).retrieval(
+            question, similarity_top_k=similarity_top_k, num_chunks_per_query=num_chunks_per_query))
+    return R(code=200, msg="success", data=result)
+
+
+@router.get('/evaluation')
+def evaluation(doc_id: str, question: str):
+    """
+    Evaluation chunks
+    """
+    return {"message": "Evaluation chunks"}
 
 
 async def put_file(doc: Document, file: UploadFile):
