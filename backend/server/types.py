@@ -1,6 +1,6 @@
 
 from dataclasses import dataclass
-from typing import Optional
+from typing import List, Optional, TypedDict
 
 
 @dataclass
@@ -16,3 +16,10 @@ class Page[T]:
     page_size: int
     total: int
     data: list[T]
+
+
+class Chunk(TypedDict):
+    id: str
+    metadata: dict
+    document: str
+    keywords: List[str]
