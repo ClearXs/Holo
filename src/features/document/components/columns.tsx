@@ -20,7 +20,7 @@ const useColumns = () => {
           <div className='flex space-x-2'>
             <Button variant='link'>
               <span className='max-w-32 truncate font-medium sm:max-w-72 md:max-w-[31rem] hover:text-sky-100'>
-                <Link href={`${pathname}/${row.getValue('id')}`}>
+                <Link href={`${pathname}/${row.original.id}`}>
                   {row.getValue('name')}
                 </Link>
               </span>

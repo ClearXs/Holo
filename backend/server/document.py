@@ -78,7 +78,7 @@ def details(doc_id: str):
     with Session(Configure.database.engine) as session:
         stmt = select(Document).where(Document.id == doc_id)
         result = session.exec(stmt).first()
-    return R(code=200, msg="success", data=result)
+    return R(code=200, msg="success", data=result[0])
 
 
 @router.get('/extract')

@@ -23,7 +23,7 @@ const useDocApi = () => {
   };
 
   const details = (id: string): Promise<R<Doc>> => {
-    return fetch(`/backend/doc/details?id=${id}`, {
+    return fetch(`/backend/doc/details?doc_id=${id}`, {
       method: 'GET',
       headers: { 'content-type': 'json' },
     }).then((res) => {
@@ -64,7 +64,33 @@ const useDocApi = () => {
     });
   };
 
-  return { upload, details, page, list };
+  const extract = (docId: string): Promise<R<Record<string, object>[]>> => {
+    return fetch(`/backend/doc/extract?doc_id=${docId}`, {
+      method: 'GET',
+      headers: { 'content-type': 'json' },
+    }).then((res) => {
+      return res.json().then();
+    });
+  };
+
+  const retrieval = (
+    docId: string,
+    question: string,
+    similarityTopK: number = 3,
+    numChunksPerQuery: number = 5
+  ): Promise<R<Record<string, object>[]>> => {
+    return fetch(
+      `/backend/doc/retrieval?doc_id=${docId}&question=${question}&similarity_top_k=${similarityTopK}&num_chunks_per_query=${numChunksPerQuery}`,
+      {
+        method: 'GET',
+        headers: { 'content-type': 'json' },
+      }
+    ).then((res) => {
+      return res.json().then();
+    });
+  };
+
+  return { upload, details, page, list, extract, retrieval };
 };
 
 export default useDocApi;
