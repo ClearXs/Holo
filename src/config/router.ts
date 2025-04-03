@@ -1,5 +1,13 @@
 import { SidebarData } from '@/components/layout/types';
-import { IconAi, IconBook, IconHelp, IconSettings } from '@tabler/icons-react';
+import { ChatBubbleIcon } from '@radix-ui/react-icons';
+import {
+  IconAi,
+  IconBook,
+  IconFile,
+  IconHelp,
+  IconRocket,
+  IconSettings,
+} from '@tabler/icons-react';
 import { AudioWaveform, Command, GalleryVerticalEnd } from 'lucide-react';
 
 export const sidebarData: SidebarData = {
@@ -32,12 +40,17 @@ export const sidebarData: SidebarData = {
         {
           title: 'Agent',
           url: '/agent',
-          icon: IconAi,
+          icon: ChatBubbleIcon,
         },
         {
           title: 'Knowledge',
           url: '/knowledge',
-          icon: IconBook,
+          icon: IconFile,
+        },
+        {
+          title: 'Mcp',
+          url: '/mcp',
+          icon: IconRocket,
         },
       ],
     },

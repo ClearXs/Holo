@@ -1,6 +1,5 @@
 'use client';
 
-import { Main } from '@/components/layout/main';
 import { DataTable } from './components/data-table';
 import { TasksDialogs } from './components/tasks-dialogs';
 import { TasksPrimaryButtons } from './components/tasks-primary-buttons';
@@ -17,7 +16,7 @@ export default function Documents({ docs, ...props }: DocumentsProps) {
   const columns = useColumns();
   return (
     <TasksProvider>
-      <Main {...props}>
+      <div {...props}>
         <div className='mb-2 flex flex-wrap items-center justify-between gap-x-4 space-y-2'>
           <div>
             <h2 className='text-2xl font-bold tracking-tight'>Documents</h2>
@@ -30,7 +29,7 @@ export default function Documents({ docs, ...props }: DocumentsProps) {
         <div className='-mx-4 flex-1 overflow-auto px-4 py-1 lg:flex-row lg:space-x-12 lg:space-y-0'>
           <DataTable data={docs} columns={columns} />
         </div>
-      </Main>
+      </div>
       <TasksDialogs />
     </TasksProvider>
   );

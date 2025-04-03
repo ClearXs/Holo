@@ -31,7 +31,7 @@ const Doc: React.FC<DocProps> = ({ knowledgeId }) => {
 
   return (
     <>
-      <Documents docs={docs} className='w-full' />
+      <Documents docs={docs} className='w-full p-2' />
     </>
   );
 };

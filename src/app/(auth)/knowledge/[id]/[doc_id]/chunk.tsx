@@ -1,6 +1,5 @@
 'use client';
 
-import { Main } from '@/components/layout/main';
 import { Checkbox } from '@/components/ui/checkbox';
 import { useToast } from '@/hooks/use-toast';
 import useChunkApi, { type Chunk } from '@/services/chunk';
@@ -8,15 +7,6 @@ import useDocStore from '@/store/document';
 import { ArrowLeftIcon, GridIcon, PlusIcon } from '@radix-ui/react-icons';
 import { useRouter } from 'next/navigation';
 import React, { useEffect, useState } from 'react';
-import {
-  Pagination,
-  PaginationContent,
-  PaginationEllipsis,
-  PaginationItem,
-  PaginationLink,
-  PaginationNext,
-  PaginationPrevious,
-} from '@/components/ui/pagination';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { SettingsIcon } from 'lucide-react';
@@ -44,9 +34,9 @@ const Chunk: React.FC<ChunkProps> = ({ docId }) => {
   }, []);
 
   return (
-    <Main className='w-full h-full'>
+    <div className='p-2 w-full h-full'>
       <div className='flex space-y-2'>
-        <span className='truncate flex flex-row items-center gap-2'>
+        <span className='truncate flex flex-row items-center gap-2 text-sm font-medium'>
           <ArrowLeftIcon
             className='cursor-pointer'
             onClick={() => router.back()}
@@ -66,8 +56,8 @@ const Chunk: React.FC<ChunkProps> = ({ docId }) => {
       </div>
 
       <div className='mt-4 flex flex-row gap-2'>
-        <div className='flex flex-col gap-4 flex-[5]'>
-          <div className='flex flex-row p-2'>
+        <div className='flex flex-col gap-4 flex-[5] overflow-y-auto max-h-[50%]'>
+          <div className='flex flex-row p-2 items-center'>
             <Checkbox id='all' />
             <label className='ml-2 font-bold text-sm'>
               {chunks.length} Chunks
@@ -85,11 +75,13 @@ const Chunk: React.FC<ChunkProps> = ({ docId }) => {
                   <div className='grid gap-3 leading-none'>
                     <div className='flex flex-row items-center gap-2'>
                       <GridIcon />
-                      <label className='text-sm'>Chunk {i + 1}</label>
+                      <label className='text-sm font-medium'>
+                        Chunk {i + 1}
+                      </label>
                     </div>
                     <label
                       htmlFor='terms1'
-                      className='truncate font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 hover:underline cursor-pointer'
+                      className='text-sm truncate font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 hover:underline cursor-pointer'
                     >
                       {chunk.document}
                     </label>
@@ -112,80 +104,22 @@ const Chunk: React.FC<ChunkProps> = ({ docId }) => {
               </>
             );
           })}
-          <div className='mt-auto'>
-            <Pagination>
-              <PaginationContent>
-                <PaginationItem>
-                  <PaginationPrevious href='#' />
-                </PaginationItem>
-                <PaginationItem>
-                  <PaginationLink href='#'>1</PaginationLink>
-                </PaginationItem>
-                <PaginationItem>
-                  <PaginationLink href='#' isActive>
-                    2
-                  </PaginationLink>
-                </PaginationItem>
-                <PaginationItem>
-                  <PaginationLink href='#'>3</PaginationLink>
-                </PaginationItem>
-                <PaginationItem>
-                  <PaginationEllipsis />
-                </PaginationItem>
-                <PaginationItem>
-                  <PaginationNext href='#' />
-                </PaginationItem>
-              </PaginationContent>
-            </Pagination>
-          </div>
         </div>
         <div className='flex-[1]'>
-          <h4 className='scroll-m-20 text-xl font-semibold tracking-tight'>
+          <p className='scroll-m-20 text-lg font-semibold tracking-tight'>
             Documents
-          </h4>
+          </p>
           <div className='my-6 w-full overflow-y-auto'>
-            <table className='w-full'>
-              <thead>
-                <tr className='m-0 border-t p-0 even:bg-muted'>
-                  <th className='border px-4 py-2 text-left font-bold [&[align=center]]:text-center [&[align=right]]:text-right'>
-                    King's Treasury
-                  </th>
-                  <th className='border px-4 py-2 text-left font-bold [&[align=center]]:text-center [&[align=right]]:text-right'>
-                    People's happiness
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr className='m-0 border-t p-0 even:bg-muted'>
-                  <td className='border px-4 py-2 text-left [&[align=center]]:text-center [&[align=right]]:text-right'>
-                    Empty
-                  </td>
-                  <td className='border px-4 py-2 text-left [&[align=center]]:text-center [&[align=right]]:text-right'>
-                    Overflowing
-                  </td>
-                </tr>
-                <tr className='m-0 border-t p-0 even:bg-muted'>
-                  <td className='border px-4 py-2 text-left [&[align=center]]:text-center [&[align=right]]:text-right'>
-                    Modest
-                  </td>
-                  <td className='border px-4 py-2 text-left [&[align=center]]:text-center [&[align=right]]:text-right'>
-                    Satisfied
-                  </td>
-                </tr>
-                <tr className='m-0 border-t p-0 even:bg-muted'>
-                  <td className='border px-4 py-2 text-left [&[align=center]]:text-center [&[align=right]]:text-right'>
-                    Full
-                  </td>
-                  <td className='border px-4 py-2 text-left [&[align=center]]:text-center [&[align=right]]:text-right'>
-                    Ecstatic
-                  </td>
-                </tr>
-              </tbody>
-            </table>
+            <div className='flex fle-row'>
+              <label className='text-sm flex-2'>name</label>
+              <label className='ml-auto truncate text-sm flex-[1]'>
+                {doc?.name}
+              </label>
+            </div>
           </div>
         </div>
       </div>
-    </Main>
+    </div>
   );
 };
 

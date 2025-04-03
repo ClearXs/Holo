@@ -8,7 +8,8 @@ from sqlalchemy import select
 from sqlmodel import Session
 
 from backend.configure import Configure
-from backend.llm.data_agent import DataAgent
+from backend.llm.embedding import Embedding
+from backend.llm.retrieval import Retriever
 from backend.models import Document, DocumentPublic
 from backend.server.types import R, Page
 
@@ -86,7 +87,7 @@ def extract(doc_id: str):
     with Session(Configure.database.engine) as session:
         stmt = select(Document).where(Document.id == uuid.UUID(doc_id))
         result = session.exec(stmt).first()
-        asyncio.run(DataAgent(result[0]).extract_and_save())
+        asyncio.run(Embedding(result[0]).extract_and_save())
     return R(code=200, msg="success", data=result)
 
 
@@ -95,7 +96,7 @@ def retrieval(doc_id: str, question: str, similarity_top_k: int = 3, num_chunks_
     with Session(Configure.database.engine) as session:
         stmt = select(Document).where(Document.id == uuid.UUID(doc_id))
         result = session.exec(stmt).first()
-        result = DataAgent(result[0]).retrieval(
+        result = Retriever(result[0]).retrieval(
             question, similarity_top_k=similarity_top_k, num_chunks_per_query=num_chunks_per_query)
     return R(code=200, msg="success", data=result)
 

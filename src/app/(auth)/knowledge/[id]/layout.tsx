@@ -1,6 +1,5 @@
 'use client';
 
-import { Main } from '@/components/layout/main';
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -19,6 +18,7 @@ import { usePathname } from 'next/navigation';
 import useKnowledgeApi from '@/services/knowledge';
 import useDocApi from '@/services/doc';
 import { useToast } from '@/hooks/use-toast';
+import { IconChecklist } from '@tabler/icons-react';
 
 const documentSideNavItems: SidebarNavProps['items'] = [
   {
@@ -35,6 +35,11 @@ const documentSideNavItems: SidebarNavProps['items'] = [
     key: 'Settings',
     title: 'Settings',
     icon: <GearIcon />,
+  },
+  {
+    key: 'Evaluation',
+    title: 'Evaluation',
+    icon: <IconChecklist />,
   },
 ];
 
@@ -89,7 +94,7 @@ export default function DocumentLayout({
   }, [pathname]);
 
   return (
-    <Main>
+    <div>
       <div className='mb-2 gap-x-4 space-y-2'>
         <Breadcrumb>
           <BreadcrumbList>
@@ -144,6 +149,6 @@ export default function DocumentLayout({
           </div>
         </div>
       </div>
-    </Main>
+    </div>
   );
 }
