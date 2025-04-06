@@ -1,14 +1,8 @@
 import { SidebarData } from '@/components/layout/types';
-import { ChatBubbleIcon } from '@radix-ui/react-icons';
-import {
-  IconAi,
-  IconBook,
-  IconFile,
-  IconHelp,
-  IconRocket,
-  IconSettings,
-} from '@tabler/icons-react';
+import { ChatBubbleIcon, Link1Icon } from '@radix-ui/react-icons';
+import { IconFile, IconHelp, IconSettings } from '@tabler/icons-react';
 import { AudioWaveform, Command, GalleryVerticalEnd } from 'lucide-react';
+import { Anthropic } from 'developer-icons';
 
 export const sidebarData: SidebarData = {
   user: {
@@ -48,9 +42,9 @@ export const sidebarData: SidebarData = {
           icon: IconFile,
         },
         {
-          title: 'Mcp',
+          title: 'MCP',
           url: '/mcp',
-          icon: IconRocket,
+          icon: Link1Icon,
         },
       ],
     },
@@ -61,6 +55,11 @@ export const sidebarData: SidebarData = {
           title: 'Settings',
           url: '/settings',
           icon: IconSettings,
+        },
+        {
+          title: 'Models',
+          url: '/models',
+          icon: Anthropic,
         },
         {
           title: 'Help Center',

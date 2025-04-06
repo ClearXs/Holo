@@ -9,46 +9,19 @@ import { Header } from '@/components/layout/header';
 import { ThemeSwitch } from '@/components/theme-switch';
 import { ProfileDropdown } from '@/components/profile-dropdown';
 import { Search } from '@/components/search';
+import useLLMApi from '@/services/llm';
+import { toast } from '@/hooks/use-toast';
+import { LLMProvider, useLLM } from '@/context/llm-context';
 
 export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const [progress, setProgress] = useState(10);
-  const [initial, setInitial] = useState<boolean>(false);
-
-  useEffect(() => {
-    const a1 = setTimeout(() => {
-      setProgress(20);
-    }, 100);
-
-    const a2 = setTimeout(() => {
-      setProgress(30);
-    }, 200);
-
-    const a3 = setTimeout(() => {
-      setProgress(70);
-    }, 500);
-
-    const processInterval = setTimeout(() => {
-      setInitial(true);
-      clearTimeout(a1);
-      clearTimeout(a2);
-      clearTimeout(a3);
-      clearTimeout(processInterval);
-    }, 1000);
-  }, []);
   return (
-    <>
-      {initial ? (
-        <Layout>{children}</Layout>
-      ) : (
-        <div className='h-[100%] w-[100%] justify-center items-center flex'>
-          <Progress className='w-[20%] h-4' value={progress}></Progress>
-        </div>
-      )}
-    </>
+    <LLMProvider>
+      <Layout>{children}</Layout>
+    </LLMProvider>
   );
 }
 
@@ -57,11 +30,58 @@ const Layout: React.FC<
     children: React.ReactNode;
   }>
 > = ({ children }) => {
-  return (
+  const [progress, setProgress] = useState(10);
+  const [initial, setInitial] = useState<boolean>(false);
+  const [loadModels, setLoadModels] = useState(false);
+
+  const llm = useLLM();
+
+  const llmApi = useLLMApi();
+
+  useEffect(() => {
+    // first step load available models
+    setLoadModels(true);
+    setProgress(20);
+    llmApi
+      .availableModels()
+      .then((res) => {
+        if (res.code === 200) {
+          llm.setModelInfos(res.data);
+          const a1 = setTimeout(() => {
+            setProgress(30);
+          }, 200);
+
+          const a2 = setTimeout(() => {
+            setProgress(70);
+          }, 400);
+
+          const a3 = setTimeout(() => {
+            setProgress(100);
+          }, 600);
+
+          const processInterval = setTimeout(() => {
+            setInitial(true);
+            clearTimeout(a1);
+            clearTimeout(a2);
+            clearTimeout(a3);
+            clearTimeout(processInterval);
+          }, 1000);
+        } else {
+          toast({
+            variant: 'destructive',
+            title: 'Error',
+            description: res.msg,
+          });
+        }
+      })
+      .finally(() => setLoadModels(false));
+  }, []);
+
+  return initial ? (
     <SearchProvider>
       <SidebarProvider>
         <AppSidebar />
-        <main className='flex flex-col w-[100%] h-[100vh]'>
+        <main className='flex flex-col w-full h-full'>
           <Header>
             <Search />
             <div className='ml-auto flex items-center space-x-4'>
@@ -73,5 +93,12 @@ const Layout: React.FC<
         </main>
       </SidebarProvider>
     </SearchProvider>
+  ) : (
+    <div className='h-full w-full justify-center items-center flex flex-col gap-2'>
+      <Progress className='w-[20%] h-4' value={progress}></Progress>
+      {loadModels && (
+        <span className='truncate text-sm font-medium'>load models</span>
+      )}
+    </div>
   );
 };

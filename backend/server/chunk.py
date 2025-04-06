@@ -1,36 +1,32 @@
-import pathlib
 from typing import List
-from fastapi import APIRouter
+from fastapi import APIRouter, UploadFile
 
 from backend.configure import Configure
-from backend.llm.data_agent import setup
+from backend.llm.keyword import get_keyword_index
+from backend.llm.util import setup
 from backend.server.types import R, Chunk
-from llama_index.core import load_index_from_storage, StorageContext
 from llama_index.core.indices.keyword_table import KeywordTableIndex
 
 router = APIRouter(prefix="/chunk", tags=["chunk"])
 
 
 @router.get('/list')
-def lists(doc_id: str):
+def lists(knowledge_id: str, doc_id: str):
     setup()
 
     chroma = Configure.vector_store.chroma
     try:
-        coll = chroma.get_collection(doc_id)
+        coll = chroma.get_collection(knowledge_id)
     except Exception as e:
         return R(code=500, msg="failed", data=str(e))
 
-    chunks = coll.get()
+    # query chunks by doc_id
+    chunks = coll.get(where={"doc_id": doc_id})
 
-    keyword_dir = pathlib.Path(Configure.data_dir).joinpath(
-        str(doc_id)).joinpath('keyword')
-
+    # build documents keywords
     keywords_map = {}
-
     try:
-        keyword_index = load_index_from_storage(
-            storage_context=StorageContext.from_defaults(persist_dir=keyword_dir))
+        keyword_index = get_keyword_index(doc_id)
         keywords_map = transform_keywords(keyword_index)
     except Exception as e:
         pass
@@ -46,8 +42,8 @@ def lists(doc_id: str):
     return R(code=200, msg="", data=results)
 
 
-@router.post('/add')
-def add(doc_id: str):
+@router.post('/upload')
+def add(doc_id: str, files: list[UploadFile]):
     chroma = Configure.vector_store.chroma
     coll = chroma.get_collection(doc_id)
 
@@ -56,20 +52,44 @@ def add(doc_id: str):
 
 
 @router.delete('/delete')
-def delete(doc_id: str):
+def delete(knowledge_id: str, doc_id: str):
     chroma = Configure.vector_store.chroma
-    coll = chroma.get_collection(doc_id)
+    coll = chroma.get_collection(knowledge_id)
+
+    # delete chunks
+    coll.delete(where={"doc_id": doc_id})
+
+    # delete keyword
+    # keyword_index = get_keyword_index(doc_id)
 
     # delete documents
     pass
 
 
 @router.post('/update')
-def update(doc_id: str):
+def update(knowledge_id: str, doc_id: str):
     chroma = Configure.vector_store.chroma
-    coll = chroma.get_collection(doc_id)
+    coll = chroma.get_collection(knowledge_id)
 
     # update documents
+    pass
+
+
+@router.post('/keyword/add')
+def add_keyword(knowledge_id: str, doc_id: str):
+
+    pass
+
+
+@router.delete('/keyword/delete')
+def delete_keyword(knowledge_id: str, doc_id: str):
+
+    pass
+
+
+@router.post('/keyword/update')
+def update_keyword(knowledge_id: str, doc_id: str):
+
     pass
 
 

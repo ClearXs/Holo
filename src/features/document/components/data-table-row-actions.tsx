@@ -6,17 +6,13 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuShortcut,
-  DropdownMenuSub,
-  DropdownMenuSubContent,
-  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { useTasks } from '../context/tasks-context';
-import { docSchema } from '../data/schema';
+import { useDocuments } from '../context/documents-context';
+import useDocStore from '@/store/document';
+import { usePathname, useRouter } from 'next/navigation';
 
 interface DataTableRowActionsProps<TData> {
   row: Row<TData>;
@@ -25,9 +21,12 @@ interface DataTableRowActionsProps<TData> {
 export function DataTableRowActions<TData>({
   row,
 }: DataTableRowActionsProps<TData>) {
-  const doc = docSchema.parse(row.original);
+  const doc = row.original;
 
-  const { setOpen, setCurrentRow } = useTasks();
+  const { setOpen, setCurrentRow } = useDocuments();
+  const setDoc = useDocStore((state) => state.setDoc);
+  const router = useRouter();
+  const pathname = usePathname();
 
   return (
     <DropdownMenu modal={false}>
@@ -44,8 +43,8 @@ export function DataTableRowActions<TData>({
         <DropdownMenuItem
           className='cursor-pointer'
           onClick={() => {
-            setCurrentRow(doc);
-            setOpen('update');
+            setDoc(doc);
+            router.push(`${pathname}/chunk-setting`);
           }}
         >
           Chunk Setting

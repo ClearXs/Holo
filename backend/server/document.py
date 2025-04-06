@@ -1,5 +1,3 @@
-
-
 import asyncio
 from typing import List, Optional
 import uuid
@@ -10,7 +8,8 @@ from sqlmodel import Session
 from backend.configure import Configure
 from backend.llm.embedding import Embedding
 from backend.llm.retrieval import Retriever
-from backend.models import Document, DocumentPublic
+from backend.llm.util import is_audio, is_picture, is_video
+from backend.models import ChunkParams, Document, DocumentAddPublic, DocumentPublic, DocumentUpdatePublic
 from backend.server.types import R, Page
 
 router = APIRouter(prefix="/doc", tags=["doc"])
@@ -21,15 +20,79 @@ async def upload(knowledge_id: str, files: list[UploadFile]):
     docs = []
     with Session(Configure.database.engine) as session:
         for file in files:
+
+            chunk_method = get_chunk_method(file.filename)
+            chunk_params = get_default_chunk_params()
+            chunk_params['chunk_method'] = chunk_method
             doc = Document(id=uuid.uuid4(), name=file.filename,
                            knowledge_id=uuid.UUID(knowledge_id),
-                           chunk_params={"chunk_size": 1024, "chunk_overlap": 100, "separator": ""})
+                           chunk_params=chunk_params)
             try:
                 await put_file(doc, file)
             except Exception as e:
                 return R(code=500, msg="failed", data=str(e))
             docs.append(doc)
         session.add_all(docs)
+        session.commit()
+    return R(code=200, msg="success", data=True)
+
+
+@router.post('/add', response_model=R[bool])
+async def add(doc_add: DocumentAddPublic):
+    doc: Document = Document(
+        name=doc_add["name"],
+        knowledge_id=uuid.UUID(doc_add['knowledge_id']),
+    )
+    if doc.chunk_params is None:
+        doc.chunk_params = get_default_chunk_params()
+    with Session(Configure.database.engine) as session:
+        session.add(doc)
+        session.commit()
+    return R(code=200, msg="success", data=True)
+
+
+@router.put('/update', response_model=R[bool])
+async def update(doc_update: DocumentUpdatePublic):
+    with Session(Configure.database.engine) as session:
+        stmt = select(Document).where(Document.id == doc_update.id)
+        db_doc = session.exec(stmt).one()[0]
+        db_doc.name = doc_update.name
+        session.add(db_doc)
+        session.commit()
+    return R(code=200, msg="success", data=True)
+
+
+@router.put('/update_chunk_params', response_model=R[bool])
+async def update_chunk_params(doc_id: str, chunk_params: dict):
+    with Session(Configure.database.engine) as session:
+        stmt = select(Document).where(Document.id == uuid.UUID(doc_id))
+        db_doc = session.exec(stmt).one()[0]
+        db_doc.chunk_params = chunk_params
+        session.add(db_doc)
+        session.commit()
+    return R(code=200, msg="success", data=True)
+
+
+@router.delete('/delete', response_model=R[bool])
+def delete(doc_id: str):
+    with Session(Configure.database.engine) as session:
+        stmt = select(Document).where(Document.id == uuid.UUID(doc_id))
+        db_doc = session.exec(stmt).one()[0]
+
+        # remove folder
+        file_path = Configure.data_dir.joinpath(
+            str(db_doc.id)).joinpath(db_doc.name)
+        if file_path.exists():
+            import shutil
+            shutil.rmtree(file_path, ignore_errors=True)
+
+        # remove chunks from vector store
+        chroma = Configure.vector_store.chroma
+        coll = chroma.get_collection(str(db_doc.knowledge_id))
+        coll.delete(where={"doc_id": str(db_doc.id)})
+
+        # remove documents from database
+        session.delete(db_doc)
         session.commit()
     return R(code=200, msg="success", data=True)
 
@@ -118,3 +181,26 @@ async def put_file(doc: Document, file: UploadFile):
 
     with open(file_path, "wb") as f:
         f.write(data)
+
+
+def get_chunk_method(filename: str):
+    if is_picture(filename=filename):
+        return 'picture'
+    elif is_audio(filename=filename):
+        return 'audio'
+    elif is_video(filename=filename):
+        return 'video'
+    else:
+        return 'general'
+
+
+def get_default_chunk_params() -> ChunkParams:
+    return {
+        "chunk_size": 1024,
+        "chunk_overlap": 100,
+        "splitter": "sentence",
+        "separator": None,
+        "chunk_method": "general",
+        "prompt": None,
+        "model": Configure.config.embedding.model
+    }

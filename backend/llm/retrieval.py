@@ -1,9 +1,9 @@
 import pathlib
-from turtle import setup
 from typing import List
 
 from backend.configure import Configure
 from backend.llm.prompt import REWRITE_QUERY_PROMPT
+from backend.llm.util import setup
 from backend.models import Document
 from llama_index.core import PromptTemplate, Settings, VectorStoreIndex, StorageContext, load_index_from_storage, QueryBundle
 from llama_index.core.schema import NodeWithScore, TransformComponent, BaseNode

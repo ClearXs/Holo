@@ -1,36 +1,39 @@
 'use client';
 
 import { DataTable } from './components/data-table';
-import { TasksDialogs } from './components/tasks-dialogs';
-import { TasksPrimaryButtons } from './components/tasks-primary-buttons';
-import TasksProvider from './context/tasks-context';
+import DocumentsDialogs from './components/documents-dialogs';
+import DocumentsPrimaryButtons from './components/documents-primary-buttons';
+import DocumentsProvider, {
+  DocumentsContextType,
+} from './context/documents-context';
 import React from 'react';
 import { Doc } from '@/services/doc';
 import useColumns from './components/columns';
 
 interface DocumentsProps extends React.HTMLAttributes<HTMLElement> {
   docs: Doc[];
+  refresh: DocumentsContextType['refresh'];
 }
 
-export default function Documents({ docs, ...props }: DocumentsProps) {
+export default function Documents({ docs, refresh, ...props }: DocumentsProps) {
   const columns = useColumns();
   return (
-    <TasksProvider>
+    <DocumentsProvider refresh={refresh}>
       <div {...props}>
         <div className='mb-2 flex flex-wrap items-center justify-between gap-x-4 space-y-2'>
           <div>
-            <h2 className='text-2xl font-bold tracking-tight'>Documents</h2>
-            <p className='text-muted-foreground'>
+            <h4 className='text-xl font-bold tracking-tight'>Documents</h4>
+            <p className='text-sm text-muted-foreground'>
               Here&apos;s a list of your documents. can be power AI !
             </p>
           </div>
-          <TasksPrimaryButtons />
+          <DocumentsPrimaryButtons />
         </div>
-        <div className='-mx-4 flex-1 overflow-auto px-4 py-1 lg:flex-row lg:space-x-12 lg:space-y-0'>
+        <div className='flex-1 overflow-auto py-1 lg:flex-row lg:space-x-12 lg:space-y-0'>
           <DataTable data={docs} columns={columns} />
         </div>
       </div>
-      <TasksDialogs />
-    </TasksProvider>
+      <DocumentsDialogs />
+    </DocumentsProvider>
   );
 }

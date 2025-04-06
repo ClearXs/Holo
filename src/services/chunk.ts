@@ -8,11 +8,14 @@ export type Chunk = {
 };
 
 const useChunkApi = () => {
-  const list = (docId: string): Promise<R<Chunk[]>> => {
-    return fetch(`/backend/chunk/list?doc_id=${docId}`, {
-      method: 'GET',
-      headers: { 'content-type': 'json' },
-    }).then((res) => {
+  const list = (knowledge_id: string, docId: string): Promise<R<Chunk[]>> => {
+    return fetch(
+      `/backend/chunk/list?knowledge_id=${knowledge_id}&doc_id=${docId}`,
+      {
+        method: 'GET',
+        headers: { 'content-type': 'json' },
+      }
+    ).then((res) => {
       return res.json().then();
     });
   };

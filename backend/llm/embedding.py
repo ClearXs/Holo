@@ -1,6 +1,6 @@
 import json
 import pathlib
-from typing import Any, Sequence
+from typing import Any, Literal, Sequence
 
 from backend.configure import Configure
 from backend.llm.util import setup

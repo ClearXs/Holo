@@ -3,23 +3,71 @@ import R, { Page } from './type';
 export type Doc = {
   id: string;
   name: string;
-  createAt: number;
+  create_at: number;
   chunk_params: string;
-  knowledgeId: string;
+  knowledge_id: string;
   status: 'pending' | 'success' | 'fail';
 };
 
+export type ChunkParams = {
+  chunk_size: number;
+  chunk_overlap: number;
+  splitter: 'sentence' | 'token';
+  separator?: string;
+  model: string;
+  embedding_model: string;
+  prompt?: string;
+  chunk_method: 'picture' | 'general' | 'audio' | 'video';
+};
+
 const useDocApi = () => {
+  const add = (doc: Partial<Doc>): Promise<R<boolean>> => {
+    return fetch('/backend/doc/add', {
+      method: 'POST',
+      body: JSON.stringify(doc),
+      headers: { 'content-type': 'application/json' },
+    }).then((res) => res.json().then());
+  };
+
   const upload = (knowledgeId: string, files: File[]): Promise<R<boolean>> => {
     const body = new FormData();
     files.forEach((file) => body.append('files', file));
     return fetch(`/backend/doc/upload?knowledge_id=${knowledgeId}`, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'multipart/form-data',
-      },
       body: body,
     }).then((res) => res.json().then());
+  };
+
+  const update = (doc: Partial<Doc>): Promise<R<boolean>> => {
+    return fetch(`/backend/doc/update`, {
+      method: 'PUT',
+      body: JSON.stringify(doc),
+      headers: { 'content-type': 'application/json' },
+    }).then((res) => {
+      return res.json().then();
+    });
+  };
+
+  const updateChunkParams = (
+    doc_id: string,
+    chunk_params: ChunkParams
+  ): Promise<R<Doc>> => {
+    return fetch(`/backend/doc/update_chunk_params?doc_id=${doc_id}`, {
+      method: 'PUT',
+      body: JSON.stringify(chunk_params),
+      headers: { 'content-type': 'application/json' },
+    }).then((res) => {
+      return res.json().then();
+    });
+  };
+
+  const deleteDoc = (docId: string): Promise<R<boolean>> => {
+    return fetch(`/backend/doc/delete?doc_id=${docId}`, {
+      method: 'DELETE',
+      headers: { 'content-type': 'json' },
+    }).then((res) => {
+      return res.json().then();
+    });
   };
 
   const details = (id: string): Promise<R<Doc>> => {
@@ -90,7 +138,18 @@ const useDocApi = () => {
     });
   };
 
-  return { upload, details, page, list, extract, retrieval };
+  return {
+    add,
+    upload,
+    update,
+    updateChunkParams,
+    deleteDoc,
+    details,
+    page,
+    list,
+    extract,
+    retrieval,
+  };
 };
 
 export default useDocApi;

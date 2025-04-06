@@ -3,12 +3,15 @@ import { statuses } from '../data/data';
 import { DataTableColumnHeader } from './data-table-column-header';
 import { DataTableRowActions } from './data-table-row-actions';
 import { Doc } from '@/services/doc';
-import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
+import useDocStore from '@/store/document';
+import dayjs from 'dayjs';
 
 const useColumns = () => {
+  const router = useRouter();
   const pathname = usePathname();
+  const setDoc = useDocStore((state) => state.setDoc);
   const columns: ColumnDef<Doc>[] = [
     {
       accessorKey: 'name',
@@ -17,12 +20,17 @@ const useColumns = () => {
       ),
       cell: ({ row }) => {
         return (
-          <div className='flex space-x-2'>
+          <div
+            className='flex space-x-2'
+            onClick={(e) => {
+              e.stopPropagation();
+              router.push(`${pathname}/chunk`);
+              setDoc(row.original);
+            }}
+          >
             <Button variant='link'>
               <span className='max-w-32 truncate font-medium sm:max-w-72 md:max-w-[31rem] hover:text-sky-100'>
-                <Link href={`${pathname}/${row.original.id}`}>
-                  {row.getValue('name')}
-                </Link>
+                {row.getValue('name')}
               </span>
             </Button>
           </div>
@@ -62,7 +70,7 @@ const useColumns = () => {
         <DataTableColumnHeader column={column} title='CreateAt' />
       ),
       cell: ({ row }) => {
-        return new Date(row.getValue('create_at')).toLocaleDateString();
+        return dayjs(row.getValue('create_at')).format('YYYY-MM-DD HH:mm:ss');
       },
       filterFn: (row, id, value) => {
         return value.includes(row.getValue(id));

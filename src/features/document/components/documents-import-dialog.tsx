@@ -1,3 +1,5 @@
+'use client';
+
 import { z } from 'zod';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -21,6 +23,11 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
+import useDocApi from '@/services/doc';
+import useKnowledgeStore from '@/store/knowledge';
+import { useState } from 'react';
+import { useDocuments } from '../context/documents-context';
+import { Loader2 } from 'lucide-react';
 
 const formSchema = z.object({
   file: z.instanceof(FileList).refine((files) => files.length > 0, {
@@ -33,35 +40,39 @@ interface Props {
   onOpenChange: (open: boolean) => void;
 }
 
-export function TasksImportDialog({ open, onOpenChange }: Props) {
+export default function DocumentsImportDialog({ open, onOpenChange }: Props) {
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: { file: undefined },
   });
 
+  const [loading, setLoading] = useState(false);
+  const docApi = useDocApi();
+  const knowledge = useKnowledgeStore((state) => state.knowledge);
+  const documents = useDocuments();
+
   const fileRef = form.register('file');
 
   const onSubmit = () => {
     const file = form.getValues('file');
-
     if (file && file[0]) {
-      const fileDetails = {
-        name: file[0].name,
-        size: file[0].size,
-        type: file[0].type,
-      };
-      toast({
-        title: 'You have imported the following file:',
-        description: (
-          <pre className='mt-2 w-[340px] rounded-md bg-slate-950 p-4'>
-            <code className='text-white'>
-              {JSON.stringify(fileDetails, null, 2)}
-            </code>
-          </pre>
-        ),
-      });
+      setLoading(true);
+      docApi
+        .upload(knowledge!.id, [file[0]])
+        .then((res) => {
+          if (res.code === 200) {
+            toast({
+              title: 'File imported successfully',
+              description: res.msg,
+            });
+            documents.refresh();
+            onOpenChange(false);
+          } else {
+            toast({ variant: 'destructive', content: res.msg });
+          }
+        })
+        .finally(() => setLoading(false));
     }
-    onOpenChange(false);
   };
 
   return (
@@ -74,13 +85,17 @@ export function TasksImportDialog({ open, onOpenChange }: Props) {
     >
       <DialogContent className='gap-2 sm:max-w-sm'>
         <DialogHeader className='text-left'>
-          <DialogTitle>Import Tasks</DialogTitle>
+          <DialogTitle>Import Documents</DialogTitle>
           <DialogDescription>
-            Import tasks quickly from a CSV file.
+            Import documents quickly from a file.
+            <p>You can upload </p>
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
-          <form id='task-import-form' onSubmit={form.handleSubmit(onSubmit)}>
+          <form
+            id='document-import-form'
+            onSubmit={form.handleSubmit(onSubmit)}
+          >
             <FormField
               control={form.control}
               name='file'
@@ -88,7 +103,7 @@ export function TasksImportDialog({ open, onOpenChange }: Props) {
                 <FormItem className='mb-2 space-y-1'>
                   <FormLabel>File</FormLabel>
                   <FormControl>
-                    <Input type='file' {...fileRef} className='h-8' />
+                    <Input type='file' {...fileRef} className='h-8' accept='' />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -100,7 +115,8 @@ export function TasksImportDialog({ open, onOpenChange }: Props) {
           <DialogClose asChild>
             <Button variant='outline'>Close</Button>
           </DialogClose>
-          <Button type='submit' form='task-import-form'>
+          <Button type='submit' form='document-import-form' disabled={loading}>
+            {loading && <Loader2 className='mr-2 h-4 w-4 animate-spin' />}
             Import
           </Button>
         </DialogFooter>

@@ -25,6 +25,7 @@ dependencies = [
     "llama-index-embeddings-ollama (>=0.6.0,<0.7.0)",
     "llama-index-embeddings-siliconflow (>=0.2.1,<0.3.0)",
     "llama-index-callbacks-langfuse (>=0.3.0,<0.4.0)",
+    "timeloop (>=1.0.2,<2.0.0)",
 ]
 
 

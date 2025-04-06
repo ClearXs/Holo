@@ -1,5 +1,3 @@
-
-
 from fastapi import APIRouter
 from backend.config import Config, write_config
 from backend.configure import Configure

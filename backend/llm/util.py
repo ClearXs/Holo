@@ -26,3 +26,15 @@ def setup():
         host="https://cloud.langfuse.com"
     )
     Settings.callback_manager = CallbackManager([langfuse_callback_handler])
+
+
+def is_picture(filename: str) -> bool:
+    return filename.endswith(('.png', '.jpg', '.jpeg', '.gif', '.bmp'))
+
+
+def is_video(filename: str) -> bool:
+    return filename.endswith(('.mp4', '.avi', '.mov', '.mkv', '.flv', '.wmv'))
+
+
+def is_audio(filename: str) -> bool:
+    return filename.endswith(('.mp3', '.wav', '.aac', '.flac', '.ogg', '.wma'))

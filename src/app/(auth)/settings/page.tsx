@@ -1,9 +1,12 @@
 'use client';
 
 import {
+  IconAi,
   IconBrowserCheck,
+  IconFilter,
   IconNotification,
   IconPalette,
+  IconServer,
   IconTool,
   IconUser,
 } from '@tabler/icons-react';
@@ -33,14 +36,19 @@ const sidebarNavItems = [
     icon: <IconPalette size={18} />,
   },
   {
-    key: 'notifications',
-    title: 'Notifications',
-    icon: <IconNotification size={18} />,
+    key: 'server',
+    title: 'Server',
+    icon: <IconServer size={18} />,
   },
   {
-    key: 'display',
-    title: 'Display',
-    icon: <IconBrowserCheck size={18} />,
+    key: 'llm',
+    title: 'LLM',
+    icon: <IconAi size={18} />,
+  },
+  {
+    key: 'other',
+    title: 'Other',
+    icon: <IconFilter size={18} />,
   },
 ];
 
@@ -66,7 +74,7 @@ export default function Settings() {
             onSelectKey={setSelectKey}
           />
         </aside>
-        <div className='flex w-full overflow-y-hidden p-1 pr-4'>
+        <div className='flex overflow-y-hidden p-1 pr-4'>
           {selectKey === 'profile' && <SettingsProfile />}
           {selectKey === 'account' && <SettingsAccount />}
           {selectKey === 'appearance' && <SettingsAppearance />}

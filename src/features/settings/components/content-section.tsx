@@ -1,10 +1,10 @@
-import { ScrollArea } from '@/components/ui/scroll-area'
-import { Separator } from '@/components/ui/separator'
+import { ScrollArea } from '@/components/ui/scroll-area';
+import { Separator } from '@/components/ui/separator';
 
 interface ContentSectionProps {
-  title: string
-  desc: string
-  children: React.JSX.Element
+  title: string;
+  desc: string;
+  children: React.JSX.Element;
 }
 
 export default function ContentSection({
@@ -23,5 +23,5 @@ export default function ContentSection({
         <div className='-mx-1 px-1.5 lg:max-w-xl'>{children}</div>
       </ScrollArea>
     </div>
-  )
+  );
 }

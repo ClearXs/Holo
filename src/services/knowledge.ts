@@ -11,6 +11,16 @@ const useKnowledgeApi = () => {
     });
   };
 
+  const update = (knowledge: Knowledge): Promise<R<Knowledge>> => {
+    return fetch('/backend/knowledge/update', {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(knowledge),
+    }).then((res) => {
+      return res.json().then();
+    });
+  };
+
   const list = (): Promise<R<Knowledge[]>> => {
     return fetch('/backend/knowledge/list', {
       method: 'GET',
@@ -29,12 +39,22 @@ const useKnowledgeApi = () => {
     });
   };
 
-  return { save, list, details };
+  const deleted = (id: string): Promise<R<boolean>> => {
+    return fetch(`/backend/knowledge/delete?id=${id}`, {
+      method: 'DELETE',
+      headers: { 'content-type': 'json' },
+    }).then((res) => {
+      return res.json().then();
+    });
+  };
+
+  return { save, update, list, details, deleted };
 };
 
 export type Knowledge = {
   id: string;
   name: string;
+  description: string;
   create_at: number;
 };
 
