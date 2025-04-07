@@ -51,7 +51,7 @@ export default function Apps() {
   );
   const setKnowledge = useKnowledgeStore((state) => state.setKnowledge);
   const router = useRouter();
-  const { toggleSidebar } = useSidebar();
+  const { state,toggleSidebar } = useSidebar();
 
   useEffect(() => {
     loadData();
@@ -159,7 +159,9 @@ export default function Apps() {
                 onClick={() => {
                   router.push(`/knowledge/documents`);
                   setKnowledge(knowledge);
-                  toggleSidebar();
+                  if (state === 'expanded') {
+                    toggleSidebar();
+                  }
                 }}
               >
                 <div className='mb-2 flex items-center flex-row gap-2'>

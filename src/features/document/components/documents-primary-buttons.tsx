@@ -1,9 +1,12 @@
 import { IconDownload, IconPlus } from '@tabler/icons-react';
 import { Button } from '@/components/ui/button';
 import { useDocuments } from '../context/documents-context';
+import { usePathname, useRouter } from 'next/navigation';
 
 export default function DocumentsPrimaryButtons() {
   const { setOpen, setCurrentRow } = useDocuments();
+  const router = useRouter();
+  const pathname = usePathname();
   return (
     <div className='flex gap-2'>
       <Button
@@ -30,7 +33,9 @@ export default function DocumentsPrimaryButtons() {
       <Button
         size='sm'
         className='space-x-1'
-        onClick={() => setOpen('extract')}
+        onClick={() => {
+          router.push(`${pathname}/multi-model-extraction`);
+        }}
       >
         <span>Multi-Modal Extract</span> <IconPlus size={18} />
       </Button>

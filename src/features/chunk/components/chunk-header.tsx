@@ -29,10 +29,10 @@ export default function ChunkHeader({
           <Badge variant='outline'>{doc?.status}</Badge>
         </div>
         <div className='flex flex-row gap-2'>
-          <SimpleDescription name='ID' value={doc?.id} />
+          <SimpleDescription name='ID:' value={doc?.id} />
           <Separator orientation='vertical' />
           <SimpleDescription
-            name='CreateAt'
+            name='CreateAt:'
             value={
               doc?.create_at &&
               dayjs(doc?.create_at).format('YYYY-MM-DD HH:mm:ss')

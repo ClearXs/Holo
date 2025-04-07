@@ -140,7 +140,7 @@ const ChunkSettingPanel: React.FC<ChunkSettingPanelProps> = ({ doc }) => {
               Update the document chunks params Click save when you&apos;re
               done.
             </p>
-            <ScrollArea className='faded-bottom scroll-smooth h-[36rem]'>
+            <ScrollArea className='-mx-1 p-4 faded-bottom scroll-smooth h-[28rem]'>
               <Form {...form}>
                 <form
                   id='documents-form'
