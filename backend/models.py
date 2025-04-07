@@ -1,6 +1,6 @@
 
 from dataclasses import dataclass
-from typing import Literal, Optional, TypedDict
+from typing import List, Literal, Optional, TypedDict
 import uuid
 from sqlmodel import JSON, Column, Field, SQLModel
 
@@ -52,8 +52,9 @@ class Document(DocumentBase, table=True):
 
 
 class DocumentAddPublic(TypedDict):
-    name:str
-    knowledge_id:str
+    name: str
+    knowledge_id: str
+
 
 class DocumentUpdatePublic(TypedDict):
     id: str
@@ -61,5 +62,29 @@ class DocumentUpdatePublic(TypedDict):
     knowledge_id: str
     status: Optional[str] = None
 
+
 class DocumentPublic(DocumentBase):
     id: str
+
+
+class VendorBase(SQLModel):
+    name: str = Field(nullable=False)
+    icon: str = Field(nullable=True)
+    base_url: str = Field(nullable=True)
+    api_key: str = Field(nullable=True)
+
+
+class Vendor(VendorBase, table=True):
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+
+
+class ModelBase(SQLModel):
+    name: str = Field(nullable=False)
+    description: str = Field(nullable=True)
+    vendor: str = Field(nullable=True)
+    created: int = Field(nullable=True)
+    tags: List[str] | None = Field(default=None, sa_column=Column(JSON))
+
+
+class Model(ModelBase, table=True):
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
