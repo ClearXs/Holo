@@ -1,9 +1,9 @@
 'use client';
 
-import { useLLM } from '@/context/llm-context';
 import Models from '@/features/models/Models';
+import useModelStore from '@/store/model';
 
 export default function ModelsPage() {
-  const llm = useLLM();
-  return <Models models={llm.modelInfos} />;
+  const models = useModelStore((state) => state.models) || [];
+  return <Models models={models} />;
 }

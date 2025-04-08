@@ -1,47 +1,41 @@
-import { useLLM } from '@/context/llm-context';
-import { ModelInfo } from '@/services/llm';
+import { ModelInfo, Vendor } from '@/services/llm';
+import useModelStore from '@/store/model';
 import { useMemo } from 'react';
 
-export type Vendor = {
-  name: string;
+export type VendorModels = Omit<Vendor, 'icon'> & {
   icon?: React.ComponentType<{ className?: string }>;
   models: ModelInfo[];
 };
 
 const useVendors = () => {
-  const llm = useLLM();
+  const vendorList = useModelStore((state) => state.vendors);
+  const modelList = useModelStore((state) => state.models);
 
-  const vendors = useMemo(() => {
-    const vendors: Vendor[] = [];
-    llm.modelInfos.forEach((model) => {
-      const author = model.author;
-      if (!vendors.map((vendor) => vendor.name).includes(author)) {
-        const IconComponent: React.ComponentType<{ className?: string }> = ({
-          className,
-        }) => (
-          <div
-            style={{
-              backgroundImage: `url(${model.endpoint?.provider_info?.icon?.url})`,
-              backgroundSize: 'cover',
-              width: '24px',
-              height: '24px',
-              borderRadius: '50%',
-            }}
-            className={className}
-            aria-label={`${author} logo`}
-          />
-        );
-        vendors.push({
-          name: author,
-          icon: IconComponent,
-          models: [model],
-        });
-      } else {
-        vendors.find((vendor) => vendor.name === author)?.models.push(model);
-      }
+  const vendors = useMemo<VendorModels[]>(() => {
+    return vendorList.map((vendor) => {
+      const IconComponent: React.ComponentType<{ className?: string }> = ({
+        className,
+      }) => (
+        <div
+          style={{
+            backgroundImage: `url(${vendor.icon})`,
+            backgroundSize: 'cover',
+            width: '24px',
+            height: '24px',
+            borderRadius: '50%',
+          }}
+          className={className}
+          aria-label={`${vendor.icon} logo`}
+        />
+      );
+
+      return {
+        ...vendor,
+        icon: IconComponent,
+        models: modelList.filter((model) => model.vendor === vendor.name),
+      };
     });
-    return vendors;
-  }, [llm.modelInfos]);
+  }, [vendorList, modelList]);
 
   return vendors;
 };

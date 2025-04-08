@@ -2,18 +2,38 @@ import { ColumnDef } from '@tanstack/react-table';
 import { DataTableColumnHeader } from './data-table-column-header';
 import { DataTableRowActions } from './data-table-row-actions';
 import { ModelInfo } from '@/services/llm';
-import { Badge } from '@/components/ui/badge';
 import dayjs from 'dayjs';
 import useVendors from '../data/vendors';
+import { InfoIcon } from 'lucide-react';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '@/components/ui/tooltip';
 
 const useColumns = () => {
   const vendors = useVendors();
   const columns: ColumnDef<ModelInfo>[] = [
     {
-      accessorKey: 'slug',
-      header: () => <span>slug</span>,
+      accessorKey: 'name',
+      header: () => <span>name</span>,
+      enableResizing: true,
       cell: ({ row }) => {
-        return row.getValue('slug') || 'Unknown';
+        return (
+          <div className='flex flex-row gap-1 items-center'>
+            <div className='block '>{row.getValue('name') || 'Unknown'}</div>
+            <Tooltip>
+              <TooltipTrigger>
+                <InfoIcon size='18' />
+              </TooltipTrigger>
+              <TooltipContent>
+                <p className='leading-7 [&:not(:first-child)]:mt-6'>
+                  {row.original?.description}
+                </p>
+              </TooltipContent>
+            </Tooltip>
+          </div>
+        );
       },
     },
     {
@@ -22,11 +42,11 @@ const useColumns = () => {
         <DataTableColumnHeader column={column} title='vendor' />
       ),
       cell: ({ row }) => {
-        const author = row.getValue('author');
+        const modelVendor = row.getValue('vendor');
         return (
           <div className='flex flex-row gap-2'>
             {vendors.map((vendor) => {
-              if (vendor.name === author) {
+              if (vendor.name === modelVendor) {
                 return (
                   <div key={vendor.name} className='flex flex-row gap-2'>
                     <vendor.icon className='h-4 w-4' />
@@ -43,47 +63,12 @@ const useColumns = () => {
       },
     },
     {
-      accessorKey: 'capability',
-      header: () => <span>capability</span>,
-      cell: ({ row }) => {
-        const input_modalities = row.original.input_modalities;
-        const output_modalities = row.original.output_modalities;
-        return (
-          <div className='grid grid-cols-2 gap-2'>
-            <div className='flex gap-2'>
-              <span className='text-muted-foreground row-span-2'>input:</span>
-              {input_modalities.map((item) => (
-                <span key={item} className='text-sm row-span-1'>
-                  <Badge variant='outline' className='text-sm'>
-                    {item}
-                  </Badge>
-                </span>
-              ))}
-            </div>
-            <div className='flex flex-row gap-2'>
-              <span className='text-muted-foreground'>output:</span>
-              {output_modalities.map((item) => (
-                <span key={item} className='text-sm'>
-                  <Badge variant='outline' className='text-sm'>
-                    {item}
-                  </Badge>
-                </span>
-              ))}
-            </div>
-          </div>
-        );
-      },
-      filterFn: (row, id, value) => {
-        return value.includes(row.getValue(id));
-      },
-    },
-    {
-      accessorKey: 'updated_at',
+      accessorKey: 'created',
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title='UpdateAt' />
+        <DataTableColumnHeader column={column} title='created' />
       ),
       cell: ({ row }) => {
-        const timestamp: string = row.getValue('updated_at');
+        const timestamp: string = row.getValue('created');
         if (timestamp) {
           try {
             // 处理 ISO 8601 格式的时间字符串
@@ -99,6 +84,13 @@ const useColumns = () => {
       },
       filterFn: (row, id, value) => {
         return value.includes(row.getValue(id));
+      },
+    },
+    {
+      accessorKey: 'tags',
+      header: () => <span>tags</span>,
+      cell: ({ row }) => {
+        return row.getValue('tags') || 'Unknown';
       },
     },
     {

@@ -1,127 +1,20 @@
 import R from './type';
 
 export type ModelInfo = {
-  slug: string;
-  hf_slug: string;
-  updated_at: string;
-  created_at: string;
-  hf_updated_at: string | null;
+  id: string;
   name: string;
-  short_name: string;
-  author: string;
+  tags: string[];
+  vendor: string;
+  created: number;
   description: string;
-  model_version_group_id: string | null;
-  context_length: number;
-  input_modalities: string[];
-  output_modalities: string[];
-  has_text_output: boolean;
-  group: string;
-  instruct_type: string | null;
-  default_system: string | null;
-  default_stops: any[];
-  hidden: boolean;
-  router: string | null;
-  warning_message: string | null;
-  permaslug: string;
-  reasoning_config: string | null;
-  endpoint: {
-    id: string;
-    name: string;
-    context_length: number;
-    model: {
-      slug: string;
-      hf_slug: string;
-      updated_at: string;
-      created_at: string;
-      hf_updated_at: string | null;
-      name: string;
-      short_name: string;
-      author: string;
-      description: string;
-      model_version_group_id: string | null;
-      context_length: number;
-      input_modalities: string[];
-      output_modalities: string[];
-      has_text_output: boolean;
-      group: string;
-      instruct_type: string | null;
-      default_system: string | null;
-      default_stops: any[];
-      hidden: boolean;
-      router: string | null;
-      warning_message: string | null;
-      permaslug: string;
-      reasoning_config: string | null;
-    };
-    model_variant_slug: string;
-    model_variant_permaslug: string;
-    provider_name: string;
-    provider_info: {
-      name: string;
-      displayName: string;
-      baseUrl: string;
-      dataPolicy: {
-        termsOfServiceURL: string;
-        training: boolean;
-      };
-      hasChatCompletions: boolean;
-      hasCompletions: boolean;
-      isAbortable: boolean;
-      moderationRequired: boolean;
-      group: string;
-      editors: any[];
-      owners: any[];
-      isMultipartSupported: boolean;
-      statusPageUrl: string | null;
-      byokEnabled: boolean;
-      isPrimaryProvider: boolean;
-      icon: {
-        url: string;
-      };
-    };
-    provider_display_name: string;
-    provider_model_id: string;
-    provider_group: string;
-    is_cloaked: boolean;
-    quantization: string;
-    variant: string;
-    is_self_hosted: boolean;
-    can_abort: boolean;
-    max_prompt_tokens: number | null;
-    max_completion_tokens: number | null;
-    max_prompt_images: number;
-    max_tokens_per_image: number;
-    supported_parameters: string[];
-    is_byok: boolean;
-    moderation_required: boolean;
-    data_policy: {
-      termsOfServiceURL: string;
-      training: boolean;
-    };
-    pricing: {
-      prompt: string;
-      completion: string;
-      image: string;
-      request: string;
-      web_search: string;
-      internal_reasoning: string;
-      discount: number;
-    };
-    is_hidden: boolean;
-    is_deranked: boolean;
-    is_disabled: boolean;
-    supports_tool_parameters: boolean;
-    supports_reasoning: boolean;
-    supports_multipart: boolean;
-    limit_rpm: number | null;
-    limit_rpd: number | null;
-    has_completions: boolean;
-    has_chat_completions: boolean;
-    features: {
-      supported_parameters: object;
-    };
-    provider_region: string | null;
-  };
+};
+
+export type Vendor = {
+  id: string;
+  name: string;
+  icon: string;
+  base_url: string;
+  api_key: string;
 };
 
 const useLLMApi = () => {
@@ -134,7 +27,65 @@ const useLLMApi = () => {
     });
   };
 
-  return { availableModels };
+  const listVendors = (): Promise<R<Vendor[]>> => {
+    return fetch('/backend/llm/vendors', {
+      method: 'GET',
+      headers: { 'content-type': 'json' },
+    }).then((res) => {
+      return res.json().then();
+    });
+  };
+
+  const updateVendor = (vendor: Vendor): Promise<R<boolean>> => {
+    return fetch('/backend/llm/update_vendor', {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(vendor),
+    }).then((res) => {
+      return res.json().then();
+    });
+  };
+
+  const listModels = (): Promise<R<ModelInfo[]>> => {
+    return fetch('/backend/llm/models', {
+      method: 'GET',
+      headers: { 'content-type': 'json' },
+    }).then((res) => {
+      return res.json().then();
+    });
+  };
+
+  const updateModelVendor = (
+    id: string,
+    vendor: string
+  ): Promise<R<boolean>> => {
+    return fetch(`/backend/llm/update_model_vendor?id=${id}`, {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json' },
+      body: vendor,
+    }).then((res) => {
+      return res.json().then();
+    });
+  };
+
+  const updateModelTags = (id: string, tags: string[]): Promise<R<boolean>> => {
+    return fetch(`/backend/llm/update_model_tags?id=${id}`, {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(tags),
+    }).then((res) => {
+      return res.json().then();
+    });
+  };
+
+  return {
+    availableModels,
+    updateVendor,
+    listVendors,
+    listModels,
+    updateModelVendor,
+    updateModelTags,
+  };
 };
 
 export default useLLMApi;

@@ -78,6 +78,10 @@ class Vendor(VendorBase, table=True):
     id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
 
 
+class VendorPublic(VendorBase):
+    id: str
+
+
 class ModelBase(SQLModel):
     name: str = Field(nullable=False)
     description: str = Field(nullable=True)
@@ -88,3 +92,7 @@ class ModelBase(SQLModel):
 
 class Model(ModelBase, table=True):
     id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+
+
+class ModelPublic(ModelBase):
+    id: str

@@ -11,7 +11,8 @@ import { ProfileDropdown } from '@/components/profile-dropdown';
 import { Search } from '@/components/search';
 import useLLMApi from '@/services/llm';
 import { toast } from '@/hooks/use-toast';
-import { LLMProvider, useLLM } from '@/context/llm-context';
+import { LLMProvider } from '@/context/llm-context';
+import useModelStore from '@/store/model';
 
 export default function RootLayout({
   children,
@@ -34,19 +35,32 @@ const Layout: React.FC<
   const [initial, setInitial] = useState<boolean>(false);
   const [loadModels, setLoadModels] = useState(false);
 
-  const llm = useLLM();
-
   const llmApi = useLLMApi();
+
+  const setModels = useModelStore((state) => state.setModels);
+  const setVendors = useModelStore((state) => state.setVendors);
 
   useEffect(() => {
     // first step load available models
     setLoadModels(true);
     setProgress(20);
     llmApi
-      .availableModels()
+      .listModels()
       .then((res) => {
         if (res.code === 200) {
-          llm.setModelInfos(res.data);
+          setModels(res.data);
+          return llmApi.listVendors().then();
+        } else {
+          toast({
+            variant: 'destructive',
+            title: 'Error',
+            description: res.msg,
+          });
+        }
+      })
+      .then((res) => {
+        if (res?.code === 200) {
+          setVendors(res?.data);
           const a1 = setTimeout(() => {
             setProgress(30);
           }, 200);
@@ -70,7 +84,7 @@ const Layout: React.FC<
           toast({
             variant: 'destructive',
             title: 'Error',
-            description: res.msg,
+            description: res?.msg,
           });
         }
       })
