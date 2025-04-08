@@ -7,12 +7,12 @@ import {
   SheetHeader,
   SheetTitle,
 } from '@/components/ui/sheet';
-import { ModelInfo } from '@/services/llm';
+import { Vendor } from '@/services/llm';
 
 interface Props {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  currentRow?: ModelInfo;
+  currentRow?: Vendor;
 }
 
 export default function DocumentsMutateDrawer({
@@ -29,7 +29,7 @@ export default function DocumentsMutateDrawer({
     >
       <SheetContent className='flex flex-col'>
         <SheetHeader className='text-left'>
-          <SheetTitle>{'Details'} Model</SheetTitle>
+          <SheetTitle>{'Details'} Vendor</SheetTitle>
         </SheetHeader>
         <pre className='mt-2 rounded-md bg-slate-950 p-2 overflow-y-auto'>
           <code>{JSON.stringify(currentRow, null, 2)}</code>

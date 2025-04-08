@@ -7,34 +7,72 @@ export type VendorModels = Omit<Vendor, 'icon'> & {
   models: ModelInfo[];
 };
 
-const useVendors = () => {
+export type Tag =
+  | 'tools'
+  | 'embeddings'
+  | 'function'
+  | 'image'
+  | 'video'
+  | 'audio';
+
+export type Model = Omit<ModelInfo, 'tags'> & {
+  tags: Tag[];
+};
+
+type FilterProps = {
+  vendor?: Vendor['name'];
+  tags?: Tag[];
+};
+
+const useVendors = ({ tags = [], vendor }: FilterProps) => {
   const vendorList = useModelStore((state) => state.vendors);
   const modelList = useModelStore((state) => state.models);
 
   const vendors = useMemo<VendorModels[]>(() => {
-    return vendorList.map((vendor) => {
-      const IconComponent: React.ComponentType<{ className?: string }> = ({
-        className,
-      }) => (
-        <div
-          style={{
-            backgroundImage: `url(${vendor.icon})`,
-            backgroundSize: 'cover',
-            width: '24px',
-            height: '24px',
-            borderRadius: '50%',
-          }}
-          className={className}
-          aria-label={`${vendor.icon} logo`}
-        />
-      );
+    return vendorList
+      .filter((vendorModel) => {
+        if (vendor) {
+          return vendorModel.name === vendor;
+        }
+        return true;
+      })
+      .map((vendor) => {
+        const IconComponent: React.ComponentType<{ className?: string }> = ({
+          className,
+        }) => (
+          <div
+            style={{
+              backgroundImage: `url(${vendor.icon})`,
+              backgroundSize: 'cover',
+              width: '24px',
+              height: '24px',
+              borderRadius: '50%',
+            }}
+            className={className}
+            aria-label={`${vendor.icon} logo`}
+          />
+        );
+        const models = modelList.filter((model) => {
+          // 检查供应商名称匹配
+          const vendorMatch = model.vendor === vendor.name;
 
-      return {
-        ...vendor,
-        icon: IconComponent,
-        models: modelList.filter((model) => model.vendor === vendor.name),
-      };
-    });
+          if (tags.length === 0) {
+            return vendorMatch;
+          }
+
+          const tagsMatch = tags.every((tag) =>
+            (model.tags || []).includes(tag)
+          );
+
+          return vendorMatch && tagsMatch;
+        });
+
+        return {
+          ...vendor,
+          icon: IconComponent,
+          models,
+        };
+      });
   }, [vendorList, modelList]);
 
   return vendors;

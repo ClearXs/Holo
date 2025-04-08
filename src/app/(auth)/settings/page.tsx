@@ -1,10 +1,8 @@
 'use client';
 
 import {
-  IconAi,
-  IconBrowserCheck,
   IconFilter,
-  IconNotification,
+  IconKey,
   IconPalette,
   IconServer,
   IconTool,
@@ -18,6 +16,8 @@ import SettingsAccount from '@/features/settings/account/page';
 import SettingsAppearance from '@/features/settings/appearance/page';
 import SettingsNotifications from '@/features/settings/notifications';
 import SettingsDisplay from '@/features/settings/display';
+import Vendors from '@/features/vendors/Vendors';
+import useModelStore from '@/store/model';
 
 const sidebarNavItems = [
   {
@@ -41,9 +41,9 @@ const sidebarNavItems = [
     icon: <IconServer size={18} />,
   },
   {
-    key: 'llm',
-    title: 'LLM',
-    icon: <IconAi size={18} />,
+    key: 'ApiKey',
+    title: 'ApiKey',
+    icon: <IconKey size={18} />,
   },
   {
     key: 'other',
@@ -54,6 +54,7 @@ const sidebarNavItems = [
 
 export default function Settings() {
   const [selectKey, setSelectKey] = useState('profile');
+  const vendors = useModelStore((state) => state.vendors);
 
   return (
     <>
@@ -78,7 +79,7 @@ export default function Settings() {
           {selectKey === 'profile' && <SettingsProfile />}
           {selectKey === 'account' && <SettingsAccount />}
           {selectKey === 'appearance' && <SettingsAppearance />}
-          {selectKey === 'notifications' && <SettingsNotifications />}
+          {selectKey === 'ApiKey' && <Vendors vendors={vendors} />}
           {selectKey === 'display' && <SettingsDisplay />}
         </div>
       </div>

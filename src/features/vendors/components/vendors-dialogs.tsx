@@ -1,17 +1,17 @@
-import DocumentsMutateDrawer from './models-mutate-drawer';
-import { useModels } from '../context/models-context';
+import { useVendors } from '../context/models-context';
+import VendorsMutateDrawer from './vendors-mutate-drawer';
 
 export default function ModelsDialogs() {
-  const { open, setOpen, currentRow, setCurrentRow } = useModels();
+  const { open, setOpen, currentRow, setCurrentRow } = useVendors();
   return (
     <>
       {currentRow && (
         <>
-          <DocumentsMutateDrawer
+          <VendorsMutateDrawer
             key={`documents-details-${currentRow.id}`}
-            open={open === 'details'}
+            open={open === 'edit'}
             onOpenChange={() => {
-              setOpen('details');
+              setOpen('edit');
               setTimeout(() => {
                 setCurrentRow(undefined);
               }, 500);

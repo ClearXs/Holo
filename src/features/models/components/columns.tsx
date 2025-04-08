@@ -1,18 +1,61 @@
 import { ColumnDef } from '@tanstack/react-table';
 import { DataTableColumnHeader } from './data-table-column-header';
-import { DataTableRowActions } from './data-table-row-actions';
-import { ModelInfo } from '@/services/llm';
+import useLLMApi, { ModelInfo } from '@/services/llm';
 import dayjs from 'dayjs';
 import useVendors from '../data/vendors';
-import { InfoIcon } from 'lucide-react';
+import { CheckIcon, ChevronsUpDown, InfoIcon, Plus, X } from 'lucide-react';
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/tooltip';
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '@/components/ui/popover';
+import { Button } from '@/components/ui/button';
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from '@/components/ui/command';
+import { useState } from 'react';
+import { Badge } from '@/components/ui/badge';
+import useModelStore from '@/store/model';
+import { cn } from '@/lib/utils';
+import { IconCheck, IconInfoCircleFilled } from '@tabler/icons-react';
+
+// 预设名称选项
+const AVAILABLE_TAGS = [
+  'tools',
+  'embeddings',
+  'function',
+  'image',
+  'video',
+  'audio',
+];
 
 const useColumns = () => {
-  const vendors = useVendors();
+  const vendors = useVendors({});
+
+  const llmApi = useLLMApi();
+  const models = useModelStore((state) => state.models);
+  const setModels = useModelStore((state) => state.setModels);
+
+  const [tagDropdownOpen, setTagDropdownOpen] = useState<
+    Record<string, boolean>
+  >({});
+  const toggleTagDropdown = (itemId: string, isOpen: boolean) => {
+    setTagDropdownOpen({
+      ...tagDropdownOpen,
+      [itemId]: isOpen,
+    });
+  };
+
   const columns: ColumnDef<ModelInfo>[] = [
     {
       accessorKey: 'name',
@@ -37,29 +80,185 @@ const useColumns = () => {
       },
     },
     {
-      accessorKey: 'author',
+      accessorKey: 'vendor',
       header: ({ column }) => (
         <DataTableColumnHeader column={column} title='vendor' />
       ),
       cell: ({ row }) => {
         const modelVendor = row.getValue('vendor');
+        const vendor = vendors.find((v) => v.name === modelVendor);
+        const name =
+          vendor === undefined ? (
+            <>
+              <IconInfoCircleFilled />
+              <span>choose vendor</span>
+            </>
+          ) : (
+            <>
+              {vendor.icon && <vendor.icon />}
+              <span>{vendor.name}</span>
+            </>
+          );
         return (
-          <div className='flex flex-row gap-2'>
-            {vendors.map((vendor) => {
-              if (vendor.name === modelVendor) {
-                return (
-                  <div key={vendor.name} className='flex flex-row gap-2'>
-                    <vendor.icon className='h-4 w-4' />
-                    <span>{vendor.name}</span>
-                  </div>
-                );
-              }
-            })}
-          </div>
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button
+                variant={!modelVendor ? 'destructive' : 'ghost'}
+                role='combobox'
+                className={cn(
+                  'justify-between font-normal h-8',
+                  !modelVendor && 'text-white'
+                )}
+              >
+                {name}
+                <ChevronsUpDown className='ml-2 h-4 w-4 shrink-0 opacity-50' />
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className='w-[200px] p-0'>
+              <Command>
+                <CommandInput placeholder='search vendors...' />
+                <CommandList>
+                  <CommandEmpty>not found vendor</CommandEmpty>
+                  <CommandGroup>
+                    {vendors.map((vendor) => (
+                      <CommandItem
+                        key={vendor.name}
+                        onSelect={() => {
+                          const newModels = models.map((item) => {
+                            if (item.id === row.original.id) {
+                              return {
+                                ...item,
+                                vendor: vendor.name,
+                              };
+                            }
+                            return item;
+                          });
+                          setModels(newModels);
+                          llmApi.updateModelVendor(
+                            row.original.id,
+                            vendor.name
+                          );
+                        }}
+                      >
+                        <div
+                          className={cn(
+                            'mr-2 flex h-4 w-4 items-center justify-center rounded-sm border border-primary',
+                            modelVendor === name
+                              ? 'bg-primary text-primary-foreground'
+                              : 'opacity-50 [&_svg]:invisible'
+                          )}
+                        >
+                          <CheckIcon className={cn('h-4 w-4')} />
+                        </div>
+                        <div className='flex flex-row gap-2'>
+                          {vendor.icon && <vendor.icon />}
+                          <span>{vendor.name}</span>
+                        </div>
+                      </CommandItem>
+                    ))}
+                  </CommandGroup>
+                </CommandList>
+              </Command>
+            </PopoverContent>
+          </Popover>
         );
       },
       filterFn: (row, id, value) => {
         return value.includes(row.getValue(id));
+      },
+    },
+    {
+      accessorKey: 'tags',
+      header: () => <span>tags</span>,
+      cell: ({ row }) => {
+        const tags: string[] = row.getValue('tags') || [];
+        const id = row.original.id;
+        return (
+          <div className='flex flex-wrap gap-1.5 items-center"'>
+            {tags.map((tag) => (
+              <Badge
+                key={tag}
+                variant='secondary'
+                className='flex items-center gap-1'
+              >
+                {tag}
+                <Button
+                  variant='ghost'
+                  size='icon'
+                  className='h-4 w-4 p-0 hover:bg-transparent'
+                  onClick={() => {
+                    const newModels = models.map((item) => {
+                      if (item.id === id) {
+                        return {
+                          ...item,
+                          tags: item.tags.filter((t) => t !== tag),
+                        };
+                      }
+                      return item;
+                    });
+                    setModels(newModels);
+                    llmApi.updateModelTags(
+                      id,
+                      tags.filter((t) => t !== tag)
+                    );
+                  }}
+                >
+                  <X className='h-3 w-3' />
+                  <span className='sr-only'>移除标签</span>
+                </Button>
+              </Badge>
+            ))}
+            <Popover
+              open={tagDropdownOpen[id]}
+              onOpenChange={(open) => toggleTagDropdown(id, open)}
+            >
+              <PopoverTrigger asChild>
+                <Button variant='outline' size='sm' className='h-7 px-2'>
+                  <Plus className='h-3.5 w-3.5 mr-1' />
+                  添加标签
+                  <ChevronsUpDown className='h-3.5 w-3.5 ml-1 opacity-50' />
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className='w-[200px] p-0' align='start'>
+                <Command>
+                  <CommandInput placeholder='search tags...' />
+                  <CommandList>
+                    <CommandEmpty>not found tags</CommandEmpty>
+                    <CommandGroup>
+                      {AVAILABLE_TAGS.filter((tag) => !tags.includes(tag)).map(
+                        (tag) => (
+                          <CommandItem
+                            key={tag}
+                            onSelect={() => {
+                              toggleTagDropdown(id, false);
+                              const newModels = models.map((item) => {
+                                if (item.id === id) {
+                                  return {
+                                    ...item,
+                                    tags: [...(item.tags || []), tag],
+                                  };
+                                }
+                                return item;
+                              });
+                              setModels(newModels);
+                              llmApi.updateModelTags(id, [...tags, tag]);
+                            }}
+                          >
+                            {tag}
+                          </CommandItem>
+                        )
+                      )}
+                      {AVAILABLE_TAGS.filter((tag) => !tags.includes(tag))
+                        .length === 0 && (
+                        <CommandItem disabled>已添加所有可用标签</CommandItem>
+                      )}
+                    </CommandGroup>
+                  </CommandList>
+                </Command>
+              </PopoverContent>
+            </Popover>
+          </div>
+        );
       },
     },
     {
@@ -85,17 +284,6 @@ const useColumns = () => {
       filterFn: (row, id, value) => {
         return value.includes(row.getValue(id));
       },
-    },
-    {
-      accessorKey: 'tags',
-      header: () => <span>tags</span>,
-      cell: ({ row }) => {
-        return row.getValue('tags') || 'Unknown';
-      },
-    },
-    {
-      id: 'actions',
-      cell: ({ row }) => <DataTableRowActions row={row} />,
     },
   ];
 

@@ -14,7 +14,7 @@ export type ModelsCommandProps = React.ComponentProps<typeof Command> & {
 };
 
 const ModelsCommand: React.FC<ModelsCommandProps> = ({ ...props }) => {
-  const vendors = useVendors();
+  const vendors = useVendors({});
   return (
     <Command
       className='rounded-lg border shadow-md md:min-w-[450px]'
@@ -37,7 +37,7 @@ const ModelsCommand: React.FC<ModelsCommandProps> = ({ ...props }) => {
               {vendor.models.map((model) => {
                 return (
                   <CommandItem
-                    key={model.slug}
+                    key={model.name}
                     value={model.name}
                     className='cursor-pointer'
                     onSelect={(value) => {
@@ -48,7 +48,7 @@ const ModelsCommand: React.FC<ModelsCommandProps> = ({ ...props }) => {
                     <div className='flex flex-row items-center gap-1'>
                       <vendor.icon />
                       <span className='text-sm text-foreground'>
-                        {model.slug}
+                        {model.name}
                       </span>
                     </div>
                   </CommandItem>

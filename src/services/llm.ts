@@ -59,10 +59,9 @@ const useLLMApi = () => {
     id: string,
     vendor: string
   ): Promise<R<boolean>> => {
-    return fetch(`/backend/llm/update_model_vendor?id=${id}`, {
+    return fetch(`/backend/llm/update_model_vendor?id=${id}&vendor=${vendor}`, {
       method: 'PUT',
       headers: { 'content-type': 'application/json' },
-      body: vendor,
     }).then((res) => {
       return res.json().then();
     });

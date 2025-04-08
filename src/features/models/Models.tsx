@@ -1,17 +1,16 @@
 'use client';
 
 import { DataTable } from './components/data-table';
-import DocumentsDialogs from './components/models-dialogs';
 import React from 'react';
 import useColumns from './components/columns';
 import ModelsProvider from './context/models-context';
 import { ModelInfo } from '@/services/llm';
 
-interface DocumentsProps extends React.HTMLAttributes<HTMLElement> {
+interface ModelsProps extends React.HTMLAttributes<HTMLElement> {
   models: ModelInfo[];
 }
 
-export default function Documents({ models, ...props }: DocumentsProps) {
+export default function Models({ models, ...props }: ModelsProps) {
   const columns = useColumns();
   return (
     <ModelsProvider>
@@ -28,7 +27,6 @@ export default function Documents({ models, ...props }: DocumentsProps) {
           <DataTable data={models} columns={columns} />
         </div>
       </div>
-      <DocumentsDialogs />
     </ModelsProvider>
   );
 }
