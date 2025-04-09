@@ -8,9 +8,11 @@ import {
   CommandSeparator,
 } from '@/components/ui/command';
 import useVendors, { FilterProps } from '../data/vendors';
+import { ModelInfo } from '@/services/llm';
 
 export type ModelsCommandProps = React.ComponentProps<typeof Command> & {
   onSelect?: (value: string) => void;
+  onSelectModel?: (modelInfo: ModelInfo) => void;
 } & FilterProps;
 
 const ModelsCommand: React.FC<ModelsCommandProps> = ({
@@ -47,6 +49,7 @@ const ModelsCommand: React.FC<ModelsCommandProps> = ({
                     onSelect={(value) => {
                       // 当选择项目时调用 onSelect 并传递值
                       props.onSelect?.(value);
+                      props.onSelectModel?.(model);
                     }}
                   >
                     <div className='flex flex-row items-center gap-1'>

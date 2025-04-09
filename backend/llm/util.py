@@ -1,29 +1,55 @@
+from sqlmodel import Session, select
 from backend.configure import Configure
-from llama_index.embeddings.siliconflow import SiliconFlowEmbedding
 from langfuse.llama_index import LlamaIndexCallbackHandler
 from llama_index.core import Settings
 from llama_index.llms.openllm import OpenLLM
 from llama_index.core.callbacks import CallbackManager
+from llama_index.core.indices.keyword_table import KeywordTableIndex
+
+from backend.models import Model, Vendor
 
 
-def setup():
+def setup(model: str, embedding_model: str):
     config = Configure.config
 
-    Settings.llm = OpenLLM(
-        api_base=config.llm.url,
-        api_key=config.llm.api_key,
-        model=config.llm.model,
-        max_tokens=2048,
-        is_chat_model=True,
-        is_function_calling_model=True)
+    # load from db
 
-    Settings.embed_model = SiliconFlowEmbedding(api_key=config.embedding.api_key,
-                                                model=config.embedding.model)
+    engine = Configure.database.engine
+
+    with Session(engine) as session:
+        model_stmt = select(Model).where(Model.name == model)
+        model = session.exec(model_stmt).first()
+
+        vendor_name = model.vendor
+        vendor_stmt = select(Vendor).where(Vendor.name == vendor_name)
+        vendor = session.exec(vendor_stmt).first()
+
+        Settings.llm = OpenLLM(
+            api_base=vendor.base_url,
+            api_key=vendor.api_key,
+            model=model.name,
+            max_tokens=2048,
+            is_chat_model=True,
+            is_function_calling_model=True)
+
+    with Session(engine) as session:
+        model_stmt = select(Model).where(Model.name == embedding_model)
+        model = session.exec(model_stmt).first()
+
+        vendor_name = model.vendor
+        vendor_stmt = select(Vendor).where(Vendor.name == vendor_name)
+        vendor = session.exec(vendor_stmt).first()
+
+        Settings.llm = OpenLLM(
+            api_base=vendor.base_url,
+            api_key=vendor.api_key,
+            model=model.name,
+            max_tokens=2048)
 
     langfuse_callback_handler = LlamaIndexCallbackHandler(
-        public_key="pk-lf-8379c704-0d5e-4eb0-bf27-1ba233ee4be2",
-        secret_key="sk-lf-9f3f7c33-b369-4308-8984-0d23457a52d9",
-        host="https://cloud.langfuse.com"
+        public_key=config.langfuse.public_key,
+        secret_key=config.langfuse.secret_key,
+        host=config.langfuse.host
     )
     Settings.callback_manager = CallbackManager([langfuse_callback_handler])
 
@@ -38,3 +64,14 @@ def is_video(filename: str) -> bool:
 
 def is_audio(filename: str) -> bool:
     return filename.endswith(('.mp3', '.wav', '.aac', '.flac', '.ogg', '.wma'))
+
+
+def transform_keywords(keyword_index: KeywordTableIndex):
+    id_keywords_map = {}
+    for keyword, id_set in keyword_index.index_struct.table.items():
+        id = id_set.pop()
+        if id_keywords_map.get(id) is None:
+            id_keywords_map[id] = []
+        id_keywords_map[id].append(keyword)
+
+    return id_keywords_map

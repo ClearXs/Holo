@@ -8,10 +8,8 @@ export default function SettingsApiKey() {
   const vendors = useModelStore((state) => state.vendors);
 
   return (
-    <div className='w-full'>
-      <ContentSection title='ApiKey' desc='Configures LLM Vendor Api Key'>
-        <Vendors vendors={vendors} />
-      </ContentSection>
-    </div>
+    <ContentSection title='ApiKey' desc='Configures LLM Vendor Api Key'>
+      <Vendors vendors={vendors} />
+    </ContentSection>
   );
 }

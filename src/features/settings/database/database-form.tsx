@@ -25,165 +25,172 @@ import {
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import Link from 'next/link';
+import { useState } from 'react';
+import useConfigStore from '@/store/config';
+import useConfigApi from '@/services/config';
+import { Loader2 } from 'lucide-react';
 
-const profileFormSchema = z.object({
-  username: z
-    .string()
-    .min(2, {
-      message: 'Username must be at least 2 characters.',
-    })
-    .max(30, {
-      message: 'Username must not be longer than 30 characters.',
-    }),
-  email: z
-    .string({
-      required_error: 'Please select an email to display.',
-    })
-    .email(),
-  bio: z.string().max(160).min(4),
-  urls: z
-    .array(
-      z.object({
-        value: z.string().url({ message: 'Please enter a valid URL.' }),
-      })
-    )
-    .optional(),
+const databaseFormSchema = z.object({
+  database_host: z.string(),
+  database_username: z.string({
+    required_error: 'Please select an email to display.',
+  }),
+  database_password: z.string(),
+  database_database: z.string(),
+
+  vector_host: z.string(),
+  vector_port: z.number(),
 });
 
-type ProfileFormValues = z.infer<typeof profileFormSchema>;
+type DatabaseFormValues = z.infer<typeof databaseFormSchema>;
 
-// This can come from your database or API.
-const defaultValues: Partial<ProfileFormValues> = {
-  bio: 'I own a computer.',
-  urls: [
-    { value: 'https://shadcn.com' },
-    { value: 'http://twitter.com/shadcn' },
-  ],
-};
+export default function DatabaseForm() {
+  const [loading, setLoading] = useState<boolean>(false);
+  const config = useConfigStore((state) => state.config);
+  const setConfig = useConfigStore((state) => state.setConfig);
+  const configApi = useConfigApi();
 
-export default function ProfileForm() {
-  const form = useForm<ProfileFormValues>({
-    resolver: zodResolver(profileFormSchema),
-    defaultValues,
+  const form = useForm<DatabaseFormValues>({
+    resolver: zodResolver(databaseFormSchema),
+    defaultValues: {
+      database_host: config?.database?.host || '',
+      database_username: config?.database?.username || '',
+      database_password: config?.database?.password || '',
+      database_database: config?.database?.database || '',
+      vector_host: config?.vector_store?.host || '',
+      vector_port: config?.vector_store?.port || 0,
+    },
     mode: 'onChange',
   });
 
-  const { fields, append } = useFieldArray({
-    name: 'urls',
-    control: form.control,
-  });
+  async function onSubmit(data: DatabaseFormValues) {
+    setLoading(true);
+    try {
+      // 更新配置
+      const updatedConfig = {
+        ...config,
+        database: {
+          host: data.database_host,
+          username: data.database_username,
+          password: data.database_password,
+          database: data.database_database,
+        },
+        vector_store: {
+          host: data.vector_host,
+          port: data.vector_port,
+        },
+      };
 
-  function onSubmit(data: ProfileFormValues) {
-    toast({
-      title: 'You submitted the following values:',
-      description: (
-        <pre className='mt-2 w-[340px] rounded-md bg-slate-950 p-4'>
-          <code className='text-white'>{JSON.stringify(data, null, 2)}</code>
-        </pre>
-      ),
-    });
+      // 调用 API 更新配置
+      await configApi.write(updatedConfig);
+      setConfig(updatedConfig);
+
+      toast({
+        title: 'Configuration updated successfully!',
+        description: 'Your database and vector store settings have been saved.',
+      });
+    } catch (error) {
+      toast({
+        variant: 'destructive',
+        title: 'Failed to update configuration',
+        description: 'An error occurred while saving your settings.',
+      });
+    } finally {
+      setLoading(false);
+    }
   }
 
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className='space-y-8'>
+        <h4 className='scroll-m-20 text-xl font-semibold tracking-tight'>
+          PostgreSQL
+        </h4>
         <FormField
           control={form.control}
-          name='username'
+          name='database_host'
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Username</FormLabel>
+              <FormLabel>Database Host</FormLabel>
               <FormControl>
-                <Input placeholder='shadcn' {...field} />
+                <Input placeholder='localhost' {...field} />
               </FormControl>
-              <FormDescription>
-                This is your public display name. It can be your real name or a
-                pseudonym. You can only change this once every 30 days.
-              </FormDescription>
               <FormMessage />
             </FormItem>
           )}
         />
         <FormField
           control={form.control}
-          name='email'
+          name='database_username'
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Email</FormLabel>
-              <Select onValueChange={field.onChange} defaultValue={field.value}>
-                <FormControl>
-                  <SelectTrigger>
-                    <SelectValue placeholder='Select a verified email to display' />
-                  </SelectTrigger>
-                </FormControl>
-                <SelectContent>
-                  <SelectItem value='m@example.com'>m@example.com</SelectItem>
-                  <SelectItem value='m@google.com'>m@google.com</SelectItem>
-                  <SelectItem value='m@support.com'>m@support.com</SelectItem>
-                </SelectContent>
-              </Select>
-              <FormDescription>
-                You can manage verified email addresses in your{' '}
-                <Link href='/'>email settings</Link>.
-              </FormDescription>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        <FormField
-          control={form.control}
-          name='bio'
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Bio</FormLabel>
+              <FormLabel>Database Username</FormLabel>
               <FormControl>
-                <Textarea
-                  placeholder='Tell us a little bit about yourself'
-                  className='resize-none'
-                  {...field}
-                />
+                <Input placeholder='username' {...field} />
               </FormControl>
-              <FormDescription>
-                You can <span>@mention</span> other users and organizations to
-                link to them.
-              </FormDescription>
               <FormMessage />
             </FormItem>
           )}
         />
-        <div>
-          {fields.map((field, index) => (
-            <FormField
-              control={form.control}
-              key={field.id}
-              name={`urls.${index}.value`}
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel className={cn(index !== 0 && 'sr-only')}>
-                    URLs
-                  </FormLabel>
-                  <FormDescription className={cn(index !== 0 && 'sr-only')}>
-                    Add links to your website, blog, or social media profiles.
-                  </FormDescription>
-                  <FormControl>
-                    <Input {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-          ))}
-          <Button
-            type='button'
-            variant='outline'
-            size='sm'
-            className='mt-2'
-            onClick={() => append({ value: '' })}
-          >
-            Add URL
-          </Button>
-        </div>
-        <Button type='submit'>Update profile</Button>
+        <FormField
+          control={form.control}
+          name='database_password'
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Database Password</FormLabel>
+              <FormControl>
+                <Input type='password' placeholder='password' {...field} />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={form.control}
+          name='database_database'
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Database Name</FormLabel>
+              <FormControl>
+                <Input placeholder='database_name' {...field} />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <h4 className='scroll-m-20 text-xl font-semibold tracking-tight'>
+          Chroma
+        </h4>
+        <FormField
+          control={form.control}
+          name='vector_host'
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Vector Store Host</FormLabel>
+              <FormControl>
+                <Input placeholder='localhost' {...field} />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={form.control}
+          name='vector_port'
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Vector Store Port</FormLabel>
+              <FormControl>
+                <Input type='number' placeholder='6333' {...field} />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <Button type='submit' disabled={loading}>
+          {loading && <Loader2 className='mr-2 h-4 w-4 animate-spin' />}
+          Update Configuration
+        </Button>
       </form>
     </Form>
   );

@@ -76,7 +76,7 @@ const formSchema = z.object({
   splitter: z.enum(['sentence', 'token']),
   separator: z.string().optional(),
   model: z.string(),
-  embedding_model: z.string(),
+  embeddings_model: z.string(),
   prompt: z.string().optional(),
   chunk_method: z.enum(['picture', 'general', 'audio', 'video']),
 });
@@ -93,6 +93,8 @@ const ChunkSettingPanel: React.FC<ChunkSettingPanelProps> = ({ doc }) => {
   const [embeddingsModelPopoverOpen, setEmbeddingsModelPopoverOpen] =
     useState<boolean>(false);
 
+  const [submitMode, setSubmitMode] = useState<'save' | 'preview'>('save');
+
   const form = useForm<ChunkParamsForm>({
     resolver: zodResolver(formSchema),
     values: (currentDoc &&
@@ -103,7 +105,7 @@ const ChunkSettingPanel: React.FC<ChunkSettingPanelProps> = ({ doc }) => {
       splitter: 'sentence',
       separator: '',
       model: '',
-      embedding_model: '',
+      embeddings_model: '',
       prompt: '',
       chunk_method: 'general',
     },
@@ -111,22 +113,38 @@ const ChunkSettingPanel: React.FC<ChunkSettingPanelProps> = ({ doc }) => {
 
   const onSubmit = (data: ChunkParamsForm) => {
     setLoading(true);
-    docApi
-      .updateChunkParams(currentDoc!.id, data)
-      .then((res) => {
-        if (res.code === 200 && res.data) {
-          // do something with the form data
-          form.reset();
-          router.back();
-          toast({
-            title: 'Document updated chunks params successfully',
-            description: res.msg,
-          });
-        } else {
-          toast({ variant: 'destructive', content: res.msg });
-        }
-      })
-      .finally(() => setLoading(false));
+
+    if (submitMode === 'save') {
+      docApi
+        .updateChunkParams(currentDoc!.id, data)
+        .then((res) => {
+          if (res.code === 200 && res.data) {
+            // do something with the form data
+            form.reset();
+            router.back();
+            toast({
+              title: 'Document updated chunks params successfully',
+              description: res.msg,
+            });
+          } else {
+            toast({ variant: 'destructive', content: res.msg });
+          }
+        })
+        .finally(() => setLoading(false));
+    }
+
+    if (submitMode === 'preview') {
+      docApi
+        .preview(currentDoc!.id, data)
+        .then((res) => {
+          if (res.code === 200) {
+            setChunks(res.data);
+          } else {
+            toast({ variant: 'destructive', content: res.msg });
+          }
+        })
+        .finally(() => setLoading(false));
+    }
   };
 
   return (
@@ -317,10 +335,10 @@ const ChunkSettingPanel: React.FC<ChunkSettingPanelProps> = ({ doc }) => {
                   />
                   <FormField
                     control={form.control}
-                    name='embedding_model'
+                    name='embeddings_model'
                     render={({ field }) => (
                       <FormItem className='space-y-1'>
-                        <FormLabel>Embedding Model</FormLabel>
+                        <FormLabel>Embeddings Model</FormLabel>
                         <Popover
                           open={embeddingsModelPopoverOpen}
                           onOpenChange={setEmbeddingsModelPopoverOpen}
@@ -385,6 +403,7 @@ const ChunkSettingPanel: React.FC<ChunkSettingPanelProps> = ({ doc }) => {
                 form='documents-form'
                 type='submit'
                 disabled={loading}
+                onClick={() => setSubmitMode('save')}
               >
                 {loading && <Loader2 className='mr-2 h-4 w-4 animate-spin' />}
                 Save & Process
@@ -394,6 +413,7 @@ const ChunkSettingPanel: React.FC<ChunkSettingPanelProps> = ({ doc }) => {
                 form='documents-form'
                 type='submit'
                 disabled={loading}
+                onClick={() => setSubmitMode('preview')}
               >
                 {loading && <Loader2 className='mr-2 h-4 w-4 animate-spin' />}
                 Preview Chunks
@@ -408,6 +428,7 @@ const ChunkSettingPanel: React.FC<ChunkSettingPanelProps> = ({ doc }) => {
         <ResizablePanel defaultSize={65}>
           <div className='flex flex-col justify-center p-2 gap-2'>
             <span className='text-sm font-semibold'>Preview</span>
+            <Separator />
             {chunks.length == 0 ? (
               <Empty
                 content={

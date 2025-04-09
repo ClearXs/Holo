@@ -11,7 +11,7 @@ def read():
     return R(code=200, msg="ok", data=Configure.config)
 
 
-@router.get('/write', response_model=R[bool])
+@router.post('/write', response_model=R[bool])
 def write(config: Config):
     write_config(config)
     Configure.reload()

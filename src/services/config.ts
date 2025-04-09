@@ -13,16 +13,16 @@ export interface VectorStore {
 }
 
 export interface Langfuse {
-  publicKey: string;
-  secretKey: string;
+  public_key: string;
+  secret_key: string;
   host: string;
 }
 
 export interface Config {
-  dataDir: string;
+  data_dir: string;
   langfuse: Langfuse;
   database: Database;
-  vectorStore: VectorStore;
+  vector_store: VectorStore;
 }
 
 const useConfigApi = () => {

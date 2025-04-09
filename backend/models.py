@@ -19,6 +19,7 @@ class ChunkParams(TypedDict):
     separator: Optional[str]
     chunk_method: chunk_method_type
     model: str
+    embeddings_model: str
     prompt: Optional[str]
 
 

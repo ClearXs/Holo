@@ -1,3 +1,4 @@
+import { Chunk } from './chunk';
 import R, { Page } from './type';
 
 export type Doc = {
@@ -15,7 +16,7 @@ export type ChunkParams = {
   splitter: 'sentence' | 'token';
   separator?: string;
   model: string;
-  embedding_model: string;
+  embeddings_model: string;
   prompt?: string;
   chunk_method: 'picture' | 'general' | 'audio' | 'video';
 };
@@ -121,6 +122,19 @@ const useDocApi = () => {
     });
   };
 
+  const preview = (
+    doc_id: string,
+    chunk_params: ChunkParams
+  ): Promise<R<Chunk[]>> => {
+    return fetch(`/backend/doc/preview?doc_id=${doc_id}`, {
+      method: 'POST',
+      body: JSON.stringify(chunk_params),
+      headers: { 'content-type': 'application/json' },
+    }).then((res) => {
+      return res.json().then();
+    });
+  };
+
   const retrieval = (
     docId: string,
     question: string,
@@ -149,6 +163,7 @@ const useDocApi = () => {
     list,
     extract,
     retrieval,
+    preview,
   };
 };
 

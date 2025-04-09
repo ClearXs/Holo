@@ -1,5 +1,5 @@
 
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from dacite import from_dict
 import os
 import pathlib
@@ -77,7 +77,7 @@ def write_config(config: Config):
     config_path = pathlib.Path(root).joinpath(
         'backend').joinpath("config.toml")
 
-    json = config.__dict__.copy()
+    config_dict = asdict(config)
 
     with open(config_path, 'w') as f:
-        toml.dump(json, f)
+        toml.dump(config_dict, f)

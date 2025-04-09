@@ -82,7 +82,7 @@ export default function Settings() {
             onSelectKey={setSelectKey}
           />
         </aside>
-        <div className='flex overflow-y-hidden p-1 pr-4'>
+        <div className='flex overflow-y-hidden p-1 pr-4 w-full'>
           {selectKey === 'profile' && <SettingsProfile />}
           {selectKey === 'account' && <SettingsAccount />}
           {selectKey === 'appearance' && <SettingsAppearance />}

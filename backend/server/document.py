@@ -154,6 +154,16 @@ def extract(doc_id: str):
     return R(code=200, msg="success", data=result)
 
 
+@router.post('/preview')
+def preview(doc_id: str, chunk_params: dict):
+    with Session(Configure.database.engine) as session:
+        stmt = select(Document).where(Document.id == uuid.UUID(doc_id))
+        result = session.exec(stmt).first()
+        result = asyncio.run(
+            Embedding(result[0]).preview(chunk_params=chunk_params))
+        return R(code=200, msg="success", data=result)
+
+
 @router.get('/retrieval')
 def retrieval(doc_id: str, question: str, similarity_top_k: int = 3, num_chunks_per_query: int = 5):
     with Session(Configure.database.engine) as session:

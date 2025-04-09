@@ -3,7 +3,7 @@ from fastapi import APIRouter, UploadFile
 
 from backend.configure import Configure
 from backend.llm.keyword import get_keyword_index
-from backend.llm.util import setup
+from backend.llm.util import setup, transform_keywords
 from backend.server.types import R, Chunk
 from llama_index.core.indices.keyword_table import KeywordTableIndex
 
@@ -91,14 +91,3 @@ def delete_keyword(knowledge_id: str, doc_id: str):
 def update_keyword(knowledge_id: str, doc_id: str):
 
     pass
-
-
-def transform_keywords(keyword_index: KeywordTableIndex):
-    id_keywords_map = {}
-    for keyword, id_set in keyword_index.index_struct.table.items():
-        id = id_set.pop()
-        if id_keywords_map.get(id) is None:
-            id_keywords_map[id] = []
-        id_keywords_map[id].append(keyword)
-
-    return id_keywords_map
