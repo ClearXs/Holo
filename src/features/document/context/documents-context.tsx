@@ -7,7 +7,6 @@ type DocumentsDialogType =
   | 'update'
   | 'delete'
   | 'import'
-  | 'chunk'
   | 'extract';
 
 export interface DocumentsContextType {

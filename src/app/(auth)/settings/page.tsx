@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  IconDatabase,
   IconFilter,
   IconKey,
   IconPalette,
@@ -14,10 +15,11 @@ import SidebarNav from '@/components/sidebar-nav';
 import SettingsProfile from '@/features/settings/profile';
 import SettingsAccount from '@/features/settings/account/page';
 import SettingsAppearance from '@/features/settings/appearance/page';
-import SettingsNotifications from '@/features/settings/notifications';
-import SettingsDisplay from '@/features/settings/display';
-import Vendors from '@/features/vendors/Vendors';
 import useModelStore from '@/store/model';
+import SettingsServer from '@/features/settings/server';
+import SettingsApiKey from '@/features/settings/api-key';
+import SettingsDatabase from '@/features/settings/database';
+import SettingsOther from '@/features/settings/other';
 
 const sidebarNavItems = [
   {
@@ -44,6 +46,11 @@ const sidebarNavItems = [
     key: 'ApiKey',
     title: 'ApiKey',
     icon: <IconKey size={18} />,
+  },
+  {
+    key: 'database',
+    title: 'Database',
+    icon: <IconDatabase size={18} />,
   },
   {
     key: 'other',
@@ -79,8 +86,10 @@ export default function Settings() {
           {selectKey === 'profile' && <SettingsProfile />}
           {selectKey === 'account' && <SettingsAccount />}
           {selectKey === 'appearance' && <SettingsAppearance />}
-          {selectKey === 'ApiKey' && <Vendors vendors={vendors} />}
-          {selectKey === 'display' && <SettingsDisplay />}
+          {selectKey === 'server' && <SettingsServer />}
+          {selectKey === 'ApiKey' && <SettingsApiKey />}
+          {selectKey === 'database' && <SettingsDatabase />}
+          {selectKey === 'other' && <SettingsOther />}
         </div>
       </div>
     </>

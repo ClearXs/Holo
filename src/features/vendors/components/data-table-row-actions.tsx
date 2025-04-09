@@ -1,6 +1,6 @@
 import { Row } from '@tanstack/react-table';
 import { Button } from '@/components/ui/button';
-import { IconListDetails } from '@tabler/icons-react';
+import { IconKeyFilled, IconListDetails } from '@tabler/icons-react';
 import { useVendors } from '../context/models-context';
 
 interface DataTableRowActionsProps<TData> {
@@ -20,7 +20,7 @@ export function DataTableRowActions<TData>({
         setOpen('edit');
       }}
     >
-      <IconListDetails className='h-4 w-4' />
+      <IconKeyFilled className='h-4 w-4' />
       <span className='sr-only'>edit</span>
     </Button>
   );

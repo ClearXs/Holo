@@ -7,14 +7,18 @@ import {
   CommandList,
   CommandSeparator,
 } from '@/components/ui/command';
-import useVendors from '../data/vendors';
+import useVendors, { FilterProps } from '../data/vendors';
 
 export type ModelsCommandProps = React.ComponentProps<typeof Command> & {
-  onSelect?: (value: string) => void; // 添加 onSelect 属性
-};
+  onSelect?: (value: string) => void;
+} & FilterProps;
 
-const ModelsCommand: React.FC<ModelsCommandProps> = ({ ...props }) => {
-  const vendors = useVendors({});
+const ModelsCommand: React.FC<ModelsCommandProps> = ({
+  tags,
+  vendor,
+  ...props
+}) => {
+  const vendors = useVendors({ tags, vendor });
   return (
     <Command
       className='rounded-lg border shadow-md md:min-w-[450px]'

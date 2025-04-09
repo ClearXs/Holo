@@ -5,7 +5,6 @@ import DocumentsImportDialog from './documents-import-dialog';
 import DocumentsMutateDrawer from './documents-mutate-drawer';
 import useDocApi from '@/services/doc';
 import { useState } from 'react';
-import DocumentsChunkDrawer from './documents-chunk-drawer';
 
 export default function DocumentDialogs() {
   const { open, setOpen, currentRow, setCurrentRow, refresh } = useDocuments();
@@ -25,13 +24,6 @@ export default function DocumentDialogs() {
         key='documents-import'
         open={open === 'import'}
         onOpenChange={() => setOpen('import')}
-      />
-
-      <DocumentsChunkDrawer
-        key='documents-chunk'
-        open={open === 'chunk'}
-        onOpenChange={() => setOpen('chunk')}
-        currentRow={currentRow!}
       />
 
       {currentRow && (

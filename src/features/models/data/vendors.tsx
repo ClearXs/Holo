@@ -1,5 +1,5 @@
 import { ModelInfo, Vendor } from '@/services/llm';
-import useModelStore from '@/store/model';
+import useModelStore, { Tag } from '@/store/model';
 import { useMemo } from 'react';
 
 export type VendorModels = Omit<Vendor, 'icon'> & {
@@ -7,19 +7,11 @@ export type VendorModels = Omit<Vendor, 'icon'> & {
   models: ModelInfo[];
 };
 
-export type Tag =
-  | 'tools'
-  | 'embeddings'
-  | 'function'
-  | 'image'
-  | 'video'
-  | 'audio';
-
 export type Model = Omit<ModelInfo, 'tags'> & {
   tags: Tag[];
 };
 
-type FilterProps = {
+export type FilterProps = {
   vendor?: Vendor['name'];
   tags?: Tag[];
 };
@@ -67,12 +59,16 @@ const useVendors = ({ tags = [], vendor }: FilterProps) => {
           return vendorMatch && tagsMatch;
         });
 
+        if (models.length === 0) {
+          return undefined;
+        }
         return {
           ...vendor,
           icon: IconComponent,
           models,
         };
-      });
+      })
+      .filter((vendor) => vendor !== undefined);
   }, [vendorList, modelList]);
 
   return vendors;

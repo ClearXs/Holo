@@ -27,17 +27,7 @@ import { useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import useModelStore from '@/store/model';
 import { cn } from '@/lib/utils';
-import { IconCheck, IconInfoCircleFilled } from '@tabler/icons-react';
-
-// 预设名称选项
-const AVAILABLE_TAGS = [
-  'tools',
-  'embeddings',
-  'function',
-  'image',
-  'video',
-  'audio',
-];
+import { IconInfoCircleFilled } from '@tabler/icons-react';
 
 const useColumns = () => {
   const vendors = useVendors({});
@@ -45,6 +35,7 @@ const useColumns = () => {
   const llmApi = useLLMApi();
   const models = useModelStore((state) => state.models);
   const setModels = useModelStore((state) => state.setModels);
+  const modelTags = useModelStore((state) => state.tags);
 
   const [tagDropdownOpen, setTagDropdownOpen] = useState<
     Record<string, boolean>
@@ -225,30 +216,40 @@ const useColumns = () => {
                   <CommandList>
                     <CommandEmpty>not found tags</CommandEmpty>
                     <CommandGroup>
-                      {AVAILABLE_TAGS.filter((tag) => !tags.includes(tag)).map(
-                        (tag) => (
+                      {modelTags
+                        .filter((tag) => !tags.includes(tag.value))
+                        .map((tag) => (
                           <CommandItem
-                            key={tag}
+                            key={tag.text}
                             onSelect={() => {
                               toggleTagDropdown(id, false);
                               const newModels = models.map((item) => {
                                 if (item.id === id) {
                                   return {
                                     ...item,
-                                    tags: [...(item.tags || []), tag],
+                                    tags: [...(item.tags || []), tag.value],
                                   };
                                 }
                                 return item;
                               });
                               setModels(newModels);
-                              llmApi.updateModelTags(id, [...tags, tag]);
+                              llmApi.updateModelTags(id, [...tags, tag.value]);
                             }}
                           >
-                            {tag}
+                            <div className='flex flex-row gap-2 items-center'>
+                              {tag.text}
+                              <Tooltip>
+                                <TooltipTrigger>
+                                  <InfoIcon />
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                  {tag.description}
+                                </TooltipContent>
+                              </Tooltip>
+                            </div>
                           </CommandItem>
-                        )
-                      )}
-                      {AVAILABLE_TAGS.filter((tag) => !tags.includes(tag))
+                        ))}
+                      {modelTags.filter((tag) => !tags.includes(tag.value))
                         .length === 0 && (
                         <CommandItem disabled>已添加所有可用标签</CommandItem>
                       )}

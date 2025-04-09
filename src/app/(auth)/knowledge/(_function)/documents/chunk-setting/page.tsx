@@ -85,10 +85,13 @@ type ChunkParamsForm = z.infer<typeof formSchema>;
 const ChunkSettingPanel: React.FC<ChunkSettingPanelProps> = ({ doc }) => {
   const docApi = useDocApi();
   const [loading, setLoading] = useState(false);
-  const [popoverOpen, setPopoverOpen] = useState<boolean>(false);
   const router = useRouter();
   const currentDoc = useMemo(() => doc, []);
   const [chunks, setChunks] = useState<Chunk[]>([]);
+  const [chatModelPopoverOpen, setChatModelPopoverOpen] =
+    useState<boolean>(false);
+  const [embeddingsModelPopoverOpen, setEmbeddingsModelPopoverOpen] =
+    useState<boolean>(false);
 
   const form = useForm<ChunkParamsForm>({
     resolver: zodResolver(formSchema),
@@ -176,7 +179,7 @@ const ChunkSettingPanel: React.FC<ChunkSettingPanelProps> = ({ doc }) => {
                     name='chunk_overlap'
                     render={({ field }) => (
                       <FormItem className='space-y-1'>
-                        <FormLabel>Chunk Size</FormLabel>
+                        <FormLabel>Chunk Overlap</FormLabel>
                         <FormControl>
                           <Input
                             {...field}
@@ -200,7 +203,7 @@ const ChunkSettingPanel: React.FC<ChunkSettingPanelProps> = ({ doc }) => {
                     name='splitter'
                     render={({ field }) => (
                       <FormItem className='space-y-1'>
-                        <FormLabel>splitter</FormLabel>
+                        <FormLabel>Splitter</FormLabel>
                         <Select
                           onValueChange={field.onChange}
                           defaultValue={field.value}
@@ -227,7 +230,7 @@ const ChunkSettingPanel: React.FC<ChunkSettingPanelProps> = ({ doc }) => {
                     name='separator'
                     render={({ field }) => (
                       <FormItem className='space-y-1'>
-                        <FormLabel>separator</FormLabel>
+                        <FormLabel>Separator</FormLabel>
                         <FormControl>
                           <Input {...field} placeholder='Enter a separator' />
                         </FormControl>
@@ -280,10 +283,10 @@ const ChunkSettingPanel: React.FC<ChunkSettingPanelProps> = ({ doc }) => {
                     name='model'
                     render={({ field }) => (
                       <FormItem className='space-y-1'>
-                        <FormLabel>model</FormLabel>
+                        <FormLabel>Model</FormLabel>
                         <Popover
-                          open={popoverOpen}
-                          onOpenChange={setPopoverOpen}
+                          open={chatModelPopoverOpen}
+                          onOpenChange={setChatModelPopoverOpen}
                         >
                           <PopoverTrigger asChild>
                             <Button
@@ -299,7 +302,7 @@ const ChunkSettingPanel: React.FC<ChunkSettingPanelProps> = ({ doc }) => {
                             <ModelsCommand
                               value={field.value}
                               onSelect={(v) => {
-                                setPopoverOpen(false);
+                                setChatModelPopoverOpen(false);
                                 field.onChange(v);
                               }}
                             />
@@ -319,8 +322,8 @@ const ChunkSettingPanel: React.FC<ChunkSettingPanelProps> = ({ doc }) => {
                       <FormItem className='space-y-1'>
                         <FormLabel>Embedding Model</FormLabel>
                         <Popover
-                          open={popoverOpen}
-                          onOpenChange={setPopoverOpen}
+                          open={embeddingsModelPopoverOpen}
+                          onOpenChange={setEmbeddingsModelPopoverOpen}
                         >
                           <PopoverTrigger asChild>
                             <Button
@@ -334,9 +337,10 @@ const ChunkSettingPanel: React.FC<ChunkSettingPanelProps> = ({ doc }) => {
                           </PopoverTrigger>
                           <PopoverContent>
                             <ModelsCommand
+                              tags={['embeddings']}
                               value={field.value}
                               onSelect={(v) => {
-                                setPopoverOpen(false);
+                                setEmbeddingsModelPopoverOpen(false);
                                 field.onChange(v);
                               }}
                             />

@@ -13,6 +13,8 @@ import useLLMApi from '@/services/llm';
 import { toast } from '@/hooks/use-toast';
 import { LLMProvider } from '@/context/llm-context';
 import useModelStore from '@/store/model';
+import useConfigApi from '@/services/config';
+import useConfigStore from '@/store/config';
 
 export default function RootLayout({
   children,
@@ -33,12 +35,15 @@ const Layout: React.FC<
 > = ({ children }) => {
   const [progress, setProgress] = useState(10);
   const [initial, setInitial] = useState<boolean>(false);
-  const [loadModels, setLoadModels] = useState(false);
+  const [loadModels, setLoadModels] = useState<boolean>(false);
+  const [loadConfig, setLoadConfig] = useState<boolean>(false);
 
   const llmApi = useLLMApi();
+  const configApi = useConfigApi();
 
   const setModels = useModelStore((state) => state.setModels);
   const setVendors = useModelStore((state) => state.setVendors);
+  const setConfig = useConfigStore((state) => state.setConfig);
 
   useEffect(() => {
     // first step load available models
@@ -61,9 +66,21 @@ const Layout: React.FC<
       .then((res) => {
         if (res?.code === 200) {
           setVendors(res?.data);
-          const a1 = setTimeout(() => {
-            setProgress(30);
-          }, 200);
+          setLoadModels(false);
+          setProgress(400);
+          setLoadConfig(true);
+          return configApi.read().then();
+        } else {
+          toast({
+            variant: 'destructive',
+            title: 'Error',
+            description: res?.msg,
+          });
+        }
+      })
+      .then((res) => {
+        if (res?.code === 200) {
+          setConfig(res.data);
 
           const a2 = setTimeout(() => {
             setProgress(70);
@@ -75,7 +92,6 @@ const Layout: React.FC<
 
           const processInterval = setTimeout(() => {
             setInitial(true);
-            clearTimeout(a1);
             clearTimeout(a2);
             clearTimeout(a3);
             clearTimeout(processInterval);
@@ -88,7 +104,7 @@ const Layout: React.FC<
           });
         }
       })
-      .finally(() => setLoadModels(false));
+      .finally(() => setLoadConfig(false));
   }, []);
 
   return initial ? (
@@ -112,6 +128,9 @@ const Layout: React.FC<
       <Progress className='w-[20%] h-4' value={progress}></Progress>
       {loadModels && (
         <span className='truncate text-sm font-medium'>load models</span>
+      )}
+      {loadConfig && (
+        <span className='truncate text-sm font-medium'>load config</span>
       )}
     </div>
   );
