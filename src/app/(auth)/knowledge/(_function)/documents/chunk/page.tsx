@@ -72,11 +72,11 @@ const ChunkPanel: React.FC<ChunkPanelProps> = ({ doc, chunks }) => {
     <div className='p-2 w-full h-full'>
       <ChunkHeader doc={currentDoc}>
         <div className='ml-auto flex flex-row gap-2'>
-          <Button>
+          <Button size='sm'>
             <PlusIcon />
             Add Chunk
           </Button>
-          <Button>
+          <Button size='sm'>
             <SettingsIcon />
           </Button>
         </div>

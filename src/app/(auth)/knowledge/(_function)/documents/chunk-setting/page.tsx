@@ -17,7 +17,7 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { useEffect, useMemo, useState } from 'react';
-import { ChevronDown, Loader2 } from 'lucide-react';
+import { ArrowLeftIcon, ChevronDown, Loader2 } from 'lucide-react';
 import {
   Select,
   SelectContent,
@@ -71,15 +71,23 @@ type ChunkSettingPanelProps = {
 };
 
 const formSchema = z.object({
+  chunk_method: z.enum(['picture', 'general', 'audio', 'video']),
   chunk_size: z.number().min(0),
   chunk_overlap: z.number().min(0),
   splitter: z.enum(['sentence', 'token']),
   separator: z.string().optional(),
   model: z.string(),
   embeddings_model: z.string(),
-  prompt: z.string().optional(),
-  chunk_method: z.enum(['picture', 'general', 'audio', 'video']),
+  keyword_prompt: z.string().optional(),
+  text: z.string(),
+  docs: z.array(z.string()),
+  recognition_docs_prompt: z.string(),
+  pictures: z.array(z.string()),
+  recognition_picture_prompt: z.string(),
+  audios: z.array(z.string()),
+  recognition_audio_prompt: z.string(),
 });
+
 type ChunkParamsForm = z.infer<typeof formSchema>;
 
 const ChunkSettingPanel: React.FC<ChunkSettingPanelProps> = ({ doc }) => {
@@ -140,16 +148,25 @@ const ChunkSettingPanel: React.FC<ChunkSettingPanelProps> = ({ doc }) => {
           if (res.code === 200) {
             setChunks(res.data);
           } else {
-            toast({ variant: 'destructive', content: res.msg });
+            toast({ variant: 'destructive', title: res.msg });
           }
         })
         .finally(() => setLoading(false));
     }
   };
 
+  const chunk_method = form.getValues('chunk_method');
+
   return (
     <div className='w-full m-2 flex flex-col gap-2'>
-      <ChunkHeader doc={currentDoc} />
+      <ChunkHeader doc={currentDoc}>
+        <div className='ml-auto'>
+          <Button variant='outline' size='sm' onClick={() => router.back()}>
+            <ArrowLeftIcon />
+            Back
+          </Button>
+        </div>
+      </ChunkHeader>
       <Separator />
       <ResizablePanelGroup direction='horizontal'>
         <ResizablePanel defaultSize={35}>
@@ -164,10 +181,74 @@ const ChunkSettingPanel: React.FC<ChunkSettingPanelProps> = ({ doc }) => {
             <ScrollArea className='-mx-1 p-4 faded-bottom scroll-smooth h-[28rem]'>
               <Form {...form}>
                 <form
-                  id='documents-form'
+                  id='chunk-setting-form'
                   onSubmit={form.handleSubmit(onSubmit)}
                   className='flex-1 space-y-5'
                 >
+                  <FormField
+                    control={form.control}
+                    name='chunk_method'
+                    render={({ field }) => (
+                      <FormItem className='space-y-1'>
+                        <FormLabel>Chunk Method</FormLabel>
+                        <Select
+                          onValueChange={field.onChange}
+                          defaultValue={field.value}
+                          disabled
+                        >
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue placeholder='Select a chunk method' />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            <SelectItem value='picture'>picture</SelectItem>
+                            <SelectItem value='general'>general</SelectItem>
+                            <SelectItem value='audio'>audio</SelectItem>
+                            <SelectItem value='video'>video</SelectItem>
+                          </SelectContent>
+                        </Select>
+                        <FormDescription>
+                          {field.value === 'general' &&
+                            'General chunking for text using sentence or paragraph.'}
+                          {field.value === 'picture' &&
+                            'Chunks image by visual regions or object areas.'}
+                          {field.value === 'audio' &&
+                            'Chunks audio by time windows or silence.'}
+                          {field.value === 'video' &&
+                            'Chunks video by scenes, frames, or shots.'}
+                        </FormDescription>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  {chunk_method === 'general' && (
+                    <FormField
+                      control={form.control}
+                      name='text'
+                      render={({ field }) => (
+                        <FormItem className='space-y-1'>
+                          <FormLabel>Text</FormLabel>
+                          <FormControl>
+                            <Textarea
+                              {...field}
+                              placeholder='Enter a text'
+                              onChange={(e) =>
+                                field.onChange(Number(e.target.value))
+                              }
+                              value={field.value}
+                            />
+                          </FormControl>
+                          <FormDescription>
+                            Maximum length of each text chunk after splitting.
+                          </FormDescription>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  )}
+
                   <FormField
                     control={form.control}
                     name='chunk_size'
@@ -255,42 +336,6 @@ const ChunkSettingPanel: React.FC<ChunkSettingPanelProps> = ({ doc }) => {
                         <FormDescription>
                           (OP) Symbol used to separate chunks or sections of
                           text.
-                        </FormDescription>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={form.control}
-                    name='chunk_method'
-                    render={({ field }) => (
-                      <FormItem className='space-y-1'>
-                        <FormLabel>Chunk Method</FormLabel>
-                        <Select
-                          onValueChange={field.onChange}
-                          defaultValue={field.value}
-                        >
-                          <FormControl>
-                            <SelectTrigger>
-                              <SelectValue placeholder='Select a chunk method' />
-                            </SelectTrigger>
-                          </FormControl>
-                          <SelectContent>
-                            <SelectItem value='picture'>picture</SelectItem>
-                            <SelectItem value='general'>general</SelectItem>
-                            <SelectItem value='audio'>audio</SelectItem>
-                            <SelectItem value='video'>video</SelectItem>
-                          </SelectContent>
-                        </Select>
-                        <FormDescription>
-                          {field.value === 'general' &&
-                            'General chunking for text using sentence or paragraph.'}
-                          {field.value === 'picture' &&
-                            'Chunks image by visual regions or object areas.'}
-                          {field.value === 'audio' &&
-                            'Chunks audio by time windows or silence.'}
-                          {field.value === 'video' &&
-                            'Chunks video by scenes, frames, or shots.'}
                         </FormDescription>
                         <FormMessage />
                       </FormItem>
@@ -397,10 +442,10 @@ const ChunkSettingPanel: React.FC<ChunkSettingPanelProps> = ({ doc }) => {
               </Form>
             </ScrollArea>
 
-            <div className='flex flex-row gap-2 mt-2'>
+            <div className='flex flex-col gap-2 mt-2'>
               <Button
                 size='sm'
-                form='documents-form'
+                form='chunk-setting-form'
                 type='submit'
                 disabled={loading}
                 onClick={() => setSubmitMode('save')}
@@ -410,16 +455,13 @@ const ChunkSettingPanel: React.FC<ChunkSettingPanelProps> = ({ doc }) => {
               </Button>
               <Button
                 size='sm'
-                form='documents-form'
+                form='chunk-setting-form'
                 type='submit'
                 disabled={loading}
                 onClick={() => setSubmitMode('preview')}
               >
                 {loading && <Loader2 className='mr-2 h-4 w-4 animate-spin' />}
                 Preview Chunks
-              </Button>
-              <Button size='sm' variant='outline' onClick={() => router.back()}>
-                Cancel
               </Button>
             </div>
           </div>

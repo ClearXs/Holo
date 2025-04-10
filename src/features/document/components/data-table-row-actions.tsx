@@ -1,6 +1,6 @@
 import { DotsHorizontalIcon } from '@radix-ui/react-icons';
 import { Row } from '@tanstack/react-table';
-import { IconTrash } from '@tabler/icons-react';
+import { IconExchange, IconSettings, IconTrash } from '@tabler/icons-react';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -48,6 +48,9 @@ export function DataTableRowActions<TData>({
           }}
         >
           Chunk Setting
+          <DropdownMenuShortcut>
+            <IconSettings size={16} />
+          </DropdownMenuShortcut>
         </DropdownMenuItem>
         <DropdownMenuItem
           className='cursor-pointer'
@@ -56,7 +59,10 @@ export function DataTableRowActions<TData>({
             setOpen('update');
           }}
         >
-          Execute
+          Process
+          <DropdownMenuShortcut>
+            <IconExchange size={16} />
+          </DropdownMenuShortcut>
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem

@@ -3,7 +3,10 @@
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import DocInformationExtraction from '@/features/extraction/components/doc-information-extraction';
+import PictureInformationExtraction from '@/features/extraction/components/picture-information-extraction';
 import TextInformationExtraction from '@/features/extraction/components/text-information-extraction';
+import { IconCancel } from '@tabler/icons-react';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
@@ -32,6 +35,7 @@ const MultiModelExtractionPanel = () => {
         <div className='flex flex-row gap-2 ml-auto'>
           <Button size='sm'>Save</Button>
           <Button size='sm' variant='outline' onClick={() => router.back()}>
+            <IconCancel />
             Cancel
           </Button>
         </div>
@@ -52,8 +56,12 @@ const MultiModelExtractionPanel = () => {
         <TabsContent value='text'>
           <TextInformationExtraction />
         </TabsContent>
-        <TabsContent value='doc'>2</TabsContent>
-        <TabsContent value='picture'>2</TabsContent>
+        <TabsContent value='doc'>
+          <DocInformationExtraction />
+        </TabsContent>
+        <TabsContent value='picture'>
+          <PictureInformationExtraction />
+        </TabsContent>
         <TabsContent value='video'>2</TabsContent>
       </Tabs>
     </div>

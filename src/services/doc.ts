@@ -11,14 +11,25 @@ export type Doc = {
 };
 
 export type ChunkParams = {
+  chunk_method: 'picture' | 'text' | 'audio' | 'video' | 'docs';
   chunk_size: number;
   chunk_overlap: number;
   splitter: 'sentence' | 'token';
   separator?: string;
   model: string;
   embeddings_model: string;
-  prompt?: string;
-  chunk_method: 'picture' | 'general' | 'audio' | 'video';
+  keyword_prompt?: string;
+
+  text?: string;
+
+  docs?: string[];
+  recognition_docs_prompt?: string;
+
+  pictures?: string[];
+  recognition_picture_prompt?: string;
+
+  audios?: string[];
+  recognition_audio_prompt?: string;
 };
 
 const useDocApi = () => {

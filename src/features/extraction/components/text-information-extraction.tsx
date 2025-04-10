@@ -16,37 +16,38 @@ import {
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
-import { ChevronDown, Loader2, SaveIcon } from 'lucide-react';
+import { Loader2, SaveIcon } from 'lucide-react';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import Empty from '@/components/error/empty-data';
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from '@/components/ui/popover';
-import ModelsCommand from '@/features/models/components/model-command';
 import { IconSettings } from '@tabler/icons-react';
+import ChunkSettingDialog from './chunk-setting-dialog';
+import { ChunkParams } from '@/services/doc';
 
 const formSchema = z.object({
   text: z.string(),
-  model: z.string(),
-  prompt: z.string(),
 });
 
 type TextInformationExtractionForm = z.infer<typeof formSchema>;
 
 const TextInformationExtraction = () => {
   const [loading, setLoading] = useState(false);
-  const [popoverOpen, setPopoverOpen] = useState<boolean>(false);
+  const [openChunkSetting, setOpenChunkSetting] = useState<boolean>(false);
+
+  const [data, setData] = useState<ChunkParams>({
+    chunk_method: 'text',
+    chunk_size: 1,
+    chunk_overlap: 1000,
+    model: 'gpt-4o',
+    embeddings_model: 'text-embedding-ada-002',
+    splitter: 'sentence',
+  });
 
   const form = useForm<TextInformationExtractionForm>({
     resolver: zodResolver(formSchema),
     values: {
       text: '',
-      model: '',
-      prompt: '',
     },
   });
 
@@ -73,9 +74,7 @@ const TextInformationExtraction = () => {
                         <Textarea
                           {...field}
                           placeholder='Enter a text'
-                          onChange={(e) =>
-                            field.onChange(Number(e.target.value))
-                          }
+                          onChange={(e) => field.onChange(e.target.value)}
                           value={field.value}
                         />
                       </FormControl>
@@ -86,65 +85,14 @@ const TextInformationExtraction = () => {
                     </FormItem>
                   )}
                 />
-                <FormField
-                  control={form.control}
-                  name='model'
-                  render={({ field }) => (
-                    <FormItem className='space-y-1'>
-                      <FormLabel>model</FormLabel>
-                      <Popover open={popoverOpen} onOpenChange={setPopoverOpen}>
-                        <PopoverTrigger asChild>
-                          <Button
-                            variant='outline'
-                            role='combobox'
-                            className='w-full justify-between'
-                          >
-                            {field.value ? field.value : 'Select model...'}
-                            <ChevronDown className='ml-2 h-4 w-4 shrink-0 opacity-50' />
-                          </Button>
-                        </PopoverTrigger>
-                        <PopoverContent>
-                          <ModelsCommand
-                            value={field.value}
-                            onSelect={(v) => {
-                              setPopoverOpen(false);
-                              field.onChange(v);
-                            }}
-                          />
-                        </PopoverContent>
-                      </Popover>
-                      <FormDescription>
-                        Language model used for generation or embedding.
-                      </FormDescription>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name='prompt'
-                  render={({ field }) => (
-                    <FormItem className='space-y-1'>
-                      <FormLabel>prompt</FormLabel>
-                      <FormControl>
-                        <Textarea
-                          {...field}
-                          placeholder='Enter a prompt'
-                          value={field.value}
-                          onChange={(e) => field.onChange(e.target.value)}
-                        />
-                      </FormControl>
-                      <FormDescription>
-                        Input template guiding the model’s response.
-                      </FormDescription>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
               </form>
             </Form>
           </ScrollArea>
-          <Button size='sm' variant='outline'>
+          <Button
+            size='sm'
+            variant='outline'
+            onClick={() => setOpenChunkSetting(true)}
+          >
             <IconSettings />
             Chunks Setting
           </Button>
@@ -157,6 +105,15 @@ const TextInformationExtraction = () => {
             <SaveIcon />
             {loading && <Loader2 className='mr-2 h-4 w-4 animate-spin' />}
             Save & Process
+          </Button>
+          <Button
+            size='sm'
+            form='documents-form'
+            type='submit'
+            disabled={loading}
+          >
+            {loading && <Loader2 className='mr-2 h-4 w-4 animate-spin' />}
+            Preview Chunks
           </Button>
         </div>
       </ResizablePanel>
@@ -173,6 +130,17 @@ const TextInformationExtraction = () => {
           />
         </div>
       </ResizablePanel>
+
+      <ChunkSettingDialog
+        params={data}
+        open={openChunkSetting}
+        onOpenChange={setOpenChunkSetting}
+        onChange={(params) => {
+          setData((pre) => {
+            return { ...pre, ...params };
+          });
+        }}
+      />
     </ResizablePanelGroup>
   );
 };

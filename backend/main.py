@@ -1,4 +1,7 @@
+from dataclasses import asdict
+import json
 from fastapi import FastAPI
+from fastapi.responses import JSONResponse
 import uvicorn
 
 from backend.configure import init_configure
@@ -28,7 +31,10 @@ def exception_handler(request, exc):
     """
         exception handler
     """
-    return R(code=500, msg=str(exc), data=str(exc))
+    r =  R(code=500, msg=str(exc), data=str(exc))
+
+    return JSONResponse(status_code=500, content=asdict(r))
+ 
 
 
 if __name__ == '__main__':

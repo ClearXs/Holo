@@ -1,16 +1,17 @@
 from dataclasses import dataclass
-from typing import List, Optional, TypedDict
+from typing import Generic, List, Optional, TypeVar, TypedDict
 
+T = TypeVar("T")
 
 @dataclass
-class R[T]:
+class R(Generic[T]):
     code: int
     msg: Optional[str]
     data: T
 
 
 @dataclass
-class Page[T]:
+class Page(Generic[T]):
     page: int
     page_size: int
     total: int
