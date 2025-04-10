@@ -17,9 +17,22 @@ export type Vendor = {
   api_key: string;
 };
 
+export type Prompts = {
+  keyword_extract_prompt: string;
+};
+
 const useLLMApi = () => {
   const availableModels = (): Promise<R<ModelInfo[]>> => {
     return fetch('/backend/llm/available_models', {
+      method: 'GET',
+      headers: { 'content-type': 'json' },
+    }).then((res) => {
+      return res.json().then();
+    });
+  };
+
+  const getDefaultPrompts = (): Promise<R<Prompts>> => {
+    return fetch('/backend/llm/prompts', {
       method: 'GET',
       headers: { 'content-type': 'json' },
     }).then((res) => {
@@ -79,6 +92,7 @@ const useLLMApi = () => {
 
   return {
     availableModels,
+    getDefaultPrompts,
     updateVendor,
     listVendors,
     listModels,

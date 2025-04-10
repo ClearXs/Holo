@@ -23,7 +23,7 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import Empty from '@/components/error/empty-data';
-import { IconSettings } from '@tabler/icons-react';
+import { IconPresentation, IconSettings } from '@tabler/icons-react';
 import ChunkSettingDialog from './chunk-setting-dialog';
 import { ChunkParams } from '@/services/doc';
 import {
@@ -38,6 +38,7 @@ import {
   useDropzone,
 } from '@/components/ui/dropzone';
 import { CloudUploadIcon, Trash2Icon } from 'lucide-react';
+import useModelStore from '@/store/model';
 
 const formSchema = z.object({
   docs: z.array(z.string()),
@@ -49,6 +50,7 @@ type DocInformationExtractionForm = z.infer<typeof formSchema>;
 const DocInformationExtraction = () => {
   const [loading, setLoading] = useState(false);
   const [openChunkSetting, setOpenChunkSetting] = useState<boolean>(false);
+  const prompts = useModelStore((state) => state.prompts);
 
   const [data, setData] = useState<ChunkParams>({
     chunk_method: 'docs',
@@ -57,6 +59,7 @@ const DocInformationExtraction = () => {
     model: 'gpt-4o',
     embeddings_model: 'text-embedding-ada-002',
     splitter: 'sentence',
+    keyword_prompt: prompts.keyword_extract_prompt,
   });
 
   const form = useForm<DocInformationExtractionForm>({
@@ -103,7 +106,7 @@ const DocInformationExtraction = () => {
           <ScrollArea className='-mx-1 p-4 faded-bottom scroll-smooth h-[28rem]'>
             <Form {...form}>
               <form
-                id='docs'
+                id='doc-form'
                 onSubmit={form.handleSubmit(onSubmit)}
                 className='flex-1 space-y-5'
               >
@@ -119,7 +122,7 @@ const DocInformationExtraction = () => {
                             <div>
                               <div className='flex justify-between'>
                                 <DropzoneDescription>
-                                  Please select up to 10 images
+                                  Please select up to 10 files
                                 </DropzoneDescription>
                                 <DropzoneMessage />
                               </div>
@@ -221,23 +224,9 @@ const DocInformationExtraction = () => {
             <IconSettings />
             Chunks Setting
           </Button>
-          <Button
-            size='sm'
-            form='doc-information-form'
-            type='submit'
-            disabled={loading}
-          >
-            <SaveIcon />
+          <Button size='sm' form='doc-form' type='submit' disabled={loading}>
             {loading && <Loader2 className='mr-2 h-4 w-4 animate-spin' />}
-            Save & Process
-          </Button>
-          <Button
-            size='sm'
-            form='doc-information-form'
-            type='submit'
-            disabled={loading}
-          >
-            {loading && <Loader2 className='mr-2 h-4 w-4 animate-spin' />}
+            <IconPresentation />
             Preview Chunks
           </Button>
         </div>

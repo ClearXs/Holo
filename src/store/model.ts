@@ -1,4 +1,4 @@
-import { ModelInfo, Vendor } from '@/services/llm';
+import { ModelInfo, Prompts, Vendor } from '@/services/llm';
 import { create } from 'zustand';
 
 export type Tag =
@@ -25,11 +25,13 @@ type State = {
   models: ModelInfo[];
   vendors: Vendor[];
   tags: ModelTag[];
+  prompts: Prompts;
 };
 
 type Action = {
   setModels: (models: ModelInfo[]) => void;
   setVendors: (vendors: Vendor[]) => void;
+  setPrompts: (prompts: Prompts) => void;
 };
 
 const useModelStore = create<State & Action>((set) => ({
@@ -71,6 +73,7 @@ const useModelStore = create<State & Action>((set) => ({
       description: 'Synthesizes speech from text or transcribes audio.',
     },
   ],
+  prompts: { keyword_extract_prompt: '' },
   models: [],
   vendors: [],
   setModels(models) {
@@ -78,6 +81,9 @@ const useModelStore = create<State & Action>((set) => ({
   },
   setVendors(vendors) {
     set({ vendors });
+  },
+  setPrompts(prompts) {
+    set({ prompts });
   },
 }));
 

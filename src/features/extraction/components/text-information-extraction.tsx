@@ -21,9 +21,11 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import Empty from '@/components/error/empty-data';
-import { IconSettings } from '@tabler/icons-react';
+import { IconPresentation, IconSettings } from '@tabler/icons-react';
 import ChunkSettingDialog from './chunk-setting-dialog';
 import { ChunkParams } from '@/services/doc';
+import useModelStore from '@/store/model';
+import { Separator } from '@/components/ui/separator';
 
 const formSchema = z.object({
   text: z.string(),
@@ -34,6 +36,7 @@ type TextInformationExtractionForm = z.infer<typeof formSchema>;
 const TextInformationExtraction = () => {
   const [loading, setLoading] = useState(false);
   const [openChunkSetting, setOpenChunkSetting] = useState<boolean>(false);
+  const prompts = useModelStore((state) => state.prompts);
 
   const [data, setData] = useState<ChunkParams>({
     chunk_method: 'text',
@@ -42,6 +45,7 @@ const TextInformationExtraction = () => {
     model: 'gpt-4o',
     embeddings_model: 'text-embedding-ada-002',
     splitter: 'sentence',
+    keyword_prompt: prompts.keyword_extract_prompt,
   });
 
   const form = useForm<TextInformationExtractionForm>({
@@ -60,7 +64,7 @@ const TextInformationExtraction = () => {
           <ScrollArea className='-mx-1 p-4 faded-bottom scroll-smooth h-[28rem]'>
             <Form {...form}>
               <form
-                id='documents-form'
+                id='text-form'
                 onSubmit={form.handleSubmit(onSubmit)}
                 className='flex-1 space-y-5'
               >
@@ -96,23 +100,9 @@ const TextInformationExtraction = () => {
             <IconSettings />
             Chunks Setting
           </Button>
-          <Button
-            size='sm'
-            form='documents-form'
-            type='submit'
-            disabled={loading}
-          >
-            <SaveIcon />
+          <Button size='sm' form='text-form' type='submit' disabled={loading}>
             {loading && <Loader2 className='mr-2 h-4 w-4 animate-spin' />}
-            Save & Process
-          </Button>
-          <Button
-            size='sm'
-            form='documents-form'
-            type='submit'
-            disabled={loading}
-          >
-            {loading && <Loader2 className='mr-2 h-4 w-4 animate-spin' />}
+            <IconPresentation />
             Preview Chunks
           </Button>
         </div>
@@ -121,6 +111,7 @@ const TextInformationExtraction = () => {
       <ResizablePanel defaultSize={65}>
         <div className='flex flex-col justify-center p-2 gap-2'>
           <span className='text-sm font-semibold'>Results</span>
+          <Separator />
           <Empty
             content={
               <span className='text-sm'>

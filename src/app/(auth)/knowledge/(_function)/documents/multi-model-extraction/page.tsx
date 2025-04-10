@@ -4,13 +4,15 @@ import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import DocInformationExtraction from '@/features/extraction/components/doc-information-extraction';
+import MultiModalInformationExtraction from '@/features/extraction/components/multi-modal-information-extraction';
 import PictureInformationExtraction from '@/features/extraction/components/picture-information-extraction';
 import TextInformationExtraction from '@/features/extraction/components/text-information-extraction';
-import { IconCancel } from '@tabler/icons-react';
+import { IconBackspace } from '@tabler/icons-react';
+import { SaveIcon } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
-type ExtractionTarget = 'text' | 'doc' | 'picture' | 'video';
+type ExtractionTarget = 'text' | 'doc' | 'picture' | 'multi-modal';
 
 export default function MultiModelExtractionPage() {
   return <MultiModelExtractionPanel />;
@@ -33,9 +35,12 @@ const MultiModelExtractionPanel = () => {
           </p>
         </div>
         <div className='flex flex-row gap-2 ml-auto'>
-          <Button size='sm'>Save</Button>
+          <Button size='sm'>
+            <SaveIcon />
+            Save & Process
+          </Button>
           <Button size='sm' variant='outline' onClick={() => router.back()}>
-            <IconCancel />
+            <IconBackspace />
             Cancel
           </Button>
         </div>
@@ -51,7 +56,9 @@ const MultiModelExtractionPanel = () => {
           <TabsTrigger value='picture'>
             Picture Information Extraction
           </TabsTrigger>
-          <TabsTrigger value='video'>Video Information Extraction</TabsTrigger>
+          <TabsTrigger value='multi-modal'>
+            Multi-Modal Information Extraction
+          </TabsTrigger>
         </TabsList>
         <TabsContent value='text'>
           <TextInformationExtraction />
@@ -62,7 +69,10 @@ const MultiModelExtractionPanel = () => {
         <TabsContent value='picture'>
           <PictureInformationExtraction />
         </TabsContent>
-        <TabsContent value='video'>2</TabsContent>
+        <TabsContent value='multi-modal'>
+          {' '}
+          <MultiModalInformationExtraction />
+        </TabsContent>
       </Tabs>
     </div>
   );

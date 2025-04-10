@@ -36,11 +36,6 @@ const documentSideNavItems: SidebarNavProps['items'] = [
     icon: <TargetIcon />,
   },
   {
-    key: 'settings',
-    title: 'Settings',
-    icon: <GearIcon />,
-  },
-  {
     key: 'evaluation',
     title: 'Evaluation',
     icon: <BookmarkIcon />,
@@ -49,6 +44,11 @@ const documentSideNavItems: SidebarNavProps['items'] = [
     key: 'QA',
     title: 'Q&A',
     icon: <MessageCircleQuestion />,
+  },
+  {
+    key: 'settings',
+    title: 'Settings',
+    icon: <GearIcon />,
   },
 ];
 

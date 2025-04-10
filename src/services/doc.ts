@@ -19,15 +19,11 @@ export type ChunkParams = {
   model: string;
   embeddings_model: string;
   keyword_prompt?: string;
-
   text?: string;
-
   docs?: string[];
   recognition_docs_prompt?: string;
-
   pictures?: string[];
   recognition_picture_prompt?: string;
-
   audios?: string[];
   recognition_audio_prompt?: string;
 };
@@ -133,11 +129,8 @@ const useDocApi = () => {
     });
   };
 
-  const preview = (
-    doc_id: string,
-    chunk_params: ChunkParams
-  ): Promise<R<Chunk[]>> => {
-    return fetch(`/backend/doc/preview?doc_id=${doc_id}`, {
+  const preview = (chunk_params: ChunkParams): Promise<R<Chunk[]>> => {
+    return fetch(`/backend/doc/preview`, {
       method: 'POST',
       body: JSON.stringify(chunk_params),
       headers: { 'content-type': 'application/json' },

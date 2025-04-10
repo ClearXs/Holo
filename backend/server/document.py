@@ -6,7 +6,7 @@ from sqlalchemy import select
 from sqlmodel import Session
 
 from backend.configure import Configure
-from backend.llm.embedding import Embedding
+from backend.llm.embedding import embeddings_preview, extract_and_save
 from backend.llm.retrieval import Retriever
 from backend.llm.util import is_audio, is_picture, is_video
 from backend.models import ChunkParams, Document, DocumentAddPublic, DocumentPublic, DocumentUpdatePublic
@@ -20,7 +20,6 @@ async def upload(knowledge_id: str, files: list[UploadFile]):
     docs = []
     with Session(Configure.database.engine) as session:
         for file in files:
-
             chunk_method = get_chunk_method(file.filename)
             chunk_params = get_default_chunk_params()
             chunk_params['chunk_method'] = chunk_method
@@ -150,18 +149,14 @@ def extract(doc_id: str):
     with Session(Configure.database.engine) as session:
         stmt = select(Document).where(Document.id == uuid.UUID(doc_id))
         result = session.exec(stmt).first()
-        asyncio.run(Embedding(result[0]).extract_and_save())
+        asyncio.run(extract_and_save(result[0]))
     return R(code=200, msg="success", data=result)
 
 
 @router.post('/preview')
-def preview(doc_id: str, chunk_params: dict):
-    with Session(Configure.database.engine) as session:
-        stmt = select(Document).where(Document.id == uuid.UUID(doc_id))
-        result = session.exec(stmt).first()
-        result = asyncio.run(
-            Embedding(result[0]).preview(chunk_params=chunk_params))
-        return R(code=200, msg="success", data=result)
+def preview(chunk_params: dict):
+    result = asyncio.run(embeddings_preview(chunk_params=chunk_params))
+    return R(code=200, msg="success", data=result)
 
 
 @router.get('/retrieval')
@@ -201,16 +196,15 @@ def get_chunk_method(filename: str):
     elif is_video(filename=filename):
         return 'video'
     else:
-        return 'general'
+        return 'text'
 
 
 def get_default_chunk_params() -> ChunkParams:
     return {
         "chunk_size": 1024,
-        "chunk_overlap": 100,
+        "chunk_overlap": 1,
         "splitter": "sentence",
         "separator": None,
-        "chunk_method": "general",
-        "prompt": None,
-        "model": Configure.config.embedding.model
+        "chunk_method": "text",
+        "keyword_prompt": None,
     }

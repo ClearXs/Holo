@@ -6,8 +6,7 @@ from sqlmodel import JSON, Column, Field, SQLModel
 
 from backend.util import generate_datetime_now
 
-chunk_method_type = Literal['picture', 'genera', 'audio',
-                            'video', ]
+chunk_method_type = Literal['picture', 'audio', 'docs', 'text' 'video', ]
 
 splitter_type = Literal['sentence', 'token']
 
@@ -20,7 +19,14 @@ class ChunkParams(TypedDict):
     chunk_method: chunk_method_type
     model: str
     embeddings_model: str
-    prompt: Optional[str]
+    keyword_prompt: Optional[str]
+    text: Optional[str]
+    docs: Optional[List[str]]
+    recognition_docs_prompt: Optional[str]
+    pictures: Optional[List[str]]
+    recognition_picture_prompt: Optional[str]
+    audios: Optional[List[str]]
+    recognition_audio_prompt: Optional[str]
 
 
 class KnowledgeBase(SQLModel):

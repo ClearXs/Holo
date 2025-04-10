@@ -1,15 +1,20 @@
-import json
 import pathlib
-from typing import Any, List,  Sequence
+from typing import Any, List, Optional, Sequence
+import uuid
 
 from backend.configure import Configure
 from backend.llm.util import setup, transform_keywords
 from backend.models import ChunkParams, Document
-from llama_index.core import SimpleDirectoryReader,  Settings
+from llama_index.core import SimpleDirectoryReader, Settings
+from llama_index.core.readers.string_iterable import StringIterableReader
 from llama_index.core.node_parser import SentenceSplitter, TokenTextSplitter
 from llama_index.core.indices.keyword_table import KeywordTableIndex
 from llama_index.vector_stores.chroma import ChromaVectorStore
 from llama_index.core.schema import TransformComponent, BaseNode
+import llama_index.core.prompts.default_prompts as prompts
+from llama_index.core.prompts import PromptTemplate
+from llama_index.core.schema import Document as Node
+from llama_index.core.llms import ChatMessage, LLM
 
 from backend.server.types import Chunk
 
@@ -19,122 +24,145 @@ DEFAULT_SEPARATOR = ""
 DEFAULT_SPLITTER = 'sentence'
 
 
-class Embedding:
+async def embeddings_preview(chunk_params: ChunkParams) -> List[Chunk]:
+    nodes = do_embedding(chunk_params)
 
-    doc: Document
+    # keyword
+    keyword_prompt = chunk_params.get(
+        'keyword_prompt', prompts.DEFAULT_KEYWORD_EXTRACT_TEMPLATE.get_template())
+    keyword_index = KeywordTableIndex(
+        nodes, llm=Settings.llm,  keyword_extract_template=PromptTemplate(keyword_prompt))
 
-    def __init__(self, doc: Document):
-        self.doc = doc
+    keyword_dir = pathlib.Path(Configure.data_dir).joinpath(
+        str()).joinpath('keyword')
 
-    async def preview(self, chunk_params: ChunkParams) -> List[Chunk]:
-        setup(chunk_params['model'], chunk_params['embeddings_model'])
+    keyword_index.storage_context.persist(persist_dir=str(keyword_dir))
+    keywords_map = transform_keywords(keyword_index)
 
-        # load docs
-        nodes = self.load_file()
-        chunk_params = json.loads(self.doc.chunk_params)
+    results: List[Chunk] = []
+    for (_, node) in enumerate(nodes):
+        results.append({
+            "id": node.node_id,
+            "metadata": nodes['metadatas'],
+            "document": nodes['documents'],
+            "keywords": keywords_map.get(id)
+        })
 
-        chunk_size = DEFAULT_CHUNK_SIZE
-        if chunk_params is not None and chunk_params['chunk_size'] is not None:
-            chunk_size = chunk_params.get('chunk_size')
+    return results
 
-        chunk_overlap = DEFAULT_CHUNK_OVERLAP
-        if chunk_params is not None and chunk_params['chunk_overlap'] is not None:
-            chunk_overlap = chunk_params['chunk_overlap']
 
-        separator = DEFAULT_SEPARATOR
-        if chunk_params is not None and chunk_params['separator'] is not None:
-            separator = chunk_params['separator']
+async def extract_and_save(doc: Document):
+    chunk_params = doc.chunk_params
+    nodes = do_embedding(chunk_params, doc_id=str(uuid.uuid4()))
 
-        splitter = DEFAULT_SPLITTER
-        if chunk_params is not None and chunk_params['splitter'] is not None:
-            splitter = chunk_params['splitter']
+    chroma = Configure.vector_store.chroma
 
-        if splitter == 'sentence':
-            # split
-            splitter = SentenceSplitter(chunk_size=chunk_size,
-                                        chunk_overlap=chunk_overlap, separator=separator)
-        if splitter == 'token':
-            splitter = TokenTextSplitter(
-                chunk_size=chunk_size, chunk_overlap=chunk_overlap, separator=separator)
+    collection_id = str(doc.knowledge_id)
+    collection = chroma.get_or_create_collection(
+        collection_id)
+    vector_store = ChromaVectorStore(chroma_collection=collection)
+    vector_store.add(nodes)
 
-        nodes = splitter.get_nodes_from_documents(nodes)
-        nodes = Settings.embed_model(nodes)
-        nodes = AppendMetadataTransformComponent(self.doc)(nodes=nodes)
+    keyword_prompt = chunk_params.get(
+        'keyword_prompt', prompts.DEFAULT_KEYWORD_EXTRACT_TEMPLATE.get_template())
+    keyword_index = KeywordTableIndex(
+        nodes, llm=Settings.llm,  keyword_extract_template=PromptTemplate(keyword_prompt))
+    keyword_dir = pathlib.Path(Configure.data_dir).joinpath(
+        str(doc.id)).joinpath('keyword')
+    keyword_index.storage_context.persist(persist_dir=str(keyword_dir))
 
-        keyword_index = KeywordTableIndex(nodes, llm=Settings.llm)
-        keyword_dir = pathlib.Path(Configure.data_dir).joinpath(
-            str(self.doc.id)).joinpath('keyword')
 
-        keyword_index.storage_context.persist(persist_dir=str(keyword_dir))
-        keywords_map = transform_keywords(keyword_index)
+def do_embedding(chunk_params: ChunkParams, doc_id: str):
 
-        results: List[Chunk] = []
-        for (i, node) in enumerate(nodes):
-            results.append({
-                "id": node.node_id,
-                "metadata": nodes['metadatas'],
-                "document": nodes['documents'],
-                "keywords": keywords_map.get(id)
-            })
+    model = chunk_params['model']
+    embeddings_model = chunk_params['embeddings_model']
 
-        return results
+    if model is None or embeddings_model is None:
+        raise ValueError("model and embeddings_model cannot be None")
 
-    async def extract_and_save(self):
-        # load source -> chunk -> vector_store index and keyword index
-        setup()
+    # setup model
+    setup(model=model, embedding_model=embeddings_model)
 
-        # load docs
-        nodes = self.load_file()
-        chunk_params = json.loads(self.doc.chunk_params)
+    chunk_method = chunk_params['chunk_method']
 
-        chunk_size = DEFAULT_CHUNK_SIZE
-        if chunk_params is not None and chunk_params['chunk_size'] is not None:
-            chunk_size = chunk_params.get('chunk_size')
+    if chunk_method is None:
+        raise ValueError("chunk_method cannot be None")
 
-        chunk_overlap = DEFAULT_CHUNK_OVERLAP
-        if chunk_params is not None and chunk_params['chunk_overlap'] is not None:
-            chunk_overlap = chunk_params['chunk_overlap']
+    nodes: List[Node] = []
 
-        separator = DEFAULT_SEPARATOR
-        if chunk_params is not None and chunk_params['separator'] is not None:
-            separator = chunk_params['separator']
+    # load documents
+    if chunk_method == 'text':
+        nodes = text_reader(chunk_params['text'])
 
+    elif chunk_method == 'docs':
+        docs = chunk_params.get('docs')
+        recognition_docs_prompt = chunk_params.get('recognition_docs_prompt')
+
+        nodes = files_reader(
+            Settings.llm, docs, recognition_docs_prompt)
+    elif chunk_method == 'pictures':
+        pictures = chunk_params.get('pictures')
+        recognition_pictures_prompt = chunk_params.get(
+            'recognition_pictures_prompt')
+        nodes = files_reader(
+            Settings.llm, pictures, recognition_pictures_prompt)
+
+    # setup chunk params
+    chunk_size = chunk_params.get(
+        'chunk_size', DEFAULT_CHUNK_SIZE) if chunk_params else DEFAULT_CHUNK_SIZE
+
+    chunk_overlap = chunk_params.get(
+        'chunk_overlap', DEFAULT_CHUNK_OVERLAP) if chunk_params else DEFAULT_CHUNK_OVERLAP
+    separator = chunk_params.get(
+        'separator', DEFAULT_SEPARATOR) if chunk_params else DEFAULT_SEPARATOR
+
+    splitter = chunk_params.get(
+        'splitter', DEFAULT_SPLITTER) if chunk_params else DEFAULT_SPLITTER
+
+    if splitter == 'sentence':
         # split
         splitter = SentenceSplitter(chunk_size=chunk_size,
                                     chunk_overlap=chunk_overlap, separator=separator)
-        nodes = splitter.get_nodes_from_documents(nodes)
-        nodes = Settings.embed_model(nodes)
-        nodes = AppendMetadataTransformComponent(self.doc)(nodes=nodes)
 
-        # vector store
+    if splitter == 'token':
+        splitter = TokenTextSplitter(
+            chunk_size=chunk_size, chunk_overlap=chunk_overlap, separator=separator)
 
-        chroma = Configure.vector_store.chroma
+    nodes = splitter.get_nodes_from_documents(nodes)
+    nodes = Settings.embed_model(nodes)
+    nodes = AppendMetadataTransformComponent(doc_id=doc_id)(nodes=nodes)
 
-        collection_id = str(self.doc.knowledge_id)
-        collection = chroma.get_or_create_collection(
-            collection_id)
-        vector_store = ChromaVectorStore(chroma_collection=collection)
-        vector_store.add(nodes)
+    return nodes
 
-        # keyword store
-        index = KeywordTableIndex(nodes, llm=Settings.llm)
-        keyword_dir = pathlib.Path(Configure.data_dir).joinpath(
-            str(self.doc.id)).joinpath('keyword')
-        index.storage_context.persist(persist_dir=str(keyword_dir))
 
-    def load_file(self):
-        filepath = pathlib.Path(Configure.data_dir).joinpath(
-            str(self.doc.id)).joinpath(self.doc.name)
-        return SimpleDirectoryReader(input_files=[filepath]).load_data()
+def text_reader(text: str):
+    return StringIterableReader().load_data(texts=[text])
+
+
+def files_reader(llm: LLM, files: list[str], prompt: Optional[str] = None) -> List[Node]:
+    nodes = SimpleDirectoryReader(
+        input_files=files).load_data()
+
+    if prompt is None:
+        return nodes
+
+    system = ChatMessage(role="system", content=prompt)
+    content = ChatMessage(role="user", content="\n".join(
+        [node.text for node in nodes]))
+
+    res = llm.complete(
+        messages=[system, content], temperature=0.0, max_tokens=1000)
+    content = res.text
+
+    return [Node(text=content)]
 
 
 class AppendMetadataTransformComponent(TransformComponent):
-    doc: Document
 
-    def __init__(self, doc: Document):
-        self.doc = doc
+    def __init__(self, doc_id: str):
+        self.doc_id = doc_id
 
         def __call__(self, nodes: Sequence[BaseNode], **kwargs: Any) -> Sequence[BaseNode]:
             for node in nodes:
-                node.metadata['doc_id'] = self.doc.id
+                node.metadata['doc_id'] = self.doc_id
             return nodes

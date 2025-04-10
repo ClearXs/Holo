@@ -37,12 +37,14 @@ const Layout: React.FC<
   const [initial, setInitial] = useState<boolean>(false);
   const [loadModels, setLoadModels] = useState<boolean>(false);
   const [loadConfig, setLoadConfig] = useState<boolean>(false);
+  const [loadPrompts, setLoadPrompts] = useState<boolean>(false);
 
   const llmApi = useLLMApi();
   const configApi = useConfigApi();
 
   const setModels = useModelStore((state) => state.setModels);
   const setVendors = useModelStore((state) => state.setVendors);
+  const setPrompts = useModelStore((state) => state.setPrompts);
   const setConfig = useConfigStore((state) => state.setConfig);
 
   useEffect(() => {
@@ -67,7 +69,7 @@ const Layout: React.FC<
         if (res?.code === 200) {
           setVendors(res?.data);
           setLoadModels(false);
-          setProgress(400);
+          setProgress(40);
           setLoadConfig(true);
           return configApi.read().then();
         } else {
@@ -81,18 +83,26 @@ const Layout: React.FC<
       .then((res) => {
         if (res?.code === 200) {
           setConfig(res.data);
-
-          const a2 = setTimeout(() => {
-            setProgress(70);
-          }, 400);
-
+          setLoadConfig(false);
+          setProgress(60);
+          setLoadPrompts(true);
+          return llmApi.getDefaultPrompts().then();
+        } else {
+          toast({
+            variant: 'destructive',
+            title: 'Error',
+            description: res?.msg,
+          });
+        }
+      })
+      .then((res) => {
+        if (res?.code === 200) {
+          setPrompts(res.data);
           const a3 = setTimeout(() => {
             setProgress(100);
           }, 600);
-
           const processInterval = setTimeout(() => {
             setInitial(true);
-            clearTimeout(a2);
             clearTimeout(a3);
             clearTimeout(processInterval);
           }, 1000);
@@ -104,7 +114,7 @@ const Layout: React.FC<
           });
         }
       })
-      .finally(() => setLoadConfig(false));
+      .finally(() => setLoadPrompts(false));
   }, []);
 
   return initial ? (
@@ -131,6 +141,9 @@ const Layout: React.FC<
       )}
       {loadConfig && (
         <span className='truncate text-sm font-medium'>load config</span>
+      )}
+      {loadPrompts && (
+        <span className='truncate text-sm font-medium'>load prompts</span>
       )}
     </div>
   );

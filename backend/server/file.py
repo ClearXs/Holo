@@ -1,0 +1,46 @@
+import datetime
+from pathlib import Path
+import pathlib
+from fastapi import APIRouter, HTTPException, UploadFile
+from fastapi.responses import FileResponse
+
+from backend.configure import Configure
+from backend.server.types import R
+
+router = APIRouter(prefix="/file", tags=["file"])
+
+
+@router.post("/upload", response_model=R[list[str]])
+async def upload(files: list[UploadFile]):
+    """Upload files and return their paths."""
+
+    today = datetime.today()
+    format_today = today.strftime("%Y-%m-%d")
+
+    base_upload_dir = pathlib.Path(Configure.data_dir).joinpath(
+        "upload").joinpath(format_today)
+    if base_upload_dir.exists() is False:
+        base_upload_dir.mkdir()
+
+    file_paths = []
+    for file in files:
+        file_path = base_upload_dir.joinpath(file.filename)
+        data = await file.read()
+        with open(file_path, "wb") as f:
+            f.write(data)
+        file_paths.append(file_path.absolute())
+
+    return R(code=200, msg="success", data=file_paths)
+
+
+@router.get("/download")
+def download(path: str):
+    file_path = Path(path)
+    if not file_path.exists() or not file_path.is_file():
+        raise HTTPException(status_code=404, detail="File not found")
+
+    return FileResponse(
+        path=file_path,
+        filename=file_path.name,
+        media_type="application/octet-stream",
+    )

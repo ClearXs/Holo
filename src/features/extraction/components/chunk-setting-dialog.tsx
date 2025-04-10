@@ -44,13 +44,13 @@ const formSchema = z.object({
   model: z.string(),
   embeddings_model: z.string(),
   keyword_prompt: z.string().optional(),
-  text: z.string(),
-  docs: z.array(z.string()),
-  recognition_docs_prompt: z.string(),
-  pictures: z.array(z.string()),
-  recognition_picture_prompt: z.string(),
-  audios: z.array(z.string()),
-  recognition_audio_prompt: z.string(),
+  // text: z.string(),
+  // docs: z.array(z.string()),
+  // recognition_docs_prompt: z.string(),
+  // pictures: z.array(z.string()),
+  // recognition_picture_prompt: z.string().optional(),
+  // audios: z.array(z.string()).optional(),
+  // recognition_audio_prompt: z.string(),
 });
 
 type ChunkParamsForm = z.infer<typeof formSchema>;
@@ -79,14 +79,13 @@ export default function ChunkSettingDialog({
   });
 
   const onSubmit = (data: ChunkParamsForm) => {
-    debugger;
     onChange?.(data);
     onOpenChange(false);
   };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className='sm:max-w-[425px]'>
+      <DialogContent className='sm:max-w-3xl'>
         <DialogHeader>
           <DialogTitle>Chunk Settings</DialogTitle>
         </DialogHeader>
@@ -115,9 +114,10 @@ export default function ChunkSettingDialog({
                       </FormControl>
                       <SelectContent>
                         <SelectItem value='picture'>picture</SelectItem>
-                        <SelectItem value='general'>general</SelectItem>
                         <SelectItem value='audio'>audio</SelectItem>
                         <SelectItem value='video'>video</SelectItem>
+                        <SelectItem value='text'>text</SelectItem>
+                        <SelectItem value='docs'>docs</SelectItem>
                       </SelectContent>
                     </Select>
                     <FormDescription>
@@ -302,7 +302,7 @@ export default function ChunkSettingDialog({
                 name='keyword_prompt'
                 render={({ field }) => (
                   <FormItem className='space-y-1'>
-                    <FormLabel>prompt</FormLabel>
+                    <FormLabel>Keyword Extraction Prompt</FormLabel>
                     <FormControl>
                       <Textarea
                         {...field}
@@ -322,7 +322,7 @@ export default function ChunkSettingDialog({
           </Form>
         </ScrollArea>
         <DialogFooter>
-          <Button type='submit' form='chunk-setting-form' size='sm'>
+          <Button form='chunk-setting-form' type='submit' size='sm'>
             Save changes
           </Button>
         </DialogFooter>

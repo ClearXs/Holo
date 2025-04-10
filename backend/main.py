@@ -1,5 +1,4 @@
 from dataclasses import asdict
-import json
 from fastapi import FastAPI
 from fastapi.responses import JSONResponse
 import uvicorn
@@ -10,6 +9,7 @@ from backend.server.document import router as document_router
 from backend.server.config import router as config_router
 from backend.server.chunk import router as chunk_router
 from backend.server.llm import router as llm_router
+from backend.server.file import router as file_router
 from backend.server.types import R
 
 app = FastAPI()
@@ -19,6 +19,7 @@ app.include_router(knowledge_router)
 app.include_router(config_router)
 app.include_router(chunk_router)
 app.include_router(llm_router)
+app.include_router(file_router)
 
 
 @app.get("/health")
@@ -31,10 +32,9 @@ def exception_handler(request, exc):
     """
         exception handler
     """
-    r =  R(code=500, msg=str(exc), data=str(exc))
+    r = R(code=500, msg=str(exc), data=str(exc))
 
     return JSONResponse(status_code=500, content=asdict(r))
- 
 
 
 if __name__ == '__main__':
