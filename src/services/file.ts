@@ -11,9 +11,6 @@ const useFileApi = () => {
       method: 'POST',
       body: formData,
     }).then((res) => {
-      if (!res.ok) {
-        throw new Error('Failed to upload files');
-      }
       return res.json();
     });
   };

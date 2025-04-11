@@ -14,7 +14,7 @@ router = APIRouter(prefix="/file", tags=["file"])
 async def upload(files: list[UploadFile]):
     """Upload files and return their paths."""
 
-    today = datetime.today()
+    today = datetime.datetime.now()
     format_today = today.strftime("%Y-%m-%d")
 
     base_upload_dir = pathlib.Path(Configure.data_dir).joinpath(

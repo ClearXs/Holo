@@ -16,16 +16,20 @@ import {
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
-import { Loader2, SaveIcon } from 'lucide-react';
-import { useState } from 'react';
+import { Loader2 } from 'lucide-react';
+import { useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import Empty from '@/components/error/empty-data';
 import { IconPresentation, IconSettings } from '@tabler/icons-react';
 import ChunkSettingDialog from './chunk-setting-dialog';
-import { ChunkParams } from '@/services/doc';
+import useDocApi, { ChunkParams } from '@/services/doc';
 import useModelStore from '@/store/model';
 import { Separator } from '@/components/ui/separator';
+import { ExtractionApi } from './common';
+import { toast } from '@/hooks/use-toast';
+import ChunkList from '@/features/chunk/components/chunk-list';
+import { Chunk } from '@/services/chunk';
 
 const formSchema = z.object({
   text: z.string(),
@@ -33,20 +37,37 @@ const formSchema = z.object({
 
 type TextInformationExtractionForm = z.infer<typeof formSchema>;
 
-const TextInformationExtraction = () => {
+type Props = {
+  getExtractionApi?: (api: ExtractionApi) => void;
+};
+
+const TextInformationExtraction: React.FC<Props> = ({ getExtractionApi }) => {
+  const docApi = useDocApi();
   const [loading, setLoading] = useState(false);
   const [openChunkSetting, setOpenChunkSetting] = useState<boolean>(false);
   const prompts = useModelStore((state) => state.prompts);
+  const [chunks, setChunks] = useState<Chunk[]>([]);
 
   const [data, setData] = useState<ChunkParams>({
     chunk_method: 'text',
-    chunk_size: 1,
-    chunk_overlap: 1000,
+    chunk_size: 1024,
+    chunk_overlap: 100,
     model: 'gpt-4o',
     embeddings_model: 'text-embedding-ada-002',
     splitter: 'sentence',
     keyword_prompt: prompts.keyword_extract_prompt,
   });
+
+  const api = useMemo<ExtractionApi>(() => {
+    return {
+      getChunkParams: () => {
+        const values = form.getValues();
+        return { ...data, ...values };
+      },
+    };
+  }, []);
+
+  getExtractionApi?.(api);
 
   const form = useForm<TextInformationExtractionForm>({
     resolver: zodResolver(formSchema),
@@ -55,7 +76,23 @@ const TextInformationExtraction = () => {
     },
   });
 
-  const onSubmit = (data: TextInformationExtractionForm) => {};
+  const onSubmit = () => {
+    // preview
+    const chunkParams = api.getChunkParams();
+    setLoading(true);
+
+    docApi
+      .preview(chunkParams)
+      .then((res) => {
+        if (res.code === 200) {
+          toast({ title: 'Preview loaded successfully', variant: 'default' });
+          setChunks(res.data);
+        } else {
+          toast({ variant: 'destructive', title: res.msg });
+        }
+      })
+      .finally(() => setLoading(false));
+  };
 
   return (
     <ResizablePanelGroup direction='horizontal'>
@@ -100,7 +137,13 @@ const TextInformationExtraction = () => {
             <IconSettings />
             Chunks Setting
           </Button>
-          <Button size='sm' form='text-form' type='submit' disabled={loading}>
+          <Button
+            size='sm'
+            form='text-form'
+            type='submit'
+            disabled={loading}
+            onClick={() => setSubmitMode('preview')}
+          >
             {loading && <Loader2 className='mr-2 h-4 w-4 animate-spin' />}
             <IconPresentation />
             Preview Chunks
@@ -112,13 +155,18 @@ const TextInformationExtraction = () => {
         <div className='flex flex-col justify-center p-2 gap-2'>
           <span className='text-sm font-semibold'>Results</span>
           <Separator />
-          <Empty
-            content={
-              <span className='text-sm'>
-                Click the 'Preview Chunk' button on the left to load the preview
-              </span>
-            }
-          />
+          {chunks.length == 0 ? (
+            <Empty
+              content={
+                <span className='text-sm'>
+                  Click the 'Preview Chunk' button on the left to load the
+                  preview
+                </span>
+              }
+            />
+          ) : (
+            <ChunkList chunks={chunks} />
+          )}
         </div>
       </ResizablePanel>
 

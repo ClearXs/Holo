@@ -103,3 +103,25 @@ class Model(ModelBase, table=True):
 
 class ModelPublic(ModelBase):
     id: str
+
+
+
+class MCPArgument(TypedDict):
+    command:str
+    args: List[str]
+
+class MCPBase(SQLModel):
+    name: str = Field(nullable=False)
+    icon: str = Field(nullable=False)
+    description: str = Field(nullable=False)
+    create_at: int = Field(
+        default_factory=generate_datetime_now)
+    server: MCPArgument | None  = Field(
+        default=None, sa_column=Column(JSON))
+
+
+class MCP(MCPBase, table=True):
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+
+class MCPPublic(MCPBase):
+    id: str

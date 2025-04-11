@@ -2,6 +2,8 @@ import pathlib
 from typing import Any, List, Optional, Sequence
 import uuid
 
+from pydantic import BaseModel
+
 from backend.configure import Configure
 from backend.llm.util import setup, transform_keywords
 from backend.models import ChunkParams, Document
@@ -25,7 +27,7 @@ DEFAULT_SPLITTER = 'sentence'
 
 
 async def embeddings_preview(chunk_params: ChunkParams) -> List[Chunk]:
-    nodes = do_embedding(chunk_params)
+    nodes = do_embedding(chunk_params, str(uuid.uuid4()))
 
     # keyword
     keyword_prompt = chunk_params.get(
@@ -43,8 +45,8 @@ async def embeddings_preview(chunk_params: ChunkParams) -> List[Chunk]:
     for (_, node) in enumerate(nodes):
         results.append({
             "id": node.node_id,
-            "metadata": nodes['metadatas'],
-            "document": nodes['documents'],
+            "metadata": node.metadata,
+            "document": node.text,
             "keywords": keywords_map.get(id)
         })
 
@@ -157,12 +159,11 @@ def files_reader(llm: LLM, files: list[str], prompt: Optional[str] = None) -> Li
     return [Node(text=content)]
 
 
-class AppendMetadataTransformComponent(TransformComponent):
+class AppendMetadataTransformComponent(TransformComponent, BaseModel):
 
-    def __init__(self, doc_id: str):
-        self.doc_id = doc_id
+    doc_id: str
 
-        def __call__(self, nodes: Sequence[BaseNode], **kwargs: Any) -> Sequence[BaseNode]:
-            for node in nodes:
-                node.metadata['doc_id'] = self.doc_id
-            return nodes
+    def __call__(self, nodes: Sequence[BaseNode], **kwargs: Any) -> Sequence[BaseNode]:
+        for node in nodes:
+            node.metadata['doc_id'] = self.doc_id
+        return nodes

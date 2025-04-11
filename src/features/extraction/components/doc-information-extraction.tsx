@@ -18,12 +18,25 @@ import {
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
-import { Loader2, SaveIcon } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import Empty from '@/components/error/empty-data';
-import { IconPresentation, IconSettings } from '@tabler/icons-react';
+import {
+  IconFileTypeCsv,
+  IconFileTypeDoc,
+  IconFileTypeDocx,
+  IconFileTypeHtml,
+  IconFileTypePdf,
+  IconFileTypePpt,
+  IconFileTypeTxt,
+  IconInfoCircle,
+  IconMarkdown,
+  IconPresentation,
+  IconQuestionMark,
+  IconSettings,
+} from '@tabler/icons-react';
 import ChunkSettingDialog from './chunk-setting-dialog';
 import { ChunkParams } from '@/services/doc';
 import {
@@ -39,6 +52,9 @@ import {
 } from '@/components/ui/dropzone';
 import { CloudUploadIcon, Trash2Icon } from 'lucide-react';
 import useModelStore from '@/store/model';
+import useFileApi from '@/services/file';
+import { Tooltip, TooltipContent } from '@/components/ui/tooltip';
+import { TooltipTrigger } from '@radix-ui/react-tooltip';
 
 const formSchema = z.object({
   docs: z.array(z.string()),
@@ -52,10 +68,12 @@ const DocInformationExtraction = () => {
   const [openChunkSetting, setOpenChunkSetting] = useState<boolean>(false);
   const prompts = useModelStore((state) => state.prompts);
 
+  const fileApi = useFileApi();
+
   const [data, setData] = useState<ChunkParams>({
     chunk_method: 'docs',
-    chunk_size: 1,
-    chunk_overlap: 1000,
+    chunk_size: 1024,
+    chunk_overlap: 100,
     model: 'gpt-4o',
     embeddings_model: 'text-embedding-ada-002',
     splitter: 'sentence',
@@ -74,10 +92,11 @@ const DocInformationExtraction = () => {
 
   const dropzone = useDropzone({
     onDropFile: async (file: File) => {
-      await new Promise((resolve) => setTimeout(resolve, 1000));
+      const r = await fileApi.upload([file]);
       return {
-        status: 'success',
-        result: URL.createObjectURL(file),
+        status: r.code === 200 ? 'success' : 'error',
+        error: r.msg,
+        file,
       };
     },
     validation: {
@@ -152,12 +171,7 @@ const DocInformationExtraction = () => {
                                     <div className='aspect-video animate-pulse bg-black/20' />
                                   )}
                                   {file.status === 'success' && (
-                                    // eslint-disable-next-line @next/next/no-img-element
-                                    <img
-                                      src={file.result}
-                                      alt={`uploaded-${file.fileName}`}
-                                      className='aspect-video object-cover'
-                                    />
+                                    <FileIcon file={file.file} />
                                   )}
                                   <div className='flex items-center justify-between p-2 pl-4'>
                                     <div className='min-w-0'>
@@ -171,6 +185,22 @@ const DocInformationExtraction = () => {
                                         ).toFixed(2)}{' '}
                                         MB
                                       </p>
+                                      {file.status === 'error' && (
+                                        <p className='text-xs text-red-50 flex flex-row items-center gap-1'>
+                                          <Tooltip>
+                                            <TooltipTrigger>
+                                              <IconInfoCircle size='14px' />
+                                            </TooltipTrigger>
+                                            <TooltipContent>
+                                              {file.error}
+                                            </TooltipContent>
+                                          </Tooltip>
+                                          upload failed
+                                          <span className='cursor-pointer text-blue-200'>
+                                            retry
+                                          </span>
+                                        </p>
+                                      )}
                                     </div>
                                     <DropzoneRemoveFile
                                       variant='ghost'
@@ -257,6 +287,30 @@ const DocInformationExtraction = () => {
       />
     </ResizablePanelGroup>
   );
+};
+
+const FileIcon: React.FC<{ file: File }> = ({ file }) => {
+  const ext = file.name.split('.').pop();
+  switch (ext) {
+    case 'pdf':
+      return <IconFileTypePdf />;
+    case 'doc':
+    case 'docx':
+      return <IconFileTypeDocx />;
+    case 'ppt':
+    case 'pptx':
+      return <IconFileTypePpt />;
+    case 'txt':
+      return <IconFileTypeTxt />;
+    case 'csv':
+      return <IconFileTypeCsv />;
+    case 'md':
+      return <IconMarkdown />;
+    case 'html':
+    case 'htm':
+      return <IconFileTypeHtml />;
+  }
+  return <></>;
 };
 
 export default DocInformationExtraction;

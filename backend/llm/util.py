@@ -3,6 +3,7 @@ from backend.configure import Configure
 from langfuse.llama_index import LlamaIndexCallbackHandler
 from llama_index.core import Settings
 from llama_index.llms.openllm import OpenLLM
+from llama_index.embeddings.openai import OpenAIEmbedding
 from llama_index.core.callbacks import CallbackManager
 from llama_index.core.indices.keyword_table import KeywordTableIndex
 
@@ -40,11 +41,10 @@ def setup(model: str, embedding_model: str):
         vendor_stmt = select(Vendor).where(Vendor.name == vendor_name)
         vendor = session.exec(vendor_stmt).first()
 
-        Settings.llm = OpenLLM(
+        Settings.embed_model = OpenAIEmbedding(
             api_base=vendor.base_url,
             api_key=vendor.api_key,
-            model=model.name,
-            max_tokens=2048)
+            model=model.name)
 
     langfuse_callback_handler = LlamaIndexCallbackHandler(
         public_key=config.langfuse.public_key,

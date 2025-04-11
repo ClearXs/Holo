@@ -10,6 +10,7 @@ from backend.server.config import router as config_router
 from backend.server.chunk import router as chunk_router
 from backend.server.llm import router as llm_router
 from backend.server.file import router as file_router
+from backend.server.mcp import router as mcp_router
 from backend.server.types import R
 
 app = FastAPI()
@@ -20,7 +21,7 @@ app.include_router(config_router)
 app.include_router(chunk_router)
 app.include_router(llm_router)
 app.include_router(file_router)
-
+app.include_router(mcp_router)
 
 @app.get("/health")
 def health():

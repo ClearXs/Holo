@@ -70,7 +70,6 @@ const MultiModelExtractionPanel = () => {
           <PictureInformationExtraction />
         </TabsContent>
         <TabsContent value='multi-modal'>
-          {' '}
           <MultiModalInformationExtraction />
         </TabsContent>
       </Tabs>

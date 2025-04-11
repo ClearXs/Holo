@@ -54,8 +54,8 @@ const PictureInformationExtraction = () => {
 
   const [data, setData] = useState<ChunkParams>({
     chunk_method: 'picture',
-    chunk_size: 1,
-    chunk_overlap: 1000,
+    chunk_size: 1024,
+    chunk_overlap: 100,
     model: 'gpt-4o',
     embeddings_model: 'text-embedding-ada-002',
     splitter: 'sentence',
