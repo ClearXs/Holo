@@ -1,18 +1,23 @@
 'use client';
 
-import { useToast } from '@/hooks/use-toast';
+import { toast, useToast } from '@/hooks/use-toast';
 import useChunkApi, { type Chunk } from '@/services/chunk';
 import useDocStore from '@/store/document';
 import { PlusIcon } from '@radix-ui/react-icons';
 import { useRouter } from 'next/navigation';
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { SettingsIcon } from 'lucide-react';
 import useKnowledgeStore from '@/store/knowledge';
 import { Doc } from '@/services/doc';
 import dayjs from 'dayjs';
-import ChunkList from '@/features/chunk/components/chunk-list';
+import ChunkList, {
+  ChunkListApi,
+} from '@/features/chunk/components/chunk-list';
 import ChunkHeader from '@/features/chunk/components/chunk-header';
+import { Separator } from '@/components/ui/separator';
+import { IconTrash } from '@tabler/icons-react';
+import Spinner from '@/components/spinner';
+import { Knowledge } from '@/services/knowledge';
 
 export default function ChunkPage() {
   const knowledge = useKnowledgeStore((state) => state.knowledge);
@@ -29,10 +34,13 @@ export default function ChunkPage() {
       router.push('/knowledge/documents');
       return;
     }
-    // 主要逻辑
+    loadData();
+  }, [knowledge]);
+
+  const loadData = () => {
     setLoading(true);
     chunkApi
-      .list(knowledge!.id, doc.id)
+      .list(knowledge!.id, doc!.id)
       .then((res) => {
         if (res.code === 200) {
           setChunks(res.data);
@@ -41,43 +49,58 @@ export default function ChunkPage() {
         }
       })
       .finally(() => setLoading(false));
-  }, [knowledge]);
+  };
 
   useEffect(() => {
-    const { isCleaningUp } = useDocStore.getState();
     return () => {
-      if (!isCleaningUp) {
-        useDocStore.getState().setCleaningUp(true);
-        setTimeout(() => {
-          setDoc(undefined);
-          useDocStore.getState().setCleaningUp(false);
-        }, 100);
-      }
+      setTimeout(() => {
+        setDoc(undefined);
+      }, 100);
     };
   }, []);
 
-  return <ChunkPanel doc={doc!} chunks={chunks} />;
+  return (
+    <ChunkPanel
+      knowledge={knowledge!}
+      doc={doc!}
+      chunks={chunks}
+      loading={loading}
+      loadData={loadData}
+    />
+  );
 }
 
 type ChunkPanelProps = {
+  knowledge: Knowledge;
   doc: Doc;
   chunks: Chunk[];
+  loading: boolean;
+  loadData: () => void;
 };
 
-const ChunkPanel: React.FC<ChunkPanelProps> = ({ doc, chunks }) => {
-  const router = useRouter();
+const ChunkPanel: React.FC<ChunkPanelProps> = ({
+  knowledge,
+  doc,
+  chunks,
+  loading,
+  loadData,
+}) => {
   const currentDoc = useMemo(() => doc, []);
+  const chunkListApiRef = useRef<ChunkListApi | undefined>(null);
+  const chunkApi = useChunkApi();
 
   return (
     <div className='p-2 w-full h-full'>
       <ChunkHeader doc={currentDoc}>
         <div className='ml-auto flex flex-row gap-2'>
-          <Button size='sm'>
+          <Button size='sm' variant='outline'>
             <PlusIcon />
             Add Chunk
           </Button>
-          <Button size='sm'>
-            <SettingsIcon />
+
+          <Button size='sm' variant='destructive'>
+            <IconTrash />
+            Delete
           </Button>
         </div>
       </ChunkHeader>
@@ -85,7 +108,28 @@ const ChunkPanel: React.FC<ChunkPanelProps> = ({ doc, chunks }) => {
         <ChunkList
           className='flex-[5] overflow-y-auto max-h-[50%]'
           chunks={chunks}
+          getChunkListApi={(api) => (chunkListApiRef.current = api)}
+          edit
+          loadData={loadData}
+          onChange={(chunk) => {
+            return chunkApi
+              .update(knowledge.id, currentDoc.id, chunk)
+              .then((res) => {
+                if (res.code === 200 && res.data) {
+                  toast({ title: 'Update Chunk Successful' });
+                  return true;
+                } else {
+                  toast({
+                    variant: 'destructive',
+                    title: 'Failed Update Chunk',
+                    description: res.msg,
+                  });
+                  return false;
+                }
+              });
+          }}
         />
+        <Separator orientation='vertical' />
         <div className='flex-[1]'>
           <p className='scroll-m-20 text-lg font-semibold tracking-tight'>
             Documents
@@ -105,6 +149,7 @@ const ChunkPanel: React.FC<ChunkPanelProps> = ({ doc, chunks }) => {
             </div>
           </div>
         </div>
+        <Spinner loading={loading}></Spinner>
       </div>
     </div>
   );

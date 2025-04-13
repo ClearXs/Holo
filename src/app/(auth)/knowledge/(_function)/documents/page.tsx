@@ -36,21 +36,12 @@ export default function DocumentPage() {
 
   return (
     <>
-      <Documents docs={docs} className='w-full p-2' refresh={loadData} />
-      <Dock
-        className='absolute bottom-2 right-2'
-        iconSize={28}
-        iconMagnification={40}
-      >
-        <DockIcon
-          onClick={(e) => {
-            e.stopPropagation();
-            loadData();
-          }}
-        >
-          <IconRefresh />
-        </DockIcon>
-      </Dock>
+      <Documents
+        docs={docs}
+        className='w-full p-2'
+        refresh={loadData}
+        loading={loading}
+      />
     </>
   );
 }

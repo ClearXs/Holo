@@ -18,11 +18,20 @@ export interface Langfuse {
   host: string;
 }
 
+export interface Prompts {
+  keyword_extract_prompt: string;
+  rewrite_query_prompt: string;
+  recognition_docs_prompt: string;
+  recognition_picture_prompt: string;
+  recognition_audio_prompt: string;
+}
+
 export interface Config {
   data_dir: string;
   langfuse: Langfuse;
   database: Database;
   vector_store: VectorStore;
+  prompts: Prompts;
 }
 
 const useConfigApi = () => {

@@ -13,12 +13,18 @@ import useColumns from './components/columns';
 interface DocumentsProps extends React.HTMLAttributes<HTMLElement> {
   docs: Doc[];
   refresh: DocumentsContextType['refresh'];
+  loading: DocumentsContextType['loading'];
 }
 
-export default function Documents({ docs, refresh, ...props }: DocumentsProps) {
+export default function Documents({
+  docs,
+  refresh,
+  loading,
+  ...props
+}: DocumentsProps) {
   const columns = useColumns();
   return (
-    <DocumentsProvider refresh={refresh}>
+    <DocumentsProvider refresh={refresh} loading={loading}>
       <div {...props}>
         <div className='mb-2 flex flex-wrap items-center justify-between gap-x-4 space-y-2'>
           <div>

@@ -1,30 +1,19 @@
 'use client';
 
 import { z } from 'zod';
-import { useFieldArray, useForm } from 'react-hook-form';
+import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { cn } from '@/lib/utils';
 import { toast } from '@/hooks/use-toast';
 import { Button } from '@/components/ui/button';
 import {
   Form,
   FormControl,
-  FormDescription,
   FormField,
   FormItem,
   FormLabel,
   FormMessage,
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
-import { Textarea } from '@/components/ui/textarea';
-import Link from 'next/link';
 import { useState } from 'react';
 import useConfigStore from '@/store/config';
 import useConfigApi from '@/services/config';
@@ -93,7 +82,7 @@ export default function DatabaseForm() {
       toast({
         variant: 'destructive',
         title: 'Failed to update configuration',
-        description: 'An error occurred while saving your settings.',
+        description: error.message,
       });
     } finally {
       setLoading(false);

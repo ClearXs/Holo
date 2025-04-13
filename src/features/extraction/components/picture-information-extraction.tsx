@@ -18,14 +18,18 @@ import {
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
-import { Loader2, SaveIcon } from 'lucide-react';
-import { useState } from 'react';
+import { Loader2 } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import Empty from '@/components/error/empty-data';
-import { IconPresentation, IconSettings } from '@tabler/icons-react';
+import {
+  IconInfoCircle,
+  IconPresentation,
+  IconSettings,
+} from '@tabler/icons-react';
 import ChunkSettingDialog from './chunk-setting-dialog';
-import { ChunkParams } from '@/services/doc';
+import useDocApi, { ChunkParams } from '@/services/doc';
 import {
   Dropzone,
   DropZoneArea,
@@ -38,19 +42,39 @@ import {
   useDropzone,
 } from '@/components/ui/dropzone';
 import { CloudUploadIcon, Trash2Icon } from 'lucide-react';
-import useModelStore from '@/store/model';
+import useConfigStore from '@/store/config';
+import useFileApi from '@/services/file';
+import { ExtractionApi } from './common';
+import { toast } from '@/hooks/use-toast';
+import { Chunk } from '@/services/chunk';
+import ChunkList from '@/features/chunk/components/chunk-list';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '@/components/ui/tooltip';
+import { Separator } from '@/components/ui/separator';
 
 const formSchema = z.object({
-  docs: z.array(z.string()),
+  pictures: z.array(z.string()),
   recognition_picture_prompt: z.string(),
 });
 
 type PictureInformationExtractionForm = z.infer<typeof formSchema>;
 
-const PictureInformationExtraction = () => {
+type Props = {
+  getExtractionApi?: (api: ExtractionApi) => void;
+};
+
+const PictureInformationExtraction: React.FC<Props> = ({
+  getExtractionApi,
+}) => {
   const [loading, setLoading] = useState(false);
   const [openChunkSetting, setOpenChunkSetting] = useState<boolean>(false);
-  const prompts = useModelStore((state) => state.prompts);
+  const config = useConfigStore((state) => state.config);
+  const [chunks, setChunks] = useState<Chunk[]>([]);
+  const fileApi = useFileApi();
+  const docApi = useDocApi();
 
   const [data, setData] = useState<ChunkParams>({
     chunk_method: 'picture',
@@ -59,26 +83,65 @@ const PictureInformationExtraction = () => {
     model: 'gpt-4o',
     embeddings_model: 'text-embedding-ada-002',
     splitter: 'sentence',
-    keyword_prompt: prompts.keyword_extract_prompt,
+    keyword_prompt: config?.prompts?.keyword_extract_prompt,
+    pictures: [],
+    recognition_picture_prompt: config?.prompts?.recognition_picture_prompt,
   });
 
   const form = useForm<PictureInformationExtractionForm>({
     resolver: zodResolver(formSchema),
     values: {
-      docs: [],
+      pictures: [],
       recognition_picture_prompt: '',
     },
   });
 
-  const onSubmit = (data: PictureInformationExtractionForm) => {};
+  const onSubmit = () => {
+    api.getChunkParams().then((chunkParams) => {
+      setLoading(true);
+      docApi
+        .preview(chunkParams)
+        .then((res) => {
+          if (res.code === 200) {
+            toast({
+              title: 'Preview loaded successfully',
+              variant: 'default',
+            });
+            setChunks(res.data);
+          } else {
+            toast({ variant: 'destructive', title: res.msg });
+          }
+        })
+        .finally(() => setLoading(false));
+    });
+  };
 
   const dropzone = useDropzone({
     onDropFile: async (file: File) => {
-      await new Promise((resolve) => setTimeout(resolve, 1000));
-      return {
-        status: 'success',
-        result: URL.createObjectURL(file),
+      const r = await fileApi.upload([file]);
+      const status = r.code === 200 ? 'success' : 'error';
+      const result = {
+        status,
+        error: r.msg,
+        result: status === 'success' && r.data[0],
+        file,
       };
+
+      if (status === 'success') {
+        const docs = form.getValues('pictures');
+        docs.push(result.result!);
+        form.setValue('pictures', docs);
+      }
+      return result;
+    },
+    onRemoveFile(id) {
+      const fileStatuses = dropzone.fileStatuses;
+      const findStatus = fileStatuses.find((file) => file.id === id);
+      if (findStatus && findStatus.status === 'success') {
+        const docs = form.getValues('pictures');
+        const newDocs = docs.filter((doc) => doc !== findStatus.result);
+        form.setValue('pictures', newDocs);
+      }
     },
     validation: {
       accept: {
@@ -88,6 +151,27 @@ const PictureInformationExtraction = () => {
       maxFiles: 10,
     },
   });
+
+  const api = useMemo<ExtractionApi>(() => {
+    return {
+      getChunkParams: async () => {
+        const validate = await form.trigger();
+        if (validate) {
+          const files = dropzone.fileStatuses.values();
+          const pictures: string[] = files
+            .filter((file) => file.status === 'success')
+            .map((file) => file.result)
+            .toArray();
+          const values = form.getValues();
+          return Promise.resolve({ ...data, ...values, pictures });
+        } else {
+          throw new Error('failed validation');
+        }
+      },
+    };
+  }, [dropzone.fileStatuses]);
+
+  getExtractionApi?.(api);
 
   return (
     <ResizablePanelGroup direction='horizontal'>
@@ -102,7 +186,7 @@ const PictureInformationExtraction = () => {
               >
                 <FormField
                   control={form.control}
-                  name='docs'
+                  name='pictures'
                   render={({ field }) => (
                     <FormItem className='space-y-1'>
                       <FormLabel>docs</FormLabel>
@@ -119,7 +203,7 @@ const PictureInformationExtraction = () => {
                               <DropZoneArea>
                                 <DropzoneTrigger className='flex flex-col items-center gap-4 bg-transparent p-10 text-center text-sm'>
                                   <CloudUploadIcon className='size-8' />
-                                  <div>
+                                  <div className='p-2'>
                                     <p className='font-semibold'>
                                       Upload images
                                     </p>
@@ -142,11 +226,9 @@ const PictureInformationExtraction = () => {
                                     <div className='aspect-video animate-pulse bg-black/20' />
                                   )}
                                   {file.status === 'success' && (
-                                    // eslint-disable-next-line @next/next/no-img-element
-                                    <img
-                                      src={file.result}
-                                      alt={`uploaded-${file.fileName}`}
-                                      className='aspect-video object-cover'
+                                    <PreviewImage
+                                      filePath={file.result}
+                                      file={file.file}
                                     />
                                   )}
                                   <div className='flex items-center justify-between p-2 pl-4'>
@@ -161,6 +243,36 @@ const PictureInformationExtraction = () => {
                                         ).toFixed(2)}{' '}
                                         MB
                                       </p>
+                                      {file.status === 'error' && (
+                                        <div
+                                          className='text-xs flex flex-row items-center gap-1'
+                                          style={{
+                                            color: 'hsl(var(--destructive))',
+                                          }}
+                                        >
+                                          <Tooltip>
+                                            <TooltipTrigger>
+                                              <IconInfoCircle size='14px' />
+                                            </TooltipTrigger>
+                                            <TooltipContent>
+                                              {file.error}
+                                            </TooltipContent>
+                                          </Tooltip>
+                                          upload failed
+                                          <span
+                                            className='cursor-pointer'
+                                            style={{
+                                              color: '#2563eb',
+                                            }}
+                                            onClick={(e) => {
+                                              e.stopPropagation();
+                                              dropzone.onRetry(file.id);
+                                            }}
+                                          >
+                                            retry
+                                          </span>
+                                        </div>
+                                      )}
                                     </div>
                                     <DropzoneRemoveFile
                                       variant='ghost'
@@ -230,13 +342,19 @@ const PictureInformationExtraction = () => {
       <ResizablePanel defaultSize={65}>
         <div className='flex flex-col justify-center p-2 gap-2'>
           <span className='text-sm font-semibold'>Results</span>
-          <Empty
-            content={
-              <span className='text-sm'>
-                Click the 'Preview Chunk' button on the left to load the preview
-              </span>
-            }
-          />
+          <Separator />
+          {chunks.length == 0 ? (
+            <Empty
+              content={
+                <span className='text-sm'>
+                  Click the 'Preview Chunk' button on the left to load the
+                  preview
+                </span>
+              }
+            />
+          ) : (
+            <ChunkList chunks={chunks} />
+          )}
         </div>
       </ResizablePanel>
 
@@ -251,6 +369,27 @@ const PictureInformationExtraction = () => {
         }}
       />
     </ResizablePanelGroup>
+  );
+};
+
+const PreviewImage = ({ file, filePath }: { file: File; filePath: string }) => {
+  const [base64, setBase64] = useState<string>();
+  const fileApi = useFileApi();
+
+  useEffect(() => {
+    fileApi.downloadImage(filePath).then((response) => {
+      if (response.code === 200) {
+        setBase64(response.data);
+      }
+    });
+  }, [filePath]);
+
+  return (
+    <img
+      src={base64}
+      alt={`uploaded-${file.name}`}
+      className='aspect-video object-cover'
+    />
   );
 };
 

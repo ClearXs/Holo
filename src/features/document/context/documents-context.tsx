@@ -7,6 +7,7 @@ type DocumentsDialogType =
   | 'update'
   | 'delete'
   | 'import'
+  | 'multi-delete'
   | 'extract';
 
 export interface DocumentsContextType {
@@ -14,7 +15,10 @@ export interface DocumentsContextType {
   setOpen: (str: DocumentsDialogType | null) => void;
   currentRow?: Doc;
   setCurrentRow: React.Dispatch<React.SetStateAction<Doc | undefined>>;
+  selectRows: Doc[];
+  setSelectRows: React.Dispatch<React.SetStateAction<Doc[]>>;
   refresh: () => void;
+  loading: boolean;
 }
 
 const DocumentsContext = React.createContext<DocumentsContextType | undefined>(
@@ -24,14 +28,29 @@ const DocumentsContext = React.createContext<DocumentsContextType | undefined>(
 interface Props {
   children: React.ReactNode;
   refresh: DocumentsContextType['refresh'];
+  loading: DocumentsContextType['loading'];
 }
 
-export default function DocumentsProvider({ children, refresh }: Props) {
+export default function DocumentsProvider({
+  children,
+  refresh,
+  loading,
+}: Props) {
   const [open, setOpen] = useDialogState<DocumentsDialogType>(null);
   const [currentRow, setCurrentRow] = useState<Doc | undefined>();
+  const [selectRows, setSelectRows] = useState<Doc[]>([]);
   return (
     <DocumentsContext
-      value={{ open, setOpen, currentRow, setCurrentRow, refresh }}
+      value={{
+        loading,
+        open,
+        setOpen,
+        currentRow,
+        setCurrentRow,
+        refresh,
+        selectRows,
+        setSelectRows,
+      }}
     >
       {children}
     </DocumentsContext>

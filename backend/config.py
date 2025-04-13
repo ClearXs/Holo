@@ -49,7 +49,14 @@ class Langfuse:
     secret_key: str
     host: str
 
-
+@dataclass
+class Prompts:
+    keyword_extract_prompt: str
+    rewrite_query_prompt: str
+    recognition_docs_prompt: str
+    recognition_picture_prompt: str
+    recognition_audio_prompt: str
+    
 @dataclass
 class Config:
     data_dir: str
@@ -58,6 +65,7 @@ class Config:
     embedding: LLM
     database: Database
     vector_store: VectorStore
+    prompts: Prompts
 
 
 def read_config() -> Config:

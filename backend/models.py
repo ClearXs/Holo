@@ -2,14 +2,13 @@
 from dataclasses import dataclass
 from typing import List, Literal, Optional, TypedDict
 import uuid
-from sqlmodel import JSON, Column, Field, SQLModel
+from sqlmodel import JSON, Column, Enum, Field, SQLModel
 
 from backend.util import generate_datetime_now
 
-chunk_method_type = Literal['picture', 'audio', 'docs', 'text' 'video', ]
+chunk_method_type = Literal['picture', 'media', 'docs', 'text' ]
 
 splitter_type = Literal['sentence', 'token']
-
 
 class ChunkParams(TypedDict):
     chunk_size: int
@@ -25,7 +24,7 @@ class ChunkParams(TypedDict):
     recognition_docs_prompt: Optional[str]
     pictures: Optional[List[str]]
     recognition_picture_prompt: Optional[str]
-    audios: Optional[List[str]]
+    medias: Optional[List[str]]
     recognition_audio_prompt: Optional[str]
 
 
@@ -49,9 +48,10 @@ class DocumentBase(SQLModel):
     create_at: int = Field(
         default_factory=generate_datetime_now)
     knowledge_id: uuid.UUID = Field(foreign_key="knowledge.id")
-    status: str = Field(default='pending')
     chunk_params: ChunkParams | None = Field(
         default=None, sa_column=Column(JSON))
+    status: str = Field(default='pending')
+    error_msg: str
 
 
 class Document(DocumentBase, table=True):
@@ -61,6 +61,7 @@ class Document(DocumentBase, table=True):
 class DocumentAddPublic(TypedDict):
     name: str
     knowledge_id: str
+    chunk_params: str
 
 
 class DocumentUpdatePublic(TypedDict):

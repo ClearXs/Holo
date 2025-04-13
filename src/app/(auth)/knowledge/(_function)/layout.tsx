@@ -148,7 +148,7 @@ export default function DocumentLayout({
 
   return (
     knowledge && (
-      <div className='mb-2 gap-x-4 space-y-2'>
+      <div className='mb-2 gap-x-4 space-y-2 h-full w-full'>
         <Breadcrumb className='px-2'>
           <BreadcrumbList>
             {breadcrumbNav.map((item, index) => {

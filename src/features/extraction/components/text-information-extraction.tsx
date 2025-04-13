@@ -24,15 +24,15 @@ import Empty from '@/components/error/empty-data';
 import { IconPresentation, IconSettings } from '@tabler/icons-react';
 import ChunkSettingDialog from './chunk-setting-dialog';
 import useDocApi, { ChunkParams } from '@/services/doc';
-import useModelStore from '@/store/model';
 import { Separator } from '@/components/ui/separator';
 import { ExtractionApi } from './common';
 import { toast } from '@/hooks/use-toast';
 import ChunkList from '@/features/chunk/components/chunk-list';
 import { Chunk } from '@/services/chunk';
+import useConfigStore from '@/store/config';
 
 const formSchema = z.object({
-  text: z.string(),
+  text: z.string().min(1, 'Text must be at least 1 character.'),
 });
 
 type TextInformationExtractionForm = z.infer<typeof formSchema>;
@@ -45,7 +45,7 @@ const TextInformationExtraction: React.FC<Props> = ({ getExtractionApi }) => {
   const docApi = useDocApi();
   const [loading, setLoading] = useState(false);
   const [openChunkSetting, setOpenChunkSetting] = useState<boolean>(false);
-  const prompts = useModelStore((state) => state.prompts);
+  const config = useConfigStore((state) => state.config);
   const [chunks, setChunks] = useState<Chunk[]>([]);
 
   const [data, setData] = useState<ChunkParams>({
@@ -55,14 +55,19 @@ const TextInformationExtraction: React.FC<Props> = ({ getExtractionApi }) => {
     model: 'gpt-4o',
     embeddings_model: 'text-embedding-ada-002',
     splitter: 'sentence',
-    keyword_prompt: prompts.keyword_extract_prompt,
+    keyword_prompt: config?.prompts?.keyword_extract_prompt,
   });
 
   const api = useMemo<ExtractionApi>(() => {
     return {
-      getChunkParams: () => {
-        const values = form.getValues();
-        return { ...data, ...values };
+      getChunkParams: async () => {
+        const validation = await form.trigger();
+        if (validation) {
+          const values = form.getValues();
+          return Promise.resolve({ ...data, ...values });
+        } else {
+          throw new Error('failed validation');
+        }
       },
     };
   }, []);
@@ -77,21 +82,20 @@ const TextInformationExtraction: React.FC<Props> = ({ getExtractionApi }) => {
   });
 
   const onSubmit = () => {
-    // preview
-    const chunkParams = api.getChunkParams();
-    setLoading(true);
-
-    docApi
-      .preview(chunkParams)
-      .then((res) => {
-        if (res.code === 200) {
-          toast({ title: 'Preview loaded successfully', variant: 'default' });
-          setChunks(res.data);
-        } else {
-          toast({ variant: 'destructive', title: res.msg });
-        }
-      })
-      .finally(() => setLoading(false));
+    api.getChunkParams().then((chunkParams) => {
+      setLoading(true);
+      docApi
+        .preview(chunkParams)
+        .then((res) => {
+          if (res.code === 200) {
+            toast({ title: 'Preview loaded successfully', variant: 'default' });
+            setChunks(res.data);
+          } else {
+            toast({ variant: 'destructive', title: res.msg });
+          }
+        })
+        .finally(() => setLoading(false));
+    });
   };
 
   return (
@@ -137,13 +141,7 @@ const TextInformationExtraction: React.FC<Props> = ({ getExtractionApi }) => {
             <IconSettings />
             Chunks Setting
           </Button>
-          <Button
-            size='sm'
-            form='text-form'
-            type='submit'
-            disabled={loading}
-            onClick={() => setSubmitMode('preview')}
-          >
+          <Button size='sm' form='text-form' type='submit' disabled={loading}>
             {loading && <Loader2 className='mr-2 h-4 w-4 animate-spin' />}
             <IconPresentation />
             Preview Chunks

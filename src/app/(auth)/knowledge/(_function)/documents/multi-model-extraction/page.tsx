@@ -3,14 +3,18 @@
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { ExtractionApi } from '@/features/extraction/components/common';
 import DocInformationExtraction from '@/features/extraction/components/doc-information-extraction';
 import MultiModalInformationExtraction from '@/features/extraction/components/multi-modal-information-extraction';
 import PictureInformationExtraction from '@/features/extraction/components/picture-information-extraction';
 import TextInformationExtraction from '@/features/extraction/components/text-information-extraction';
+import { ChunkParams } from '@/services/doc';
+import useKnowledgeStore from '@/store/knowledge';
 import { IconBackspace } from '@tabler/icons-react';
 import { SaveIcon } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import SaveDialogForm from './save-dialog-form';
 
 type ExtractionTarget = 'text' | 'doc' | 'picture' | 'multi-modal';
 
@@ -21,6 +25,12 @@ export default function MultiModelExtractionPage() {
 const MultiModelExtractionPanel = () => {
   const [target, setTarget] = useState<ExtractionTarget>('text');
   const router = useRouter();
+
+  const knowledge = useKnowledgeStore((state) => state.knowledge);
+  const [open, setOpen] = useState<boolean>(false);
+  const [chunkParams, setChunkParams] = useState<ChunkParams | undefined>();
+
+  const extractionApiRef = useRef<ExtractionApi>(null);
 
   return (
     <div className='p-2 flex flex-col gap-2 w-full'>
@@ -35,7 +45,17 @@ const MultiModelExtractionPanel = () => {
           </p>
         </div>
         <div className='flex flex-row gap-2 ml-auto'>
-          <Button size='sm'>
+          <Button
+            size='sm'
+            onClick={() => {
+              extractionApiRef.current
+                ?.getChunkParams()
+                .then((chunk_params) => {
+                  setChunkParams(chunk_params);
+                  setOpen(true);
+                });
+            }}
+          >
             <SaveIcon />
             Save & Process
           </Button>
@@ -61,18 +81,36 @@ const MultiModelExtractionPanel = () => {
           </TabsTrigger>
         </TabsList>
         <TabsContent value='text'>
-          <TextInformationExtraction />
+          <TextInformationExtraction
+            getExtractionApi={(api) => (extractionApiRef.current = api)}
+          />
         </TabsContent>
         <TabsContent value='doc'>
-          <DocInformationExtraction />
+          <DocInformationExtraction
+            getExtractionApi={(api) => (extractionApiRef.current = api)}
+          />
         </TabsContent>
         <TabsContent value='picture'>
-          <PictureInformationExtraction />
+          <PictureInformationExtraction
+            getExtractionApi={(api) => (extractionApiRef.current = api)}
+          />
         </TabsContent>
         <TabsContent value='multi-modal'>
-          <MultiModalInformationExtraction />
+          <MultiModalInformationExtraction
+            getExtractionApi={(api) => (extractionApiRef.current = api)}
+          />
         </TabsContent>
       </Tabs>
+
+      {chunkParams && (
+        <SaveDialogForm
+          open={open}
+          knowledgeId={knowledge!.id}
+          chunkParams={chunkParams}
+          onOpenChange={setOpen}
+          onSaveSuccess={() => router.back()}
+        />
+      )}
     </div>
   );
 };

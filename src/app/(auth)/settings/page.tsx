@@ -6,6 +6,7 @@ import {
   IconKey,
   IconPalette,
   IconServer,
+  IconTemplate,
   IconTool,
   IconUser,
 } from '@tabler/icons-react';
@@ -20,6 +21,7 @@ import SettingsServer from '@/features/settings/server';
 import SettingsApiKey from '@/features/settings/api-key';
 import SettingsDatabase from '@/features/settings/database';
 import SettingsOther from '@/features/settings/other';
+import SettingsPrompts from '@/features/settings/prompts';
 
 const sidebarNavItems = [
   {
@@ -51,6 +53,11 @@ const sidebarNavItems = [
     key: 'database',
     title: 'Database',
     icon: <IconDatabase size={18} />,
+  },
+  {
+    key: 'prompts',
+    title: 'Prompts',
+    icon: <IconTemplate size={18} />,
   },
   {
     key: 'other',
@@ -89,6 +96,7 @@ export default function Settings() {
           {selectKey === 'server' && <SettingsServer />}
           {selectKey === 'ApiKey' && <SettingsApiKey />}
           {selectKey === 'database' && <SettingsDatabase />}
+          {selectKey === 'prompts' && <SettingsPrompts />}
           {selectKey === 'other' && <SettingsOther />}
         </div>
       </div>

@@ -44,7 +44,6 @@ const Layout: React.FC<
 
   const setModels = useModelStore((state) => state.setModels);
   const setVendors = useModelStore((state) => state.setVendors);
-  const setPrompts = useModelStore((state) => state.setPrompts);
   const setConfig = useConfigStore((state) => state.setConfig);
 
   useEffect(() => {
@@ -86,18 +85,6 @@ const Layout: React.FC<
           setLoadConfig(false);
           setProgress(60);
           setLoadPrompts(true);
-          return llmApi.getDefaultPrompts().then();
-        } else {
-          toast({
-            variant: 'destructive',
-            title: 'Error',
-            description: res?.msg,
-          });
-        }
-      })
-      .then((res) => {
-        if (res?.code === 200) {
-          setPrompts(res.data);
           const a3 = setTimeout(() => {
             setProgress(100);
           }, 600);

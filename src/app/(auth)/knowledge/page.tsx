@@ -27,8 +27,6 @@ import { Main } from '@/components/layout/main';
 import { useRouter } from 'next/navigation';
 import { KnowledgeFormDrawer } from '@/features/knowledge/components/knowledge-form-drawer';
 import Empty from '@/components/error/empty-data';
-import { Tooltip, TooltipContent } from '@/components/ui/tooltip';
-import { TooltipTrigger } from '@radix-ui/react-tooltip';
 import {
   Popover,
   PopoverContent,
@@ -51,7 +49,7 @@ export default function Apps() {
   );
   const setKnowledge = useKnowledgeStore((state) => state.setKnowledge);
   const router = useRouter();
-  const { state,toggleSidebar } = useSidebar();
+  const { state, toggleSidebar } = useSidebar();
 
   useEffect(() => {
     loadData();
@@ -102,16 +100,9 @@ export default function Apps() {
         </div>
 
         <div className='flex flex-row gap-2'>
-          <Tooltip>
-            <TooltipTrigger>
-              <Button variant='outline' onClick={loadData}>
-                <IconRefresh />
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent>
-              <p>Refresh knowledge</p>
-            </TooltipContent>
-          </Tooltip>
+          <Button variant='outline' onClick={loadData}>
+            <IconRefresh />
+          </Button>
           <Select value={sort} onValueChange={setSort}>
             <SelectTrigger className='w-16'>
               <SelectValue>

@@ -23,6 +23,8 @@ import {
 } from '@/components/ui/table';
 import { DataTablePagination } from '../components/data-table-pagination';
 import { DataTableToolbar } from '../components/data-table-toolbar';
+import { useDocuments } from '../context/documents-context';
+import Spinner from '@/components/spinner';
 
 interface DataTableProps<TData, TValue> {
   columns: ColumnDef<TData, TValue>[];
@@ -33,12 +35,14 @@ export function DataTable<TData, TValue>({
   columns,
   data,
 }: DataTableProps<TData, TValue>) {
+  const [rowSelection, setRowSelection] = React.useState({});
   const [columnVisibility, setColumnVisibility] =
     React.useState<VisibilityState>({});
   const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>(
     []
   );
   const [sorting, setSorting] = React.useState<SortingState>([]);
+  const { loading } = useDocuments();
 
   const table = useReactTable({
     data,
@@ -46,8 +50,11 @@ export function DataTable<TData, TValue>({
     state: {
       sorting,
       columnVisibility,
+      rowSelection,
       columnFilters,
     },
+    enableRowSelection: true,
+    onRowSelectionChange: setRowSelection,
     onSortingChange: setSorting,
     onColumnFiltersChange: setColumnFilters,
     onColumnVisibilityChange: setColumnVisibility,
@@ -108,6 +115,7 @@ export function DataTable<TData, TValue>({
             )}
           </TableBody>
         </Table>
+        <Spinner loading={loading} />
       </div>
       <DataTablePagination table={table} />
     </div>

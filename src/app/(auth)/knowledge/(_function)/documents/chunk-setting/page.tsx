@@ -51,15 +51,10 @@ export default function ChunkSettingPage() {
   const setDoc = useDocStore((state) => state.setDoc);
 
   useEffect(() => {
-    const { isCleaningUp } = useDocStore.getState();
     return () => {
-      if (!isCleaningUp) {
-        useDocStore.getState().setCleaningUp(true);
-        setTimeout(() => {
-          setDoc(undefined);
-          useDocStore.getState().setCleaningUp(false);
-        }, 100);
-      }
+      setTimeout(() => {
+        setDoc(undefined);
+      }, 100);
     };
   }, []);
 
@@ -71,7 +66,7 @@ type ChunkSettingPanelProps = {
 };
 
 const formSchema = z.object({
-  chunk_method: z.enum(['picture', 'general', 'audio', 'video']),
+  chunk_method: z.enum(['picture', 'text', 'audio', 'video', 'docs']),
   chunk_size: z.number().min(0),
   chunk_overlap: z.number().min(0),
   splitter: z.enum(['sentence', 'token']),
@@ -203,14 +198,16 @@ const ChunkSettingPanel: React.FC<ChunkSettingPanelProps> = ({ doc }) => {
                           </FormControl>
                           <SelectContent>
                             <SelectItem value='picture'>picture</SelectItem>
-                            <SelectItem value='general'>general</SelectItem>
                             <SelectItem value='audio'>audio</SelectItem>
                             <SelectItem value='video'>video</SelectItem>
+                            <SelectItem value='text'>text</SelectItem>
+                            <SelectItem value='docs'>docs</SelectItem>
                           </SelectContent>
                         </Select>
                         <FormDescription>
-                          {field.value === 'general' &&
-                            'General chunking for text using sentence or paragraph.'}
+                          {field.value === 'text' &&
+                            'chunking for text using sentence or paragraph.'}
+                          {field.value === 'docs' && 'Chunk docs by llm.'}
                           {field.value === 'picture' &&
                             'Chunks image by visual regions or object areas.'}
                           {field.value === 'audio' &&
@@ -223,7 +220,7 @@ const ChunkSettingPanel: React.FC<ChunkSettingPanelProps> = ({ doc }) => {
                     )}
                   />
 
-                  {chunk_method === 'general' && (
+                  {chunk_method === 'text' && (
                     <FormField
                       control={form.control}
                       name='text'
@@ -234,9 +231,7 @@ const ChunkSettingPanel: React.FC<ChunkSettingPanelProps> = ({ doc }) => {
                             <Textarea
                               {...field}
                               placeholder='Enter a text'
-                              onChange={(e) =>
-                                field.onChange(Number(e.target.value))
-                              }
+                              onChange={(e) => field.onChange(e.target.value)}
                               value={field.value}
                             />
                           </FormControl>
@@ -419,10 +414,10 @@ const ChunkSettingPanel: React.FC<ChunkSettingPanelProps> = ({ doc }) => {
                   />
                   <FormField
                     control={form.control}
-                    name='prompt'
+                    name='keyword_prompt'
                     render={({ field }) => (
                       <FormItem className='space-y-1'>
-                        <FormLabel>prompt</FormLabel>
+                        <FormLabel>Keyword Extraction Prompt</FormLabel>
                         <FormControl>
                           <Textarea
                             {...field}

@@ -95,10 +95,3 @@ def update_model_vender(id: str, vendor: str):
 def sync_models():
     sync_llm_vendors()
     return R(code=200, data=True, msg="success")
-
-
-@router.get('/prompts', response_model=R[dict])
-def get_prompts():
-    keyword_extract_prompt = prompts.DEFAULT_KEYWORD_EXTRACT_TEMPLATE.get_template()
-    default_prompts = {"keyword_extract_prompt": keyword_extract_prompt}
-    return R(code=200, msg="", data=default_prompts)

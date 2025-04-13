@@ -1,8 +1,10 @@
-import pathlib
+import json
 from typing import Any, List, Optional, Sequence
 import uuid
 
 from pydantic import BaseModel
+from sqlalchemy import select
+from sqlmodel import Session
 
 from backend.configure import Configure
 from backend.llm.util import setup, transform_keywords
@@ -26,20 +28,8 @@ DEFAULT_SEPARATOR = ""
 DEFAULT_SPLITTER = 'sentence'
 
 
-async def embeddings_preview(chunk_params: ChunkParams) -> List[Chunk]:
+def embeddings_preview(chunk_params: ChunkParams) -> List[Chunk]:
     nodes = do_embedding(chunk_params, str(uuid.uuid4()))
-
-    # keyword
-    keyword_prompt = chunk_params.get(
-        'keyword_prompt', prompts.DEFAULT_KEYWORD_EXTRACT_TEMPLATE.get_template())
-    keyword_index = KeywordTableIndex(
-        nodes, llm=Settings.llm,  keyword_extract_template=PromptTemplate(keyword_prompt))
-
-    keyword_dir = pathlib.Path(Configure.data_dir).joinpath(
-        str()).joinpath('keyword')
-
-    keyword_index.storage_context.persist(persist_dir=str(keyword_dir))
-    keywords_map = transform_keywords(keyword_index)
 
     results: List[Chunk] = []
     for (_, node) in enumerate(nodes):
@@ -47,35 +37,48 @@ async def embeddings_preview(chunk_params: ChunkParams) -> List[Chunk]:
             "id": node.node_id,
             "metadata": node.metadata,
             "document": node.text,
-            "keywords": keywords_map.get(id)
+            "keywords": node.metadata.get('keywords')
         })
 
     return results
 
 
-async def extract_and_save(doc: Document):
-    chunk_params = doc.chunk_params
-    nodes = do_embedding(chunk_params, doc_id=str(uuid.uuid4()))
-
+def extract_and_save(doc: Document):
     chroma = Configure.vector_store.chroma
-
     collection_id = str(doc.knowledge_id)
     collection = chroma.get_or_create_collection(
         collection_id)
     vector_store = ChromaVectorStore(chroma_collection=collection)
+
+    doc_id = str(doc.id)
+
+    chunk_params = json.loads(doc.chunk_params)
+    try:
+        nodes = do_embedding(chunk_params, doc_id=doc_id)
+    except Exception as e:
+        with Session(Configure.database.engine) as session:
+            stmt = select(Document).where(Document.id == doc.id)
+            db_doc = session.exec(stmt).one()[0]
+            db_doc.status = 'error'
+            db_doc.error_msg = str(e)
+            session.add(db_doc)
+            session.commit()
+        return None
+
+    collection.delete(where={"_doc_id": doc_id})
+
     vector_store.add(nodes)
 
-    keyword_prompt = chunk_params.get(
-        'keyword_prompt', prompts.DEFAULT_KEYWORD_EXTRACT_TEMPLATE.get_template())
-    keyword_index = KeywordTableIndex(
-        nodes, llm=Settings.llm,  keyword_extract_template=PromptTemplate(keyword_prompt))
-    keyword_dir = pathlib.Path(Configure.data_dir).joinpath(
-        str(doc.id)).joinpath('keyword')
-    keyword_index.storage_context.persist(persist_dir=str(keyword_dir))
+    # update to success
+    with Session(Configure.database.engine) as session:
+        stmt = select(Document).where(Document.id == doc.id)
+        db_doc = session.exec(stmt).one()[0]
+        db_doc.status = 'success'
+        session.add(db_doc)
+        session.commit()
 
 
 def do_embedding(chunk_params: ChunkParams, doc_id: str):
-
     model = chunk_params['model']
     embeddings_model = chunk_params['embeddings_model']
 
@@ -132,9 +135,20 @@ def do_embedding(chunk_params: ChunkParams, doc_id: str):
 
     nodes = splitter.get_nodes_from_documents(nodes)
     nodes = Settings.embed_model(nodes)
-    nodes = AppendMetadataTransformComponent(doc_id=doc_id)(nodes=nodes)
+
+    keyword_index = do_extract_keywords(chunk_params=chunk_params, nodes=nodes)
+    nodes = AppendMetadataTransformComponent(
+        doc_id=doc_id, keyword_index=keyword_index)(nodes=nodes)
 
     return nodes
+
+
+def do_extract_keywords(chunk_params: ChunkParams, nodes: List[Node]):
+    keyword_prompt = chunk_params.get(
+        'keyword_prompt', prompts.DEFAULT_KEYWORD_EXTRACT_TEMPLATE.get_template())
+    keyword_index = KeywordTableIndex(
+        nodes, llm=Settings.llm,  keyword_extract_template=PromptTemplate(keyword_prompt))
+    return keyword_index
 
 
 def text_reader(text: str):
@@ -152,9 +166,9 @@ def files_reader(llm: LLM, files: list[str], prompt: Optional[str] = None) -> Li
     content = ChatMessage(role="user", content="\n".join(
         [node.text for node in nodes]))
 
-    res = llm.complete(
+    res = llm.chat(
         messages=[system, content], temperature=0.0, max_tokens=1000)
-    content = res.text
+    content = res.message.content
 
     return [Node(text=content)]
 
@@ -162,8 +176,12 @@ def files_reader(llm: LLM, files: list[str], prompt: Optional[str] = None) -> Li
 class AppendMetadataTransformComponent(TransformComponent, BaseModel):
 
     doc_id: str
+    keyword_index: KeywordTableIndex
 
     def __call__(self, nodes: Sequence[BaseNode], **kwargs: Any) -> Sequence[BaseNode]:
+        node_keyword = transform_keywords(self.keyword_index)
         for node in nodes:
-            node.metadata['doc_id'] = self.doc_id
+            node.metadata['_doc_id'] = self.doc_id
+            node.metadata['_keywords'] = json.dumps(
+                node_keyword.get(node.node_id))
         return nodes

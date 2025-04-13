@@ -7,12 +7,42 @@ import { usePathname, useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import useDocStore from '@/store/document';
 import dayjs from 'dayjs';
+import { Checkbox } from '@/components/ui/checkbox';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '@/components/ui/tooltip';
 
 const useColumns = () => {
   const router = useRouter();
   const pathname = usePathname();
   const setDoc = useDocStore((state) => state.setDoc);
   const columns: ColumnDef<Doc>[] = [
+    {
+      id: 'select',
+      header: ({ table }) => (
+        <Checkbox
+          checked={
+            table.getIsAllPageRowsSelected() ||
+            (table.getIsSomePageRowsSelected() && 'indeterminate')
+          }
+          onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
+          aria-label='Select all'
+          className='translate-y-[2px]'
+        />
+      ),
+      cell: ({ row }) => (
+        <Checkbox
+          checked={row.getIsSelected()}
+          onCheckedChange={(value) => row.toggleSelected(!!value)}
+          aria-label='Select row'
+          className='translate-y-[2px]'
+        />
+      ),
+      enableSorting: false,
+      enableHiding: false,
+    },
     {
       accessorKey: 'name',
       header: ({ column }) => (
@@ -49,6 +79,27 @@ const useColumns = () => {
 
         if (!status) {
           return null;
+        }
+
+        if (status.value === 'error') {
+          return (
+            <div className='flex items-center'>
+              {status.icon && (
+                <Tooltip>
+                  <TooltipTrigger>
+                    <status.icon
+                      className='mr-2 h-4 w-4'
+                      color='hsl(var(--destructive))'
+                    />
+                  </TooltipTrigger>
+                  <TooltipContent>{row.original.error_msg}</TooltipContent>
+                </Tooltip>
+              )}
+              <span style={{ color: '[hsl(var(--destructive))]' }}>
+                {status.label}
+              </span>
+            </div>
+          );
         }
 
         return (

@@ -1,7 +1,10 @@
 from dataclasses import dataclass
-from typing import Generic, List, Optional, TypeVar, TypedDict
+from typing import Any, Dict, Generic, List, Optional, TypeVar, TypedDict
+
+from pydantic import BaseModel
 
 T = TypeVar("T")
+
 
 @dataclass
 class R(Generic[T]):
@@ -18,8 +21,12 @@ class Page(Generic[T]):
     data: list[T]
 
 
-class Chunk(TypedDict):
+class Chunk(BaseModel):
     id: str
-    metadata: dict
+    metadata: Dict[str, Any]
     document: str
-    keywords: List[str]
+    embedding: List[float]
+
+
+class QueryChunk(Chunk):
+    similarity: float

@@ -1,9 +1,10 @@
 import asyncio
+import json
 from typing import List, Optional
 import uuid
-from fastapi import APIRouter, UploadFile
+from fastapi import APIRouter, BackgroundTasks, UploadFile
 from sqlalchemy import select
-from sqlmodel import Session
+from sqlmodel import Session, col
 
 from backend.configure import Configure
 from backend.llm.embedding import embeddings_preview, extract_and_save
@@ -45,8 +46,27 @@ async def add(doc_add: DocumentAddPublic):
     if doc.chunk_params is None:
         doc.chunk_params = get_default_chunk_params()
     with Session(Configure.database.engine) as session:
+        doc.status = 'pending'
         session.add(doc)
         session.commit()
+    return R(code=200, msg="success", data=True)
+
+
+@router.post('/add_and_process', response_model=R[bool])
+async def add_and_process(doc_add: DocumentAddPublic, background_tasks: BackgroundTasks):
+    doc: Document = Document(
+        name=doc_add["name"],
+        knowledge_id=uuid.UUID(doc_add['knowledge_id']),
+        chunk_params=json.loads(doc_add['chunk_params'])
+    )
+    if doc.chunk_params is None:
+        doc.chunk_params = get_default_chunk_params()
+    with Session(Configure.database.engine) as session:
+        doc.status = 'pending'
+        session.add(doc)
+        session.commit()
+        session.refresh(doc)
+    background_tasks.add_task(extract_and_save, doc)
     return R(code=200, msg="success", data=True)
 
 
@@ -95,6 +115,29 @@ def delete(doc_id: str):
         session.commit()
     return R(code=200, msg="success", data=True)
 
+
+@router.delete('/multi_delete', response_model=R[bool])
+def multi_delete(doc_ids: List[str]):
+    with Session(Configure.database.engine) as session:
+        stmt = select(Document).where(col(Document.id).in_(doc_ids))
+        db_docs = session.exec(stmt)
+        for db_doc in [doc[0] for doc in db_docs]:
+            # remove folder
+            file_path = Configure.data_dir.joinpath(
+                str(db_doc.id)).joinpath(db_doc.name)
+            if file_path.exists():
+                import shutil
+                shutil.rmtree(file_path, ignore_errors=True)
+
+            # remove chunks from vector store
+            chroma = Configure.vector_store.chroma
+            coll = chroma.get_collection(str(db_doc.knowledge_id))
+            coll.delete(where={"doc_id": str(db_doc.id)})
+            # remove documents from database
+            session.delete(db_doc)
+            session.commit()
+
+    return R(code=200, msg="success", data=True)
 
 @router.get('/list', response_model=R[List[DocumentPublic]])
 def list_documents(knowledge_id: str, name: Optional[str] = None):
@@ -145,12 +188,12 @@ def details(doc_id: str):
 
 
 @router.get('/extract')
-def extract(doc_id: str):
+async def extract(doc_id: str, background_tasks: BackgroundTasks):
     with Session(Configure.database.engine) as session:
         stmt = select(Document).where(Document.id == uuid.UUID(doc_id))
-        result = session.exec(stmt).first()
-        asyncio.run(extract_and_save(result[0]))
-    return R(code=200, msg="success", data=result)
+        doc = session.exec(stmt).one()[0]
+    background_tasks.add_task(extract_and_save, doc)
+    return R(code=200, msg="success", data=True)
 
 
 @router.post('/preview')
@@ -192,9 +235,9 @@ def get_chunk_method(filename: str):
     if is_picture(filename=filename):
         return 'picture'
     elif is_audio(filename=filename):
-        return 'audio'
+        return 'media'
     elif is_video(filename=filename):
-        return 'video'
+        return 'media'
     else:
         return 'text'
 

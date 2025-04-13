@@ -18,14 +18,14 @@ import {
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
-import { Loader2, SaveIcon } from 'lucide-react';
-import { useState } from 'react';
+import { Loader2 } from 'lucide-react';
+import { useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import Empty from '@/components/error/empty-data';
 import { IconPresentation, IconSettings } from '@tabler/icons-react';
 import ChunkSettingDialog from './chunk-setting-dialog';
-import { ChunkParams } from '@/services/doc';
+import useDocApi, { ChunkParams } from '@/services/doc';
 import {
   Dropzone,
   DropZoneArea,
@@ -38,56 +38,130 @@ import {
   useDropzone,
 } from '@/components/ui/dropzone';
 import { CloudUploadIcon, Trash2Icon } from 'lucide-react';
-import useModelStore from '@/store/model';
+import { ExtractionApi } from './common';
+import useConfigStore from '@/store/config';
+import { Chunk } from '@/services/chunk';
+import useFileApi from '@/services/file';
+import { toast } from '@/hooks/use-toast';
+import ChunkList from '@/features/chunk/components/chunk-list';
+import { Separator } from '@/components/ui/separator';
+import { HoverVideoPlayer } from '@/components/hover-video-player';
 
 const formSchema = z.object({
-  docs: z.array(z.string()),
-  recognition_picture_prompt: z.string(),
+  medias: z.array(z.string()),
+  recognition_audio_prompt: z.string(),
 });
 
 type MultiModalInformationExtractionForm = z.infer<typeof formSchema>;
 
-const MultiModalInformationExtraction = () => {
+type Props = {
+  getExtractionApi?: (api: ExtractionApi) => void;
+};
+
+const MultiModalInformationExtraction = ({ getExtractionApi }: Props) => {
   const [loading, setLoading] = useState(false);
   const [openChunkSetting, setOpenChunkSetting] = useState<boolean>(false);
-  const prompts = useModelStore((state) => state.prompts);
+  const config = useConfigStore((state) => state.config);
+  const [chunks, setChunks] = useState<Chunk[]>([]);
+  const fileApi = useFileApi();
+  const docApi = useDocApi();
 
   const [data, setData] = useState<ChunkParams>({
-    chunk_method: 'picture',
+    chunk_method: 'media',
     chunk_size: 1024,
     chunk_overlap: 100,
     model: 'gpt-4o',
     embeddings_model: 'text-embedding-ada-002',
     splitter: 'sentence',
-    keyword_prompt: prompts.keyword_extract_prompt,
+    keyword_prompt: config?.prompts?.keyword_extract_prompt,
+    medias: [],
+    recognition_audio_prompt: config?.prompts?.recognition_audio_prompt,
   });
 
   const form = useForm<MultiModalInformationExtractionForm>({
     resolver: zodResolver(formSchema),
     values: {
-      docs: [],
-      recognition_picture_prompt: '',
+      medias: [],
+      recognition_audio_prompt: '',
     },
   });
 
-  const onSubmit = (data: MultiModalInformationExtractionForm) => {};
-
+  const onSubmit = () => {
+    api.getChunkParams().then((chunkParams) => {
+      setLoading(true);
+      docApi
+        .preview(chunkParams)
+        .then((res) => {
+          if (res.code === 200) {
+            toast({
+              title: 'Preview loaded successfully',
+              variant: 'default',
+            });
+            setChunks(res.data);
+          } else {
+            toast({ variant: 'destructive', title: res.msg });
+          }
+        })
+        .finally(() => setLoading(false));
+    });
+  };
   const dropzone = useDropzone({
     onDropFile: async (file: File) => {
-      await new Promise((resolve) => setTimeout(resolve, 1000));
-      return {
-        status: 'success',
-        result: URL.createObjectURL(file),
+      const r = await fileApi.upload([file]);
+      const status = r.code === 200 ? 'success' : 'error';
+      const result = {
+        status,
+        error: r.msg,
+        result: status === 'success' && r.data[0],
+        file,
       };
+
+      if (status === 'success') {
+        const docs = form.getValues('medias');
+        docs.push(result.result!);
+        form.setValue('medias', docs);
+      }
+      return result;
+    },
+    onRemoveFile(id) {
+      const fileStatuses = dropzone.fileStatuses;
+      const findStatus = fileStatuses.find((file) => file.id === id);
+      if (findStatus && findStatus.status === 'success') {
+        const docs = form.getValues('medias');
+        const newDocs = docs.filter((doc) => doc !== findStatus.result);
+        form.setValue('medias', newDocs);
+      }
     },
     validation: {
       accept: {
-        'image/*': ['.png', '.jpg', '.jpeg'],
+        'video/*': ['.mp4', '.mov', '.avi', '.mkv', '.webm', '.flv', '.wmv'],
+        'audio/*': ['.mp3', '.wav', '.ogg', '.flac', '.aac', '.m4a', '.wma'],
       },
-      maxSize: 100 * 1024 * 1024,
+      maxSize: 1000 * 1024 * 1024,
       maxFiles: 10,
     },
   });
+
+  const api = useMemo<ExtractionApi>(() => {
+    return {
+      getChunkParams: async () => {
+        const validate = await form.trigger();
+        if (validate) {
+          const files = dropzone.fileStatuses.values();
+          const medias: string[] = files
+            .filter((file) => file.status === 'success')
+            .map((file) => file.result)
+            .toArray();
+          const values = form.getValues();
+          return Promise.resolve({ ...data, ...values, medias });
+        } else {
+          throw new Error('failed validation');
+        }
+      },
+    };
+  }, [dropzone.fileStatuses]);
+
+  getExtractionApi?.(api);
 
   return (
     <ResizablePanelGroup direction='horizontal'>
@@ -102,7 +176,7 @@ const MultiModalInformationExtraction = () => {
               >
                 <FormField
                   control={form.control}
-                  name='docs'
+                  name='medias'
                   render={({ field }) => (
                     <FormItem className='space-y-1'>
                       <FormLabel>docs</FormLabel>
@@ -112,16 +186,16 @@ const MultiModalInformationExtraction = () => {
                             <div>
                               <div className='flex justify-between'>
                                 <DropzoneDescription>
-                                  Please select up to 10 images
+                                  Please select up to 1 video
                                 </DropzoneDescription>
                                 <DropzoneMessage />
                               </div>
                               <DropZoneArea>
                                 <DropzoneTrigger className='flex flex-col items-center gap-4 bg-transparent p-10 text-center text-sm'>
                                   <CloudUploadIcon className='size-8' />
-                                  <div>
+                                  <div className='p-2'>
                                     <p className='font-semibold'>
-                                      Upload images
+                                      Upload video
                                     </p>
                                     <p className='text-sm text-muted-foreground'>
                                       Click here or drag and drop to upload
@@ -142,11 +216,15 @@ const MultiModalInformationExtraction = () => {
                                     <div className='aspect-video animate-pulse bg-black/20' />
                                   )}
                                   {file.status === 'success' && (
-                                    // eslint-disable-next-line @next/next/no-img-element
-                                    <img
-                                      src={file.result}
-                                      alt={`uploaded-${file.fileName}`}
-                                      className='aspect-video object-cover'
+                                    <HoverVideoPlayer
+                                      videoSrc='https://player.vimeo.com/video/1037289858'
+                                      thumbnailSrc='/placeholders/newcopy-thumbnail.png'
+                                      enableControls
+                                      style={{
+                                        width: '100%',
+                                        maxWidth: '100vw',
+                                        aspectRatio: '16/9',
+                                      }}
                                     />
                                   )}
                                   <div className='flex items-center justify-between p-2 pl-4'>
@@ -187,7 +265,7 @@ const MultiModalInformationExtraction = () => {
                   name='recognition_picture_prompt'
                   render={({ field }) => (
                     <FormItem className='space-y-1'>
-                      <FormLabel>recognition pictures prompt</FormLabel>
+                      <FormLabel>recognition medias prompt</FormLabel>
                       <FormControl>
                         <Textarea
                           {...field}
@@ -230,13 +308,19 @@ const MultiModalInformationExtraction = () => {
       <ResizablePanel defaultSize={65}>
         <div className='flex flex-col justify-center p-2 gap-2'>
           <span className='text-sm font-semibold'>Results</span>
-          <Empty
-            content={
-              <span className='text-sm'>
-                Click the 'Preview Chunk' button on the left to load the preview
-              </span>
-            }
-          />
+          <Separator />
+          {chunks.length == 0 ? (
+            <Empty
+              content={
+                <span className='text-sm'>
+                  Click the 'Preview Chunk' button on the left to load the
+                  preview
+                </span>
+              }
+            />
+          ) : (
+            <ChunkList chunks={chunks} />
+          )}
         </div>
       </ResizablePanel>
 

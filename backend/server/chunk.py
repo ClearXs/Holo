@@ -1,18 +1,29 @@
+import json
 from typing import List
-from fastapi import APIRouter, UploadFile
+from fastapi import APIRouter
+from sqlalchemy import select
+from sqlmodel import Session
 
 from backend.configure import Configure
-from backend.llm.keyword import get_keyword_index
-from backend.llm.util import setup, transform_keywords
-from backend.server.types import R, Chunk
-from llama_index.core.indices.keyword_table import KeywordTableIndex
+from backend.llm.util import setup
+from backend.models import ChunkParams, Document
+from backend.server.types import R, Chunk, QueryChunk
+
+from llama_index.core.vector_stores.types import VectorStoreQuery, MetadataFilter
 
 router = APIRouter(prefix="/chunk", tags=["chunk"])
 
 
 @router.get('/list')
 def lists(knowledge_id: str, doc_id: str):
-    setup()
+    with Session(Configure.database.engine) as session:
+        stmt = select(Document).where(Document.id == doc_id)
+        result = session.exec(stmt).first()
+        doc = result[0]
+
+    chunk_params = json.loads(doc.chunk_params)
+    setup(chunk_params.get('model'),
+          embedding_model=chunk_params.get('embeddings_model'))
 
     chroma = Configure.vector_store.chroma
     try:
@@ -21,73 +32,121 @@ def lists(knowledge_id: str, doc_id: str):
         return R(code=500, msg="failed", data=str(e))
 
     # query chunks by doc_id
-    chunks = coll.get(where={"doc_id": doc_id})
-
-    # build documents keywords
-    keywords_map = {}
-    try:
-        keyword_index = get_keyword_index(doc_id)
-        keywords_map = transform_keywords(keyword_index)
-    except Exception as e:
-        pass
+    chunks = coll.get(where={"_doc_id": doc_id})
 
     results: List[Chunk] = []
     for (i, id) in enumerate(chunks['ids']):
+        metadata = chunks['metadatas'][i]
+        embedding = chunks['embeddings'][i] if chunks['embeddings'] else []
         results.append({
             "id": id,
-            "metadata": chunks['metadatas'][i],
+            "metadata": metadata,
             "document": chunks['documents'][i],
-            "keywords": keywords_map.get(id)
+            "embedding": embedding,
         })
     return R(code=200, msg="", data=results)
 
 
-@router.post('/upload')
-def add(doc_id: str, files: list[UploadFile]):
+@router.post('/query')
+def query(knowledge_id: str, query: VectorStoreQuery):
     chroma = Configure.vector_store.chroma
-    coll = chroma.get_collection(doc_id)
+    coll = chroma.get_collection(knowledge_id)
 
-    # build documents
-    pass
+    from llama_index.vector_stores.chroma import ChromaVectorStore
+    vector_store = ChromaVectorStore(chroma_collection=coll)
+
+    result = vector_store.query(query=query)
+    nodes = result.nodes
+
+    chunks: List[QueryChunk] = []
+    for (i, node) in enumerate(nodes):
+
+        chunks.append(QueryChunk(
+            id=node.id_, document=node.get_content(), embedding=node.get_embedding(), metadata=node.metadata, similarity=result.similarities[i]))
+
+    return R(code=200, msg="", data=chunks)
+
+
+@router.post('/query_doc')
+def query_doc(knowledge_id: str, doc_id: str, query: VectorStoreQuery):
+    chroma = Configure.vector_store.chroma
+    coll = chroma.get_collection(knowledge_id)
+
+    from llama_index.vector_stores.chroma import ChromaVectorStore
+    vector_store = ChromaVectorStore(chroma_collection=coll)
+    query.filters = MetadataFilter(key="_doc_id", value=doc_id)
+
+    result = vector_store.query(query=query)
+    nodes = result.nodes
+
+    chunks: List[QueryChunk] = []
+    for (i, node) in enumerate(nodes):
+
+        chunks.append(QueryChunk(
+            id=node.id_, document=node.get_content(), embedding=node.get_embedding(), metadata=node.metadata, similarity=result.similarities[i]))
+
+    return R(code=200, msg="", data=chunks)
 
 
 @router.delete('/delete')
-def delete(knowledge_id: str, doc_id: str):
+def delete(knowledge_id: str, chunk_id: str):
+    chroma = Configure.vector_store.chroma
+    coll = chroma.get_collection(knowledge_id)
+    coll.delete(ids=[chunk_id])
+
+    return R(code=200, msg="", data=True)
+
+
+@router.delete('/batch_delete')
+def batch_delete(knowledge_id: str, chunk_ids: List[str]):
+    chroma = Configure.vector_store.chroma
+    coll = chroma.get_collection(knowledge_id)
+    coll.delete(ids=chunk_ids)
+
+    return R(code=200, msg="", data=True)
+
+
+@router.put('/update')
+def update(knowledge_id: str, doc_id: str, chunk: Chunk):
+
+    with Session(Configure.database.engine) as session:
+        stmt = select(Document).where(Document.id == doc_id)
+        result = session.exec(stmt).first()
+        doc = result[0]
+
+    chunk_params = json.loads(doc.chunk_params)
+
     chroma = Configure.vector_store.chroma
     coll = chroma.get_collection(knowledge_id)
 
-    # delete chunks
-    coll.delete(where={"doc_id": doc_id})
+    from llama_index.core.vector_stores.utils import metadata_dict_to_node
+    setup(chunk_params.get('model'), chunk_params.get('embeddings_model'))
+    node = metadata_dict_to_node(chunk.metadata)
+    node.set_content(chunk.document)
+    node.metadata['_keywords'] = chunk.metadata['_keywords']
 
-    # delete keyword
-    # keyword_index = get_keyword_index(doc_id)
+    from llama_index.core import Settings
+    nodes = Settings.embed_model(nodes=[node])
+    node = nodes[0]
+    embeddings = []
+    metadatas = []
+    ids = []
+    documents = []
 
-    # delete documents
-    pass
+    embeddings.append(node.get_embedding())
+    from llama_index.core.vector_stores.utils import node_to_metadata_dict
+    metadata_dict = node_to_metadata_dict(
+        node, remove_text=True, flat_metadata=True
+    )
+    for key in metadata_dict:
+        if metadata_dict[key] is None:
+            metadata_dict[key] = ""
+    metadatas.append(metadata_dict)
+    ids.append(node.node_id)
+    from llama_index.core.schema import MetadataMode
+    documents.append(node.get_content(metadata_mode=MetadataMode.NONE))
 
+    coll.update(ids=ids, metadatas=metadatas, embeddings=embeddings,
+                documents=documents)
 
-@router.post('/update')
-def update(knowledge_id: str, doc_id: str):
-    chroma = Configure.vector_store.chroma
-    coll = chroma.get_collection(knowledge_id)
-
-    # update documents
-    pass
-
-
-@router.post('/keyword/add')
-def add_keyword(knowledge_id: str, doc_id: str):
-
-    pass
-
-
-@router.delete('/keyword/delete')
-def delete_keyword(knowledge_id: str, doc_id: str):
-
-    pass
-
-
-@router.post('/keyword/update')
-def update_keyword(knowledge_id: str, doc_id: str):
-
-    pass
+    return R(code=200, msg="", data=True)

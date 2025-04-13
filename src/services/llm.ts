@@ -31,15 +31,6 @@ const useLLMApi = () => {
     });
   };
 
-  const getDefaultPrompts = (): Promise<R<Prompts>> => {
-    return fetch('/backend/llm/prompts', {
-      method: 'GET',
-      headers: { 'content-type': 'json' },
-    }).then((res) => {
-      return res.json().then();
-    });
-  };
-
   const listVendors = (): Promise<R<Vendor[]>> => {
     return fetch('/backend/llm/vendors', {
       method: 'GET',
@@ -92,7 +83,6 @@ const useLLMApi = () => {
 
   return {
     availableModels,
-    getDefaultPrompts,
     updateVendor,
     listVendors,
     listModels,

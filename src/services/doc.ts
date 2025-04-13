@@ -7,11 +7,12 @@ export type Doc = {
   create_at: number;
   chunk_params: string;
   knowledge_id: string;
-  status: 'pending' | 'success' | 'fail';
+  status: 'pending' | 'success' | 'error';
+  error_msg: string;
 };
 
 export type ChunkParams = {
-  chunk_method: 'picture' | 'text' | 'audio' | 'video' | 'docs';
+  chunk_method: 'picture' | 'text' | 'media' | 'docs';
   chunk_size: number;
   chunk_overlap: number;
   splitter: 'sentence' | 'token';
@@ -24,13 +25,21 @@ export type ChunkParams = {
   recognition_docs_prompt?: string;
   pictures?: string[];
   recognition_picture_prompt?: string;
-  audios?: string[];
+  medias?: string[];
   recognition_audio_prompt?: string;
 };
 
 const useDocApi = () => {
   const add = (doc: Partial<Doc>): Promise<R<boolean>> => {
     return fetch('/backend/doc/add', {
+      method: 'POST',
+      body: JSON.stringify(doc),
+      headers: { 'content-type': 'application/json' },
+    }).then((res) => res.json().then());
+  };
+
+  const addAndProcess = (doc: Partial<Doc>): Promise<R<boolean>> => {
+    return fetch('/backend/doc/add_and_process', {
       method: 'POST',
       body: JSON.stringify(doc),
       headers: { 'content-type': 'application/json' },
@@ -73,6 +82,16 @@ const useDocApi = () => {
     return fetch(`/backend/doc/delete?doc_id=${docId}`, {
       method: 'DELETE',
       headers: { 'content-type': 'json' },
+    }).then((res) => {
+      return res.json().then();
+    });
+  };
+
+  const multiDeleteDoc = (docIds: string[]): Promise<R<boolean>> => {
+    return fetch(`/backend/doc/multi_delete`, {
+      method: 'DELETE',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(docIds),
     }).then((res) => {
       return res.json().then();
     });
@@ -158,10 +177,12 @@ const useDocApi = () => {
 
   return {
     add,
+    addAndProcess,
     upload,
     update,
     updateChunkParams,
     deleteDoc,
+    multiDeleteDoc,
     details,
     page,
     list,

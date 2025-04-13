@@ -5,6 +5,8 @@ import { Input } from '@/components/ui/input';
 import { DataTableViewOptions } from '../components/data-table-view-options';
 import { statuses } from '../data/data';
 import { DataTableFacetedFilter } from './data-table-faceted-filter';
+import { IconRefresh, IconTrash } from '@tabler/icons-react';
+import { useDocuments } from '../context/documents-context';
 
 interface DataTableToolbarProps<TData> {
   table: Table<TData>;
@@ -14,6 +16,7 @@ export function DataTableToolbar<TData>({
   table,
 }: DataTableToolbarProps<TData>) {
   const isFiltered = table.getState().columnFilters.length > 0;
+  const { setOpen, refresh, setSelectRows } = useDocuments();
 
   return (
     <div className='flex items-center justify-between'>
@@ -45,6 +48,27 @@ export function DataTableToolbar<TData>({
             <Cross2Icon className='ml-2 h-4 w-4' />
           </Button>
         )}
+      </div>
+      <div className='ml-auto flex flex-row items-center gap-2'>
+        <Button
+          variant='destructive'
+          size='sm'
+          disabled={table.getSelectedRowModel().rows.length === 0}
+          onClick={() => {
+            setOpen('multi-delete');
+            const rows = table
+              .getSelectedRowModel()
+              .rows.map((row) => row.original);
+            setSelectRows(rows);
+          }}
+        >
+          <IconTrash />
+          Delete
+        </Button>
+        <Button size='sm' variant='outline' onClick={refresh}>
+          <IconRefresh />
+          Refresh
+        </Button>
       </div>
       <DataTableViewOptions table={table} />
     </div>

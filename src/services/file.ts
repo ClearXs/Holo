@@ -15,7 +15,13 @@ const useFileApi = () => {
     });
   };
 
-  return { upload };
+  const downloadImage = (filePath: string): Promise<R<string>> => {
+    return fetch(`/backend/file/download_image?path=${filePath}`).then((res) =>
+      res.json()
+    );
+  };
+
+  return { upload, downloadImage };
 };
 
 export default useFileApi;

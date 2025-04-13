@@ -56,7 +56,7 @@ export function DataTableRowActions<TData>({
           className='cursor-pointer'
           onClick={() => {
             setCurrentRow(doc);
-            setOpen('update');
+            setOpen('extract');
           }}
         >
           Process

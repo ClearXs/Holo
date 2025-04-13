@@ -22,7 +22,7 @@ export const statuses = [
     icon: IconCircleCheck,
   },
   {
-    value: 'failed',
+    value: 'error',
     label: 'Failed',
     icon: IconCircleX,
   },
