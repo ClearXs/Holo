@@ -1,42 +1,61 @@
 from typing import List
 
+from backend.configure import Configure
 from backend.llm.prompt import REWRITE_QUERY_PROMPT
-from backend.llm.util import get_embeddings_model
-from backend.models import  Knowledge
-from llama_index.core import PromptTemplate, Settings, VectorStoreIndex,  QueryBundle
+from backend.llm.util import get_embeddings_model, get_model
+from backend.models import Knowledge, VectorQuery
+from llama_index.core import PromptTemplate, VectorStoreIndex,  QueryBundle
 from llama_index.core.schema import NodeWithScore
 from llama_index.core.base.base_retriever import BaseRetriever
 from llama_index.core.query_engine import RetrieverQueryEngine
 from llama_index.vector_stores.chroma import ChromaVectorStore
+from llama_index.core.response_synthesizers import (
+    get_response_synthesizer,
+)
+from llama_index.llms.openllm import OpenLLM
 
-from backend.server.types import VectorQuery
 
-def retrieval(knowledges: List[Knowledge], query: VectorQuery):
-    base_retrievals :List[BaseRetriever]= []
+def retrieval(knowledge_list: List[Knowledge], query: VectorQuery):
+    base_retrievals: List[BaseRetriever] = []
 
-    for knowledge in knowledges:
-        vector_store = ChromaVectorStore(chroma_collection=knowledge.id)
+    for knowledge in knowledge_list:
+        settings = knowledge.settings
+        embed_model = get_embeddings_model(settings.embeddings_model)
+        model = get_model(settings.model)
+        chroma = Configure.vector_store.chroma
+        coll = chroma.get_collection(str(knowledge.id))
+        vector_store = ChromaVectorStore(chroma_collection=coll)
         vector_store_index = VectorStoreIndex.from_vector_store(
-            vector_store=vector_store)
+            vector_store=vector_store, embed_model=embed_model)
 
         vector_retriever = vector_store_index.as_retriever(
             similarity_top_k=query.similarity_top_k,
             vector_store_query_mode=query.mode,
             sparse_top_k=query.sparse_top_k,
             hybrid_top_k=query.hybrid_top_k,
-            embed_model=get_embeddings_model(query.embeddings_model))
+            embed_model=embed_model)
         base_retrievals.append(vector_retriever)
 
-    retriever = FusionRetriever(base_retrievals)
-    response = RetrieverQueryEngine(retriever=retriever, sub_ques_nums=query.sub_ques_nums).query(query.query_str)
+    retriever = FusionRetriever(
+        model=model, retrievers=base_retrievals, sub_ques_nums=query.sub_ques_nums)
+
+    synthesizer = get_response_synthesizer(llm=model)
+
+    response = RetrieverQueryEngine(
+        retriever=retriever, response_synthesizer=synthesizer).query(query.query_str)
 
     return response
 
+
 class FusionRetriever(BaseRetriever):
 
-    def __init__(self, retrievers: list[BaseRetriever],sub_ques_nums = 3):
+    def __init__(self,
+                 model: OpenLLM,
+                 retrievers: list[BaseRetriever],
+                 sub_ques_nums: int = 3,):
         self.retrievers = retrievers
         self.sub_ques_nums = sub_ques_nums
+        self.model = model
         super().__init__()
 
     def _retrieve(self, query_bundle: QueryBundle) -> list[NodeWithScore]:
@@ -46,8 +65,8 @@ class FusionRetriever(BaseRetriever):
         return results
 
     def rewrite_query(self, query: str):
-        response = Settings.llm.predict(PromptTemplate(REWRITE_QUERY_PROMPT),
-                                        query=query, sub_ques_nums=self.sub_ques_nums)
+        response = self.model.predict(PromptTemplate(REWRITE_QUERY_PROMPT),
+                                      query=query, sub_ques_nums=self.sub_ques_nums)
         return response.split('\n')
 
     def exec_queries(self, queries: list[str]):

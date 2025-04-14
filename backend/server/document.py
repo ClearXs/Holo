@@ -7,7 +7,6 @@ from sqlmodel import Session, col
 
 from backend.configure import Configure
 from backend.llm.embedding import embeddings_preview, extract_and_save
-from backend.llm.retrieval import Retriever
 from backend.llm.util import is_audio, is_picture, is_video
 from backend.models import ChunkParams, Document, DocumentAddPublic, DocumentPublic, DocumentUpdatePublic
 from backend.server.types import R, Page
@@ -138,6 +137,7 @@ def multi_delete(doc_ids: List[str]):
 
     return R(code=200, msg="success", data=True)
 
+
 @router.get('/list', response_model=R[List[DocumentPublic]])
 def list_documents(knowledge_id: str, name: Optional[str] = None):
     with Session(Configure.database.engine) as session:
@@ -198,16 +198,6 @@ async def extract(doc_id: str, background_tasks: BackgroundTasks):
 @router.post('/preview')
 def preview(chunk_params: ChunkParams):
     result = asyncio.run(embeddings_preview(chunk_params=chunk_params))
-    return R(code=200, msg="success", data=result)
-
-
-@router.get('/retrieval')
-def retrieval(doc_id: str, question: str, similarity_top_k: int = 3, num_chunks_per_query: int = 5):
-    with Session(Configure.database.engine) as session:
-        stmt = select(Document).where(Document.id == uuid.UUID(doc_id))
-        result = session.exec(stmt).first()
-        result = Retriever(result[0]).retrieval(
-            question, similarity_top_k=similarity_top_k, num_chunks_per_query=num_chunks_per_query)
     return R(code=200, msg="success", data=result)
 
 

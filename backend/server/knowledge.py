@@ -1,14 +1,17 @@
+from typing import List
 import uuid
 from fastapi import APIRouter
 from sqlalchemy import select
-from sqlmodel import Session
+from sqlmodel import Session, col
 
 from backend.configure import Configure
-from backend.models import Knowledge, KnowledgeSettings
+from backend.models import Knowledge, KnowledgeSettings, RetrievalTesting, VectorQuery
 from backend.server.types import R
-
+from backend.llm.retrieval import retrieval as vector_retrieval
+from llama_index.core.response import Response
 
 router = APIRouter(prefix="/knowledge", tags=["knowledge"])
+
 
 @router.post('/save', response_model=R[Knowledge])
 def create_knowledge(knowledge: Knowledge):
@@ -76,6 +79,7 @@ def delete_knowledge(id: str):
 
     return R(code=200, msg="success", data=True)
 
+
 @router.put('/update_settings', response_model=R[bool])
 async def update_settings(knowledge_id: str, settings: KnowledgeSettings):
     with Session(Configure.database.engine) as session:
@@ -85,6 +89,33 @@ async def update_settings(knowledge_id: str, settings: KnowledgeSettings):
         session.add(db_knowledge)
         session.commit()
     return R(code=200, msg="success", data=True)
+
+
+@router.post('/retrieval_testing', response_model=R[Response])
+def retrieval_testing(knowledge_id: str, query: VectorQuery):
+    with Session(Configure.database.engine) as session:
+        session.add(RetrievalTesting(
+            query=query, knowledge_id=uuid.UUID(knowledge_id)))
+        session.commit()
+
+    with Session(Configure.database.engine) as session:
+        stmt = select(Knowledge).where(Knowledge.id == uuid.UUID(knowledge_id))
+        knowledge = session.exec(stmt).one()[0]
+
+    r = vector_retrieval(knowledge_list=[knowledge], query=query)
+    return R(code=200, msg='', data=r)
+
+
+@router.post('/retrieval', response_model=R[Response])
+def retrieval(knowledge_ids: List[str], query: VectorQuery):
+    with Session(Configure.database.engine) as session:
+        stmt = select(Knowledge).where(col(Knowledge.id).in_(knowledge_ids))
+        knowledges = session.exec(stmt).all()
+
+    r = vector_retrieval(knowledge_list=[
+                         knowledge[0] for knowledge in knowledges], query=query)
+    return R(code=200, msg='', data=r)
+
 
 def get_default_settings() -> KnowledgeSettings:
     return {

@@ -76,7 +76,7 @@ export default function Apps() {
   };
 
   return (
-    <Main>
+    <div className='px-4 py-6 peer-[.header-fixed]/header:mt-16 fixed-main flex flex-grow flex-col overflow-hidden'>
       <div className='mb-2 flex flex-wrap items-center justify-between gap-x-4 space-y-2'>
         <div>
           <h1 className='text-2xl font-bold tracking-tight'>Knowledge</h1>
@@ -241,6 +241,6 @@ export default function Apps() {
           closeDialog(false);
         }}
       />
-    </Main>
+    </div>
   );
 }

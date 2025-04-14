@@ -1,3 +1,4 @@
+import { VectorQuery } from './retrieval_settings';
 import R from './type';
 
 export type Chunk = {
@@ -9,28 +10,6 @@ export type Chunk = {
 
 export type SimilarityChunk = Chunk & {
   similarity: number;
-};
-
-export type VectorQuery = {
-  similarity_top_k: number;
-  query_str: string;
-  mode:
-    | 'default'
-    | 'sparse'
-    | 'hybrid'
-    | 'text_search'
-    | 'semantic_hybrid'
-    | 'svm'
-    | 'logistic_regression'
-    | 'linear_regression'
-    | 'mmr';
-
-  // only for mmr
-  mmr_threshold?: number;
-  // currently only used by postgres hybrid search
-  sparse_top_k?: number;
-  // return top k results from hybrid search. similarity_top_k is used for dense search top k
-  hybrid_top_k?: number;
 };
 
 const useChunkApi = () => {

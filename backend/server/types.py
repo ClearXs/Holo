@@ -1,8 +1,7 @@
 from dataclasses import dataclass
-from typing import Any, Dict, Generic, List, Optional, TypeVar, TypedDict
+from typing import Any, Dict, Generic, List, Optional, TypeVar
 
 from pydantic import BaseModel
-from llama_index.core.vector_stores.types import VectorStoreQuery
 
 T = TypeVar("T")
 
@@ -31,9 +30,3 @@ class Chunk(BaseModel):
 
 class SimilarityChunk(Chunk):
     similarity: Optional[float]
-
-
-class VectorQuery(VectorStoreQuery):
-    embeddings_model: str
-    sub_ques_nums: int
-    

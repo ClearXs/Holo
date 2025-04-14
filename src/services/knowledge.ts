@@ -1,3 +1,4 @@
+import { VectorQuery } from './retrieval_settings';
 import R from './type';
 
 export type KnowledgeSettings = {
@@ -15,6 +16,30 @@ export type Knowledge = {
   description: string;
   settings: KnowledgeSettings;
   create_at: number;
+};
+
+interface NodeWithScore {
+  score: number;
+  node: {
+    node_id: string | null;
+  };
+}
+
+export type QueryResult = {
+  /**
+   * The response text.
+   */
+  response: string | null;
+
+  /**
+   * List of source nodes with scores.
+   */
+  source_nodes: NodeWithScore[];
+
+  /**
+   * Optional metadata associated with the response.
+   */
+  metadata?: Record<string, object>;
 };
 
 const useKnowledgeApi = () => {
@@ -78,7 +103,45 @@ const useKnowledgeApi = () => {
     });
   };
 
-  return { save, update, list, details, deleted, updateSettings };
+  const retrievalTesting = (
+    knowledgeId: string,
+    query: VectorQuery
+  ): Promise<R<QueryResult>> => {
+    return fetch(
+      `/backend/knowledge/retrieval_testing?knowledgeId=${knowledgeId}`,
+      {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(query),
+      }
+    ).then((res) => {
+      return res.json().then();
+    });
+  };
+
+  const retrieval = (
+    knowledgeIds: string[],
+    query: VectorQuery
+  ): Promise<R<QueryResult>> => {
+    return fetch(`/backend/knowledge/retrieval`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ knowledgeIds, query }),
+    }).then((res) => {
+      return res.json().then();
+    });
+  };
+
+  return {
+    save,
+    update,
+    list,
+    details,
+    deleted,
+    updateSettings,
+    retrieval,
+    retrievalTesting,
+  };
 };
 
 export default useKnowledgeApi;

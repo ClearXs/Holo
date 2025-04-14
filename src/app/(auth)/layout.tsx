@@ -108,7 +108,7 @@ const Layout: React.FC<
     <SearchProvider>
       <SidebarProvider>
         <AppSidebar />
-        <main className='flex flex-col w-full h-full'>
+        <main className='flex flex-col w-full'>
           <Header>
             <Search />
             <div className='ml-auto flex items-center space-x-4'>

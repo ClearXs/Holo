@@ -10,7 +10,6 @@ from backend.models import Model, ModelPublic, Vendor, VendorPublic
 from backend.server.types import R
 from backend.configure import Configure
 from backend.llm.models_sync import retrieve_models, sync_llm_vendors
-import llama_index.core.prompts.default_prompts as prompts
 
 router = APIRouter(prefix="/llm", tags=["llm"])
 

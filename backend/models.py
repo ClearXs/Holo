@@ -1,12 +1,41 @@
 from typing import List, Literal, Optional, TypedDict
 import uuid
+from pydantic import BaseModel
 from sqlmodel import JSON, Column,  Field, SQLModel
 from backend.util import generate_datetime_now
-from llama_index.core.vector_stores.types import VectorStoreQuery
+from llama_index.core.vector_stores.types import VectorStoreQueryMode, MetadataFilters
 
-chunk_method_type = Literal['picture', 'media', 'docs', 'text' ]
+chunk_method_type = Literal['picture', 'media', 'docs', 'text']
 
 splitter_type = Literal['sentence', 'token']
+
+
+class VectorQuery(BaseModel):
+    sub_ques_nums: int = 3
+    query_embedding: Optional[List[float]] = None
+    similarity_top_k: int = 1
+    doc_ids: Optional[List[str]] = None
+    node_ids: Optional[List[str]] = None
+    query_str: Optional[str] = None
+    output_fields: Optional[List[str]] = None
+    embedding_field: Optional[str] = None
+
+    mode: VectorStoreQueryMode = VectorStoreQueryMode.DEFAULT
+
+    # NOTE: only for hybrid search (0 for bm25, 1 for vector search)
+    alpha: Optional[float] = None
+
+    # metadata filters
+    filters: Optional[MetadataFilters] = None
+
+    # only for mmr
+    mmr_threshold: Optional[float] = None
+
+    # NOTE: currently only used by postgres hybrid search
+    sparse_top_k: Optional[int] = None
+    # NOTE: return top k results from hybrid search. similarity_top_k is used for dense search top k
+    hybrid_top_k: Optional[int] = None
+
 
 class ChunkParams(TypedDict):
     chunk_size: int
@@ -33,6 +62,7 @@ class KnowledgeSettings(TypedDict):
     separator: Optional[str]
     model: str
     embeddings_model: str
+
 
 class KnowledgeBase(SQLModel):
     name: str = Field(nullable=False)
@@ -114,10 +144,10 @@ class ModelPublic(ModelBase):
     id: str
 
 
-
 class MCPArgument(TypedDict):
-    command:str
+    command: str
     args: List[str]
+
 
 class MCPBase(SQLModel):
     name: str = Field(nullable=False)
@@ -125,21 +155,24 @@ class MCPBase(SQLModel):
     description: str = Field(nullable=False)
     create_at: int = Field(
         default_factory=generate_datetime_now)
-    server: MCPArgument | None  = Field(
+    server: MCPArgument | None = Field(
         default=None, sa_column=Column(JSON))
 
 
 class MCP(MCPBase, table=True):
     id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
 
+
 class MCPPublic(MCPBase):
     id: str
 
+
 class RetrievalTestingBase(SQLModel):
     knowledge_id: uuid.UUID = Field(foreign_key="knowledge.id")
-    query: VectorStoreQuery | None = Field(default=None)
+    query: VectorQuery | None = Field(default=None, sa_column=Column(JSON))
     create_at: int = Field(
         default_factory=generate_datetime_now)
+
 
 class RetrievalTesting(RetrievalTestingBase, table=True):
     id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
