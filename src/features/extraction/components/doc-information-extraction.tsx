@@ -57,6 +57,7 @@ import { ExtractionApi } from './common';
 import { toast } from '@/hooks/use-toast';
 import ChunkList from '@/features/chunk/components/chunk-list';
 import { Chunk } from '@/services/chunk';
+import { KnowledgeSettings } from '@/services/knowledge';
 
 const formSchema = z.object({
   docs: z.array(z.string()).min(1, 'at least one file'),
@@ -66,10 +67,14 @@ const formSchema = z.object({
 type DocInformationExtractionForm = z.infer<typeof formSchema>;
 
 type Props = {
+  settings: KnowledgeSettings;
   getExtractionApi?: (api: ExtractionApi) => void;
 };
 
-const DocInformationExtraction: React.FC<Props> = ({ getExtractionApi }) => {
+const DocInformationExtraction: React.FC<Props> = ({
+  getExtractionApi,
+  settings,
+}) => {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const config = useConfigStore((state) => state.config);
   const [loading, setLoading] = useState(false);
@@ -81,11 +86,12 @@ const DocInformationExtraction: React.FC<Props> = ({ getExtractionApi }) => {
 
   const [data, setData] = useState<ChunkParams>({
     chunk_method: 'docs',
-    chunk_size: 1024,
-    chunk_overlap: 100,
-    model: 'gpt-4o',
-    embeddings_model: 'text-embedding-ada-002',
-    splitter: 'sentence',
+    chunk_size: settings.chunk_size || 1024,
+    chunk_overlap: settings.chunk_overlap || 100,
+    model: settings.model || 'gpt-4o',
+    embeddings_model: settings.embeddings_model || 'text-embedding-ada-002',
+    splitter: settings.splitter || 'sentence',
+    separator: settings.separator || '\n',
     keyword_prompt: config?.prompts?.keyword_extract_prompt,
     docs: [],
     recognition_docs_prompt: config?.prompts?.recognition_docs_prompt,

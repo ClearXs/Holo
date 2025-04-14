@@ -10,6 +10,7 @@ import {
   IconSettings,
   IconSortAscendingLetters,
   IconSortDescendingLetters,
+  IconTrash,
 } from '@tabler/icons-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -188,7 +189,8 @@ export default function Apps() {
                     <PopoverContent>
                       <div className='flex flex-col gap-2'>
                         <Button
-                          variant='ghost'
+                          variant='outline'
+                          size='sm'
                           onClick={(e) => {
                             e.stopPropagation();
                             setOpen('form');
@@ -200,13 +202,14 @@ export default function Apps() {
                         </Button>
                         <Button
                           variant='destructive'
+                          size='sm'
                           onClick={(e) => {
                             e.stopPropagation();
                             setOpen('delete');
                             setCurrentRow(knowledge);
                           }}
                         >
-                          <IconSettings />
+                          <IconTrash />
                           delete
                         </Button>
                       </div>

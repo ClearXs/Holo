@@ -1,10 +1,8 @@
-
-from dataclasses import dataclass
 from typing import List, Literal, Optional, TypedDict
 import uuid
-from sqlmodel import JSON, Column, Enum, Field, SQLModel
-
+from sqlmodel import JSON, Column,  Field, SQLModel
 from backend.util import generate_datetime_now
+from llama_index.core.vector_stores.types import VectorStoreQuery
 
 chunk_method_type = Literal['picture', 'media', 'docs', 'text' ]
 
@@ -28,9 +26,19 @@ class ChunkParams(TypedDict):
     recognition_audio_prompt: Optional[str]
 
 
+class KnowledgeSettings(TypedDict):
+    chunk_size: int
+    chunk_overlap: int
+    splitter: splitter_type
+    separator: Optional[str]
+    model: str
+    embeddings_model: str
+
 class KnowledgeBase(SQLModel):
     name: str = Field(nullable=False)
     description: str = Field(nullable=False)
+    settings: KnowledgeSettings | None = Field(
+        default=None, sa_column=Column(JSON))
     create_at: int = Field(
         default_factory=generate_datetime_now)
 
@@ -61,7 +69,7 @@ class Document(DocumentBase, table=True):
 class DocumentAddPublic(TypedDict):
     name: str
     knowledge_id: str
-    chunk_params: str
+    chunk_params: ChunkParams
 
 
 class DocumentUpdatePublic(TypedDict):
@@ -126,3 +134,12 @@ class MCP(MCPBase, table=True):
 
 class MCPPublic(MCPBase):
     id: str
+
+class RetrievalTestingBase(SQLModel):
+    knowledge_id: uuid.UUID = Field(foreign_key="knowledge.id")
+    query: VectorStoreQuery | None = Field(default=None)
+    create_at: int = Field(
+        default_factory=generate_datetime_now)
+
+class RetrievalTesting(RetrievalTestingBase, table=True):
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)

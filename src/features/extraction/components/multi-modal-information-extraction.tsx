@@ -46,6 +46,7 @@ import { toast } from '@/hooks/use-toast';
 import ChunkList from '@/features/chunk/components/chunk-list';
 import { Separator } from '@/components/ui/separator';
 import { HoverVideoPlayer } from '@/components/hover-video-player';
+import { KnowledgeSettings } from '@/services/knowledge';
 
 const formSchema = z.object({
   medias: z.array(z.string()),
@@ -55,10 +56,14 @@ const formSchema = z.object({
 type MultiModalInformationExtractionForm = z.infer<typeof formSchema>;
 
 type Props = {
+  settings: KnowledgeSettings;
   getExtractionApi?: (api: ExtractionApi) => void;
 };
 
-const MultiModalInformationExtraction = ({ getExtractionApi }: Props) => {
+const MultiModalInformationExtraction = ({
+  getExtractionApi,
+  settings,
+}: Props) => {
   const [loading, setLoading] = useState(false);
   const [openChunkSetting, setOpenChunkSetting] = useState<boolean>(false);
   const config = useConfigStore((state) => state.config);
@@ -68,11 +73,12 @@ const MultiModalInformationExtraction = ({ getExtractionApi }: Props) => {
 
   const [data, setData] = useState<ChunkParams>({
     chunk_method: 'media',
-    chunk_size: 1024,
-    chunk_overlap: 100,
-    model: 'gpt-4o',
-    embeddings_model: 'text-embedding-ada-002',
-    splitter: 'sentence',
+    chunk_size: settings.chunk_size || 1024,
+    chunk_overlap: settings.chunk_overlap || 100,
+    model: settings.model || 'gpt-4o',
+    embeddings_model: settings.embeddings_model || 'text-embedding-ada-002',
+    splitter: settings.splitter || 'sentence',
+    separator: settings.separator || '\n',
     keyword_prompt: config?.prompts?.keyword_extract_prompt,
     medias: [],
     recognition_audio_prompt: config?.prompts?.recognition_audio_prompt,

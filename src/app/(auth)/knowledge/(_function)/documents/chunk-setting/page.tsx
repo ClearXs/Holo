@@ -100,9 +100,7 @@ const ChunkSettingPanel: React.FC<ChunkSettingPanelProps> = ({ doc }) => {
 
   const form = useForm<ChunkParamsForm>({
     resolver: zodResolver(formSchema),
-    values: (currentDoc &&
-      currentDoc.chunk_params &&
-      JSON.parse(currentDoc.chunk_params)) ?? {
+    values: (currentDoc && currentDoc.chunk_params) || {
       chunk_size: 1000,
       chunk_overlap: 100,
       splitter: 'sentence',

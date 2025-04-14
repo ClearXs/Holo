@@ -6,8 +6,8 @@ from sqlmodel import Session
 
 from backend.configure import Configure
 from backend.llm.util import setup
-from backend.models import ChunkParams, Document
-from backend.server.types import R, Chunk, QueryChunk
+from backend.models import  Document
+from backend.server.types import R, Chunk, SimilarityChunk
 
 from llama_index.core.vector_stores.types import VectorStoreQuery, MetadataFilter
 
@@ -58,11 +58,10 @@ def query(knowledge_id: str, query: VectorStoreQuery):
     result = vector_store.query(query=query)
     nodes = result.nodes
 
-    chunks: List[QueryChunk] = []
+    chunks: List[SimilarityChunk] = []
     for (i, node) in enumerate(nodes):
-
-        chunks.append(QueryChunk(
-            id=node.id_, document=node.get_content(), embedding=node.get_embedding(), metadata=node.metadata, similarity=result.similarities[i]))
+        chunks.append(SimilarityChunk(
+            id=node.id_, document=node.get_content(), embedding=node.embedding, metadata=node.metadata, similarity=result.similarities[i] if result.similarities is not None else None))
 
     return R(code=200, msg="", data=chunks)
 
@@ -79,10 +78,9 @@ def query_doc(knowledge_id: str, doc_id: str, query: VectorStoreQuery):
     result = vector_store.query(query=query)
     nodes = result.nodes
 
-    chunks: List[QueryChunk] = []
+    chunks: List[SimilarityChunk] = []
     for (i, node) in enumerate(nodes):
-
-        chunks.append(QueryChunk(
+        chunks.append(SimilarityChunk(
             id=node.id_, document=node.get_content(), embedding=node.get_embedding(), metadata=node.metadata, similarity=result.similarities[i]))
 
     return R(code=200, msg="", data=chunks)

@@ -44,13 +44,6 @@ const formSchema = z.object({
   model: z.string(),
   embeddings_model: z.string(),
   keyword_prompt: z.string().optional(),
-  // text: z.string(),
-  // docs: z.array(z.string()),
-  // recognition_docs_prompt: z.string(),
-  // pictures: z.array(z.string()),
-  // recognition_picture_prompt: z.string().optional(),
-  // audios: z.array(z.string()).optional(),
-  // recognition_audio_prompt: z.string(),
 });
 
 type ChunkParamsForm = z.infer<typeof formSchema>;

@@ -52,7 +52,7 @@ def extract_and_save(doc: Document):
 
     doc_id = str(doc.id)
 
-    chunk_params = json.loads(doc.chunk_params)
+    chunk_params = doc.chunk_params
     try:
         nodes = do_embedding(chunk_params, doc_id=doc_id)
     except Exception as e:

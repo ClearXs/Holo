@@ -1,4 +1,3 @@
-
 from typing import Optional
 from backend.config import Config
 from backend.data.type import DataStore

@@ -90,7 +90,7 @@ const useChunkApi = () => {
   const query = (
     knowledge_id: string,
     query: VectorQuery
-  ): Promise<R<SimilarityChunk>> => {
+  ): Promise<R<SimilarityChunk[]>> => {
     return fetch(`/backend/chunk/query?knowledge_id=${knowledge_id}`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
@@ -104,7 +104,7 @@ const useChunkApi = () => {
     knowledge_id: string,
     doc_id: string,
     query: VectorQuery
-  ): Promise<R<SimilarityChunk>> => {
+  ): Promise<R<SimilarityChunk[]>> => {
     return fetch(
       `/backend/chunk/query_doc?knowledge_id=${knowledge_id}&doc_id=${doc_id}`,
       {

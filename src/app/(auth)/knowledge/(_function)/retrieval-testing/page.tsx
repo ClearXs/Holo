@@ -23,16 +23,10 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import Empty from '@/components/error/empty-data';
-import {
-  IconPresentation,
-  IconSettings,
-  IconTarget,
-} from '@tabler/icons-react';
-import useDocApi, { ChunkParams } from '@/services/doc';
+import { IconTarget } from '@tabler/icons-react';
 import { Separator } from '@/components/ui/separator';
 import ChunkList from '@/features/chunk/components/chunk-list';
 import useChunkApi, { SimilarityChunk } from '@/services/chunk';
-import useConfigStore from '@/store/config';
 import { Slider } from '@/components/ui/slider';
 import {
   Select,
@@ -41,6 +35,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { toast } from '@/hooks/use-toast';
+import useKnowledgeStore from '@/store/knowledge';
 
 const formSchema = z.object({
   query_str: z.string().min(1, 'Query must be at least 1 character.'),
@@ -64,8 +60,8 @@ const formSchema = z.object({
 type TextInformationExtractionForm = z.infer<typeof formSchema>;
 
 const RetrievalTesting = () => {
+  const knowledge = useKnowledgeStore((state) => state.knowledge);
   const [loading, setLoading] = useState(false);
-  const config = useConfigStore((state) => state.config);
   const [similarityChunks, setSimilarityChunks] = useState<SimilarityChunk[]>(
     []
   );
@@ -83,7 +79,24 @@ const RetrievalTesting = () => {
     },
   });
 
-  const onSubmit = () => {};
+  const onSubmit = (data: TextInformationExtractionForm) => {
+    setLoading(true);
+    chunkApi
+      .query(knowledge!.id, { ...data })
+      .then((res) => {
+        if (res.code === 200) {
+          toast({ title: 'Data retrieved successfully' });
+          setSimilarityChunks(res.data);
+        } else {
+          toast({
+            variant: 'destructive',
+            title: 'Error: Unable to retrieve data',
+            description: res.msg,
+          });
+        }
+      })
+      .finally(() => setLoading(false));
+  };
 
   return (
     <ResizablePanelGroup direction='horizontal'>
@@ -92,7 +105,7 @@ const RetrievalTesting = () => {
           <ScrollArea className='-mx-1 p-4 faded-bottom scroll-smooth h-[28rem]'>
             <Form {...form}>
               <form
-                id='text-form'
+                id='testing-form'
                 onSubmit={form.handleSubmit(onSubmit)}
                 className='flex-1 space-y-5'
               >
@@ -257,8 +270,10 @@ const RetrievalTesting = () => {
           <Button
             size='sm'
             variant='outline'
-            onClick={() => setOpenChunkSetting(true)}
+            form='testing-form'
+            disabled={loading}
           >
+            {loading && <Loader2 className='mr-2 h-4 w-4 animate-spin' />}
             <IconTarget />
             Testing
           </Button>

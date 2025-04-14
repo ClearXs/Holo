@@ -1,16 +1,6 @@
 import { Chunk } from './chunk';
 import R, { Page } from './type';
 
-export type Doc = {
-  id: string;
-  name: string;
-  create_at: number;
-  chunk_params: string;
-  knowledge_id: string;
-  status: 'pending' | 'success' | 'error';
-  error_msg: string;
-};
-
 export type ChunkParams = {
   chunk_method: 'picture' | 'text' | 'media' | 'docs';
   chunk_size: number;
@@ -27,6 +17,16 @@ export type ChunkParams = {
   recognition_picture_prompt?: string;
   medias?: string[];
   recognition_audio_prompt?: string;
+};
+
+export type Doc = {
+  id: string;
+  name: string;
+  create_at: number;
+  chunk_params: ChunkParams;
+  knowledge_id: string;
+  status: 'pending' | 'success' | 'error';
+  error_msg: string;
 };
 
 const useDocApi = () => {

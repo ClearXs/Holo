@@ -82,21 +82,25 @@ const MultiModelExtractionPanel = () => {
         </TabsList>
         <TabsContent value='text'>
           <TextInformationExtraction
+            settings={knowledge!.settings}
             getExtractionApi={(api) => (extractionApiRef.current = api)}
           />
         </TabsContent>
         <TabsContent value='doc'>
           <DocInformationExtraction
+            settings={knowledge!.settings}
             getExtractionApi={(api) => (extractionApiRef.current = api)}
           />
         </TabsContent>
         <TabsContent value='picture'>
           <PictureInformationExtraction
+            settings={knowledge!.settings}
             getExtractionApi={(api) => (extractionApiRef.current = api)}
           />
         </TabsContent>
         <TabsContent value='multi-modal'>
           <MultiModalInformationExtraction
+            settings={knowledge!.settings}
             getExtractionApi={(api) => (extractionApiRef.current = api)}
           />
         </TabsContent>

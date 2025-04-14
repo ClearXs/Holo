@@ -9,8 +9,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
-import { Icon } from 'lucide-react';
-import { IconLoader2 } from '@tabler/icons-react';
+import { Loader2 } from 'lucide-react';
 
 interface ConfirmDialogProps {
   open: boolean;
@@ -60,7 +59,7 @@ export function ConfirmDialog(props: ConfirmDialogProps) {
             onClick={handleConfirm}
             disabled={disabled || isLoading}
           >
-            {isLoading && <IconLoader2 />}
+            {isLoading && <Loader2 className='mr-2 h-4 w-4 animate-spin' />}
             {confirmText ?? 'Continue'}
           </Button>
         </AlertDialogFooter>

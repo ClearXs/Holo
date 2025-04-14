@@ -25,6 +25,7 @@ import useKnowledgeApi, { Knowledge } from '@/services/knowledge';
 import { useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import R from '@/services/type';
+import { Textarea } from '@/components/ui/textarea';
 
 interface Props {
   open: boolean;
@@ -35,7 +36,7 @@ interface Props {
 
 const formSchema = z.object({
   name: z.string().min(1, 'Name is required.'),
-  description: z.string(),
+  description: z.string().optional(),
 });
 type KnowledgeForm = z.infer<typeof formSchema>;
 
@@ -131,7 +132,7 @@ export function KnowledgeFormDrawer({
                 <FormItem className='space-y-1'>
                   <FormLabel>Description</FormLabel>
                   <FormControl>
-                    <Input {...field} placeholder='Enter a description' />
+                    <Textarea {...field} placeholder='Enter a description' />
                   </FormControl>
                   <FormMessage />
                 </FormItem>

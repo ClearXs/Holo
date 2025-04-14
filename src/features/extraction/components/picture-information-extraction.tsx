@@ -54,6 +54,7 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip';
 import { Separator } from '@/components/ui/separator';
+import { KnowledgeSettings } from '@/services/knowledge';
 
 const formSchema = z.object({
   pictures: z.array(z.string()),
@@ -63,11 +64,13 @@ const formSchema = z.object({
 type PictureInformationExtractionForm = z.infer<typeof formSchema>;
 
 type Props = {
+  settings: KnowledgeSettings;
   getExtractionApi?: (api: ExtractionApi) => void;
 };
 
 const PictureInformationExtraction: React.FC<Props> = ({
   getExtractionApi,
+  settings,
 }) => {
   const [loading, setLoading] = useState(false);
   const [openChunkSetting, setOpenChunkSetting] = useState<boolean>(false);
@@ -78,11 +81,12 @@ const PictureInformationExtraction: React.FC<Props> = ({
 
   const [data, setData] = useState<ChunkParams>({
     chunk_method: 'picture',
-    chunk_size: 1024,
-    chunk_overlap: 100,
-    model: 'gpt-4o',
-    embeddings_model: 'text-embedding-ada-002',
-    splitter: 'sentence',
+    chunk_size: settings.chunk_size || 1024,
+    chunk_overlap: settings.chunk_overlap || 100,
+    model: settings.model || 'gpt-4o',
+    embeddings_model: settings.embeddings_model || 'text-embedding-ada-002',
+    splitter: settings.splitter || 'sentence',
+    separator: settings.separator || '\n',
     keyword_prompt: config?.prompts?.keyword_extract_prompt,
     pictures: [],
     recognition_picture_prompt: config?.prompts?.recognition_picture_prompt,

@@ -1,14 +1,14 @@
+import uuid
 from fastapi import APIRouter
 from sqlalchemy import select
 from sqlmodel import Session
 
 from backend.configure import Configure
-from backend.models import Knowledge, KnowledgePublic
+from backend.models import Knowledge, KnowledgeSettings
 from backend.server.types import R
 
 
 router = APIRouter(prefix="/knowledge", tags=["knowledge"])
-
 
 @router.post('/save', response_model=R[Knowledge])
 def create_knowledge(knowledge: Knowledge):
@@ -16,6 +16,7 @@ def create_knowledge(knowledge: Knowledge):
         create knowledge
     """
     with Session(Configure.database.engine) as session:
+        knowledge.settings = get_default_settings()
         session.add(knowledge)
         chroma = Configure.vector_store.chroma
         chroma.create_collection(str(knowledge.id))
@@ -74,3 +75,24 @@ def delete_knowledge(id: str):
     chroma.delete_collection(id)
 
     return R(code=200, msg="success", data=True)
+
+@router.put('/update_settings', response_model=R[bool])
+async def update_settings(knowledge_id: str, settings: KnowledgeSettings):
+    with Session(Configure.database.engine) as session:
+        stmt = select(Knowledge).where(Knowledge.id == uuid.UUID(knowledge_id))
+        db_knowledge = session.exec(stmt).one()[0]
+        db_knowledge.settings = settings
+        session.add(db_knowledge)
+        session.commit()
+    return R(code=200, msg="success", data=True)
+
+def get_default_settings() -> KnowledgeSettings:
+    return {
+        "chunk_size": 1024,
+        "chunk_overlap": 1,
+        "splitter": "sentence",
+        "separator": '\n',
+        "chunk_method": "text",
+        "model": 'gpt-4o',
+        "embeddings_model": 'text-embedding-ada-002',
+    }

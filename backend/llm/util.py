@@ -6,46 +6,15 @@ from llama_index.llms.openllm import OpenLLM
 from llama_index.embeddings.openai import OpenAIEmbedding
 from llama_index.core.callbacks import CallbackManager
 from llama_index.core.indices.keyword_table import KeywordTableIndex
+from llama_index.core.embeddings import BaseEmbedding
 
 from backend.models import Model, Vendor
 
+def setup(model: str, embeddings_model: str):
+    Settings.llm = get_model(model=model)
+    Settings.embed_model = get_embeddings_model(embeddings_model=embeddings_model)
 
-def setup(model: str, embedding_model: str):
     config = Configure.config
-
-    # load from db
-
-    engine = Configure.database.engine
-
-    with Session(engine) as session:
-        model_stmt = select(Model).where(Model.name == model)
-        model = session.exec(model_stmt).first()
-
-        vendor_name = model.vendor
-        vendor_stmt = select(Vendor).where(Vendor.name == vendor_name)
-        vendor = session.exec(vendor_stmt).first()
-
-        Settings.llm = OpenLLM(
-            api_base=vendor.base_url,
-            api_key=vendor.api_key,
-            model=model.name,
-            max_tokens=2048,
-            is_chat_model=True,
-            is_function_calling_model=True)
-
-    with Session(engine) as session:
-        model_stmt = select(Model).where(Model.name == embedding_model)
-        model = session.exec(model_stmt).first()
-
-        vendor_name = model.vendor
-        vendor_stmt = select(Vendor).where(Vendor.name == vendor_name)
-        vendor = session.exec(vendor_stmt).first()
-
-        Settings.embed_model = OpenAIEmbedding(
-            api_base=vendor.base_url,
-            api_key=vendor.api_key,
-            model=model.name)
-
     langfuse_callback_handler = LlamaIndexCallbackHandler(
         public_key=config.langfuse.public_key,
         secret_key=config.langfuse.secret_key,
@@ -53,6 +22,35 @@ def setup(model: str, embedding_model: str):
     )
     Settings.callback_manager = CallbackManager([langfuse_callback_handler])
 
+def get_model(model:str) -> OpenLLM:
+    engine = Configure.database.engine
+    with Session(engine) as session:
+        model_stmt = select(Model).where(Model.name == model)
+        model = session.exec(model_stmt).first()
+        vendor_name = model.vendor
+        vendor_stmt = select(Vendor).where(Vendor.name == vendor_name)
+        vendor = session.exec(vendor_stmt).first()
+        return OpenLLM(
+            api_base=vendor.base_url,
+            api_key=vendor.api_key,
+            model=model.name,
+            max_tokens=2048,
+            is_chat_model=True,
+            is_function_calling_model=True)
+
+def get_embeddings_model(embedding_model: str) -> BaseEmbedding:
+    engine = Configure.database.engine
+    with Session(engine) as session:
+        model_stmt = select(Model).where(Model.name == embedding_model)
+        model = session.exec(model_stmt).first()
+
+        vendor_name = model.vendor
+        vendor_stmt = select(Vendor).where(Vendor.name == vendor_name)
+        vendor = session.exec(vendor_stmt).first()
+        return OpenAIEmbedding(
+            api_base=vendor.base_url,
+            api_key=vendor.api_key,
+            model=model.name)
 
 def is_picture(filename: str) -> bool:
     return filename.endswith(('.png', '.jpg', '.jpeg', '.gif', '.bmp'))

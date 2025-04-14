@@ -1,5 +1,4 @@
 import asyncio
-import json
 from typing import List, Optional
 import uuid
 from fastapi import APIRouter, BackgroundTasks, UploadFile
@@ -57,7 +56,7 @@ async def add_and_process(doc_add: DocumentAddPublic, background_tasks: Backgrou
     doc: Document = Document(
         name=doc_add["name"],
         knowledge_id=uuid.UUID(doc_add['knowledge_id']),
-        chunk_params=json.loads(doc_add['chunk_params'])
+        chunk_params=doc_add['chunk_params']
     )
     if doc.chunk_params is None:
         doc.chunk_params = get_default_chunk_params()
@@ -197,7 +196,7 @@ async def extract(doc_id: str, background_tasks: BackgroundTasks):
 
 
 @router.post('/preview')
-def preview(chunk_params: dict):
+def preview(chunk_params: ChunkParams):
     result = asyncio.run(embeddings_preview(chunk_params=chunk_params))
     return R(code=200, msg="success", data=result)
 

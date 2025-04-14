@@ -30,6 +30,7 @@ import { toast } from '@/hooks/use-toast';
 import ChunkList from '@/features/chunk/components/chunk-list';
 import { Chunk } from '@/services/chunk';
 import useConfigStore from '@/store/config';
+import { KnowledgeSettings } from '@/services/knowledge';
 
 const formSchema = z.object({
   text: z.string().min(1, 'Text must be at least 1 character.'),
@@ -38,10 +39,14 @@ const formSchema = z.object({
 type TextInformationExtractionForm = z.infer<typeof formSchema>;
 
 type Props = {
+  settings: KnowledgeSettings;
   getExtractionApi?: (api: ExtractionApi) => void;
 };
 
-const TextInformationExtraction: React.FC<Props> = ({ getExtractionApi }) => {
+const TextInformationExtraction: React.FC<Props> = ({
+  getExtractionApi,
+  settings,
+}) => {
   const docApi = useDocApi();
   const [loading, setLoading] = useState(false);
   const [openChunkSetting, setOpenChunkSetting] = useState<boolean>(false);
@@ -50,11 +55,12 @@ const TextInformationExtraction: React.FC<Props> = ({ getExtractionApi }) => {
 
   const [data, setData] = useState<ChunkParams>({
     chunk_method: 'text',
-    chunk_size: 1024,
-    chunk_overlap: 100,
-    model: 'gpt-4o',
-    embeddings_model: 'text-embedding-ada-002',
-    splitter: 'sentence',
+    chunk_size: settings.chunk_size || 1024,
+    chunk_overlap: settings.chunk_overlap || 100,
+    separator: settings.separator || '\n',
+    model: settings.model || 'gpt-4o',
+    embeddings_model: settings.embeddings_model || 'text-embedding-ada-002',
+    splitter: settings.splitter || 'sentence',
     keyword_prompt: config?.prompts?.keyword_extract_prompt,
   });
 

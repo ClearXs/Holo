@@ -1,5 +1,22 @@
 import R from './type';
 
+export type KnowledgeSettings = {
+  chunk_size: number;
+  chunk_overlap: number;
+  splitter: 'sentence' | 'token';
+  separator?: string;
+  model: string;
+  embeddings_model: string;
+};
+
+export type Knowledge = {
+  id: string;
+  name: string;
+  description: string;
+  settings: KnowledgeSettings;
+  create_at: number;
+};
+
 const useKnowledgeApi = () => {
   const save = (knowledge: Knowledge): Promise<R<Knowledge>> => {
     return fetch('/backend/knowledge/save', {
@@ -48,14 +65,20 @@ const useKnowledgeApi = () => {
     });
   };
 
-  return { save, update, list, details, deleted };
-};
+  const updateSettings = (
+    knowledge_id: string,
+    settings: KnowledgeSettings
+  ): Promise<R<Knowledge>> => {
+    return fetch(`/backend/knowledge/update-settings?id=${knowledge_id}`, {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(settings),
+    }).then((res) => {
+      return res.json().then();
+    });
+  };
 
-export type Knowledge = {
-  id: string;
-  name: string;
-  description: string;
-  create_at: number;
+  return { save, update, list, details, deleted, updateSettings };
 };
 
 export default useKnowledgeApi;

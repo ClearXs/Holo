@@ -1,6 +1,5 @@
 'use client';
 
-import useDocApi, { Doc } from '@/services/doc';
 import { z } from 'zod';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -16,7 +15,7 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import { useEffect, useMemo, useState } from 'react';
+import { useState } from 'react';
 import { ChevronDown, Loader2 } from 'lucide-react';
 import {
   Select,
@@ -25,34 +24,23 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { Textarea } from '@/components/ui/textarea';
 import ModelsCommand from '@/features/models/components/model-command';
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
 } from '@/components/ui/popover';
-import useDocStore from '@/store/document';
-import { useRouter } from 'next/navigation';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import useKnowledgeStore from '@/store/knowledge';
+import useKnowledgeApi, { Knowledge } from '@/services/knowledge';
 
 export default function Settings() {
-  const doc = useDocStore((state) => state.doc);
-  const setDoc = useDocStore((state) => state.setDoc);
-
-  useEffect(() => {
-    return () => {
-      setTimeout(() => {
-        setDoc(undefined);
-      }, 100);
-    };
-  }, []);
-
-  return <ChunkSettingPanel doc={doc} />;
+  const knowledge = useKnowledgeStore((state) => state.knowledge);
+  return <ChunkSettingPanel knowledge={knowledge} />;
 }
 
-type ChunkSettingPanelProps = {
-  doc?: Doc;
+type KnowledgeSettingsPanelProps = {
+  knowledge?: Knowledge;
 };
 
 const formSchema = z.object({
@@ -64,33 +52,55 @@ const formSchema = z.object({
   embeddings_model: z.string(),
 });
 
-type ChunkParamsForm = z.infer<typeof formSchema>;
+type KnowledgeSettingsForm = z.infer<typeof formSchema>;
 
-const ChunkSettingPanel: React.FC<ChunkSettingPanelProps> = ({ doc }) => {
-  const docApi = useDocApi();
+const ChunkSettingPanel: React.FC<KnowledgeSettingsPanelProps> = ({
+  knowledge,
+}) => {
+  const knowledgeApi = useKnowledgeApi();
+
   const [loading, setLoading] = useState(false);
-  const router = useRouter();
-  const currentDoc = useMemo(() => doc, []);
   const [chatModelPopoverOpen, setChatModelPopoverOpen] =
     useState<boolean>(false);
   const [embeddingsModelPopoverOpen, setEmbeddingsModelPopoverOpen] =
     useState<boolean>(false);
 
-  const [submitMode, setSubmitMode] = useState<'save' | 'preview'>('save');
-
-  const form = useForm<ChunkParamsForm>({
+  const form = useForm<KnowledgeSettingsForm>({
     resolver: zodResolver(formSchema),
     values: {
-      chunk_size: 1000,
-      chunk_overlap: 100,
-      splitter: 'sentence',
-      separator: '',
-      model: '',
-      embeddings_model: '',
+      chunk_size: knowledge?.settings.chunk_size || 1000,
+      chunk_overlap: knowledge?.settings.chunk_overlap || 100,
+      splitter: knowledge?.settings.splitter || 'sentence',
+      separator: knowledge?.settings.separator || '\n',
+      model: knowledge?.settings.model || '',
+      embeddings_model: knowledge?.settings.embeddings_model || '',
     },
   });
 
-  const onSubmit = (data: ChunkParamsForm) => {};
+  const onSubmit = (data: KnowledgeSettingsForm) => {
+    setLoading(true);
+    knowledgeApi
+      .updateSettings(knowledge!.id, {
+        ...data,
+      })
+      .then((res) => {
+        if (res.code === 200 && res.data) {
+          toast({
+            title: 'Settings updated.',
+            description: 'Knowledge settings updated successfully.',
+          });
+        } else {
+          toast({
+            title: 'Error updating settings',
+            description: res.msg,
+            variant: 'destructive',
+          });
+        }
+      })
+      .finally(() => {
+        setLoading(false);
+      });
+  };
 
   return (
     <div className='w-full m-2 flex flex-col gap-2'>
@@ -104,7 +114,7 @@ const ChunkSettingPanel: React.FC<ChunkSettingPanelProps> = ({ doc }) => {
         <ScrollArea className='-mx-1 p-4 faded-bottom scroll-smooth'>
           <Form {...form}>
             <form
-              id='chunk-setting-form'
+              id='knowledge-setting-form'
               onSubmit={form.handleSubmit(onSubmit)}
               className='flex-1 space-y-5'
             >
@@ -277,10 +287,9 @@ const ChunkSettingPanel: React.FC<ChunkSettingPanelProps> = ({ doc }) => {
         <div className='flex flex-col gap-2 mt-2'>
           <Button
             size='sm'
-            form='chunk-setting-form'
+            form='knowledge-setting-form'
             type='submit'
             disabled={loading}
-            onClick={() => setSubmitMode('save')}
           >
             {loading && <Loader2 className='mr-2 h-4 w-4 animate-spin' />}
             Save & Process

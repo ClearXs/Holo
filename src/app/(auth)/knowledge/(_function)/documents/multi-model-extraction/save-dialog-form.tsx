@@ -64,7 +64,7 @@ export default function SaveDialogForm({
     setLoading(true);
     docApi
       .addAndProcess({
-        chunk_params: JSON.stringify(chunkParams),
+        chunk_params: chunkParams,
         knowledge_id: knowledgeId,
         name: data.name,
       })
