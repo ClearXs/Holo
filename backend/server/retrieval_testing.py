@@ -17,4 +17,4 @@ def list_retrieval_testing(knowledge_id: str):
             RetrievalTesting.knowledge_id == uuid.UUID(knowledge_id))
         result = session.exec(stmt).all()
 
-    return R(code=200, msg="success", data=[row[0] for row in result])
+    return R(code=200, msg="success", data=result)

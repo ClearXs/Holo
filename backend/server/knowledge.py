@@ -5,7 +5,7 @@ from sqlalchemy import select
 from sqlmodel import Session, col
 
 from backend.configure import Configure
-from backend.models import Knowledge, KnowledgeSettings, RetrievalTesting, VectorQuery
+from backend.models import Knowledge, KnowledgeSettings, VectorQuery
 from backend.server.types import R
 from backend.llm.retrieval import retrieval as vector_retrieval
 from llama_index.core.response import Response
@@ -89,21 +89,6 @@ async def update_settings(knowledge_id: str, settings: KnowledgeSettings):
         session.add(db_knowledge)
         session.commit()
     return R(code=200, msg="success", data=True)
-
-
-@router.post('/retrieval_testing', response_model=R[Response])
-def retrieval_testing(knowledge_id: str, query: VectorQuery):
-    with Session(Configure.database.engine) as session:
-        session.add(RetrievalTesting(
-            query=query, knowledge_id=uuid.UUID(knowledge_id)))
-        session.commit()
-
-    with Session(Configure.database.engine) as session:
-        stmt = select(Knowledge).where(Knowledge.id == uuid.UUID(knowledge_id))
-        knowledge = session.exec(stmt).one()[0]
-
-    r = vector_retrieval(knowledge_list=[knowledge], query=query)
-    return R(code=200, msg='', data=r)
 
 
 @router.post('/retrieval', response_model=R[Response])

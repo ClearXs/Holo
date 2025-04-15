@@ -78,7 +78,6 @@ async def update(doc_update: DocumentUpdatePublic):
         session.commit()
     return R(code=200, msg="success", data=True)
 
-
 @router.put('/update_chunk_params', response_model=R[bool])
 async def update_chunk_params(doc_id: str, chunk_params: dict):
     with Session(Configure.database.engine) as session:

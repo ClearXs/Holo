@@ -104,51 +104,56 @@ const ChunkSheet: React.FC<ChunkSheetProps> = ({
               );
             })}
           </div>
-          {inputTag ? (
-            <div className='flex gap-2 items-center'>
-              <Input
-                value={inputValue}
-                onChange={(e) => setInputValue(e.target.value)}
-                placeholder='add tag'
-                autoFocus
-                className='w-40 h-8'
-              />
-              <Button
-                size='sm'
-                onClick={() => {
-                  const newKeywords = [...keywords, inputValue];
-                  const metadata = currentChunk!.metadata;
-                  metadata['_keywords'] = JSON.stringify(newKeywords);
-                  setCurrentChunk((old) => {
-                    return { ...old, metadata };
-                  });
-                  setInputTag(false);
-                  setInputValue('');
-                }}
-              >
-                Save
-              </Button>
-              <Button
-                size='sm'
-                variant='ghost'
-                onClick={() => {
-                  setInputTag(false);
-                  setInputValue('');
-                }}
-              >
-                Cancel
-              </Button>
-            </div>
-          ) : (
-            <Button
-              variant='outline'
-              size='sm'
-              onClick={() => setInputTag(true)}
-              className='gap-1'
-            >
-              <IconPlus />
-              Add Tag
-            </Button>
+          {edit && (
+            <>
+              {' '}
+              {inputTag ? (
+                <div className='flex gap-2 items-center'>
+                  <Input
+                    value={inputValue}
+                    onChange={(e) => setInputValue(e.target.value)}
+                    placeholder='add tag'
+                    autoFocus
+                    className='w-40 h-8'
+                  />
+                  <Button
+                    size='sm'
+                    onClick={() => {
+                      const newKeywords = [...keywords, inputValue];
+                      const metadata = currentChunk!.metadata;
+                      metadata['_keywords'] = JSON.stringify(newKeywords);
+                      setCurrentChunk((old) => {
+                        return { ...old, metadata };
+                      });
+                      setInputTag(false);
+                      setInputValue('');
+                    }}
+                  >
+                    Save
+                  </Button>
+                  <Button
+                    size='sm'
+                    variant='ghost'
+                    onClick={() => {
+                      setInputTag(false);
+                      setInputValue('');
+                    }}
+                  >
+                    Cancel
+                  </Button>
+                </div>
+              ) : (
+                <Button
+                  variant='outline'
+                  size='sm'
+                  onClick={() => setInputTag(true)}
+                  className='gap-1'
+                >
+                  <IconPlus />
+                  Add Keyword
+                </Button>
+              )}
+            </>
           )}
         </div>
         <Separator />

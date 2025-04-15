@@ -1,12 +1,13 @@
 import json
 from typing import List
+import uuid
 from fastapi import APIRouter
 from sqlalchemy import select
 from sqlmodel import Session
 
 from backend.configure import Configure
-from backend.llm.util import setup
-from backend.models import  Document
+from backend.llm.util import get_embeddings_model, setup
+from backend.models import  Document, Knowledge, RetrievalTesting, VectorQuery
 from backend.server.types import R, Chunk, SimilarityChunk
 
 from llama_index.core.vector_stores.types import VectorStoreQuery, MetadataFilter
@@ -21,7 +22,7 @@ def lists(knowledge_id: str, doc_id: str):
         result = session.exec(stmt).first()
         doc = result[0]
 
-    chunk_params = json.loads(doc.chunk_params)
+    chunk_params = doc.chunk_params
     setup(chunk_params.get('model'),
           embedding_model=chunk_params.get('embeddings_model'))
 
@@ -48,12 +49,28 @@ def lists(knowledge_id: str, doc_id: str):
 
 
 @router.post('/query')
-def query(knowledge_id: str, query: VectorStoreQuery):
+def query(knowledge_id: str, query: VectorQuery):
+    with Session(Configure.database.engine) as session:
+        session.add(RetrievalTesting(
+            query=query.model_dump(), knowledge_id=uuid.UUID(knowledge_id)))
+        session.commit()
+
     chroma = Configure.vector_store.chroma
     coll = chroma.get_collection(knowledge_id)
 
     from llama_index.vector_stores.chroma import ChromaVectorStore
     vector_store = ChromaVectorStore(chroma_collection=coll)
+
+    with Session(Configure.database.engine) as session:
+        stmt = select(Knowledge).where(Knowledge.id == knowledge_id)
+        result = session.exec(stmt).first()
+        knowledge = result[0]
+    
+    settings = knowledge.settings
+    embeddings_model =get_embeddings_model(embedding_model=settings['embeddings_model'])
+    query_str = query.query_str
+    query_embedding = embeddings_model.get_query_embedding(query_str)
+    query.query_embedding = query_embedding
 
     result = vector_store.query(query=query)
     nodes = result.nodes

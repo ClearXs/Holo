@@ -35,15 +35,16 @@ import {
 } from '@/components/ui/select';
 import { toast } from '@/hooks/use-toast';
 import useKnowledgeStore from '@/store/knowledge';
-import useKnowledgeApi, { QueryResult } from '@/services/knowledge';
 import useRetrievalSettingsApi, {
-  RetrievalTesting,
+  RetrievalTesting as RetrievalTestingType,
 } from '@/services/retrieval_settings';
 import {
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
 } from '@/components/ui/collapsible';
+import useChunkApi, { SimilarityChunk } from '@/services/chunk';
+import SimilarityChunkList from './similarity-chunk-list';
 
 const formSchema = z.object({
   sub_ques_nums: z.number().min(1),
@@ -70,16 +71,17 @@ type TextInformationExtractionForm = z.infer<typeof formSchema>;
 const RetrievalTesting = () => {
   const knowledge = useKnowledgeStore((state) => state.knowledge);
   const [loading, setLoading] = useState(false);
-  const knowledgeApi = useKnowledgeApi();
   const retrievalSettingsApi = useRetrievalSettingsApi();
-  const [queryResult, setQueryResult] = useState<QueryResult | undefined>(
-    undefined
-  );
+
+  const chunkApi = useChunkApi();
+
   const [retrievalTestingList, setRetrievalTestingList] = useState<
-    RetrievalTesting[]
+    RetrievalTestingType[]
   >([]);
 
   const [isOpen, setIsOpen] = useState<boolean>(true);
+
+  const [chunks, setChunks] = useState<SimilarityChunk[]>([]);
 
   const form = useForm<TextInformationExtractionForm>({
     resolver: zodResolver(formSchema),
@@ -96,16 +98,21 @@ const RetrievalTesting = () => {
 
   const onSubmit = (data: TextInformationExtractionForm) => {
     setLoading(true);
-    knowledgeApi
-      .retrievalTesting(knowledge!.id, { ...data })
+
+    chunkApi
+      .query(knowledge!.id, { ...data })
       .then((res) => {
         if (res.code === 200) {
-          toast({ title: 'Data retrieved successfully' });
-          setQueryResult(res.data);
+          setChunks(res.data);
+          loadRetrievalTestingList();
+          toast({
+            title: 'Success',
+            description: 'Query executed successfully.',
+          });
         } else {
           toast({
             variant: 'destructive',
-            title: 'Error: Unable to retrieve data',
+            title: 'Failed',
             description: res.msg,
           });
         }
@@ -138,33 +145,6 @@ const RetrievalTesting = () => {
               >
                 <FormField
                   control={form.control}
-                  name='sub_ques_nums'
-                  render={({ field }) => (
-                    <FormItem className='space-y-1'>
-                      <FormLabel>Sub Questions Numbers</FormLabel>
-                      <FormControl>
-                        <Slider
-                          {...field}
-                          step={1}
-                          onValueChange={(value) => field.onChange(value)}
-                          value={[field.value]}
-                        />
-                      </FormControl>
-                      <FormDescription>
-                        Number of sub-questions generated from the original
-                        query.
-                        <p>
-                          Use Case: Helps in breaking down a complex query into
-                          smaller ones to improve retrieval accuracy and
-                          diversity.
-                        </p>
-                      </FormDescription>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
                   name='similarity_top_k'
                   render={({ field }) => (
                     <FormItem className='space-y-1'>
@@ -173,8 +153,10 @@ const RetrievalTesting = () => {
                         <Slider
                           {...field}
                           step={1}
-                          onValueChange={(value) => field.onChange(value)}
-                          value={[field.value]}
+                          min={1}
+                          max={10}
+                          onValueChange={(value) => field.onChange(value[0])}
+                          value={[Number(field.value)]}
                         />
                       </FormControl>
                       <FormDescription>
@@ -416,13 +398,18 @@ const RetrievalTesting = () => {
         <div className='flex flex-col justify-center p-2 gap-2'>
           <span className='text-sm font-semibold'>Retrieval Results</span>
           <Separator />
-          <Empty
-            content={
-              <span className='text-sm'>
-                Click the 'Testing' button on the left to load the preview
-              </span>
-            }
-          />
+          {chunks.length == 0 ? (
+            <Empty
+              content={
+                <span className='text-sm'>
+                  Click the 'Testing Chunk' button on the left to load the
+                  preview
+                </span>
+              }
+            />
+          ) : (
+            <SimilarityChunkList chunks={chunks} />
+          )}
         </div>
       </ResizablePanel>
     </ResizablePanelGroup>

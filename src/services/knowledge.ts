@@ -103,22 +103,6 @@ const useKnowledgeApi = () => {
     });
   };
 
-  const retrievalTesting = (
-    knowledgeId: string,
-    query: VectorQuery
-  ): Promise<R<QueryResult>> => {
-    return fetch(
-      `/backend/knowledge/retrieval_testing?knowledgeId=${knowledgeId}`,
-      {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify(query),
-      }
-    ).then((res) => {
-      return res.json().then();
-    });
-  };
-
   const retrieval = (
     knowledgeIds: string[],
     query: VectorQuery
@@ -140,7 +124,6 @@ const useKnowledgeApi = () => {
     deleted,
     updateSettings,
     retrieval,
-    retrievalTesting,
   };
 };
 

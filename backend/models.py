@@ -11,7 +11,7 @@ splitter_type = Literal['sentence', 'token']
 
 
 class VectorQuery(BaseModel):
-    sub_ques_nums: int = 3
+    sub_ques_nums: Optional[int] = 3
     query_embedding: Optional[List[float]] = None
     similarity_top_k: int = 1
     doc_ids: Optional[List[str]] = None

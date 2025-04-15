@@ -62,38 +62,42 @@ export default function ChunkList({
       {data.length > 0 ? (
         <>
           <div className='flex flex-row p-2 items-center'>
-            <Checkbox
-              id='all'
-              onCheckedChange={(checked: boolean) => {
-                setData((oldData) =>
-                  oldData.map((chunk) => {
-                    return { ...chunk, checked };
-                  })
-                );
-              }}
-            />
+            {edit && (
+              <Checkbox
+                id='all'
+                onCheckedChange={(checked: boolean) => {
+                  setData((oldData) =>
+                    oldData.map((chunk) => {
+                      return { ...chunk, checked };
+                    })
+                  );
+                }}
+              />
+            )}
             <label className='ml-2 font-bold text-sm'>
               {data.length} Chunks
             </label>
             <div className='ml-auto flex flex-row  items-center'>
-              <Input placeholder='filter'></Input>
+              {edit && <Input placeholder='filter'></Input>}
             </div>
           </div>
           {data.map((chunk, i) => {
             return (
               <>
                 <div className='items-top flex flex-row items-baseline space-x-2 hover:bg-slate-100 p-2'>
-                  <Checkbox
-                    id={chunk.id}
-                    value={chunk.checked}
-                    onCheckedChange={(checked: boolean) => {
-                      setData((oldData) =>
-                        oldData.map((c) =>
-                          c.id === chunk.id ? { ...c, checked } : c
-                        )
-                      );
-                    }}
-                  />
+                  {edit && (
+                    <Checkbox
+                      id={chunk.id}
+                      value={chunk.checked}
+                      onCheckedChange={(checked: boolean) => {
+                        setData((oldData) =>
+                          oldData.map((c) =>
+                            c.id === chunk.id ? { ...c, checked } : c
+                          )
+                        );
+                      }}
+                    />
+                  )}
                   <div className='grid gap-3 leading-none'>
                     <div className='flex flex-row items-center gap-2'>
                       <GridIcon />

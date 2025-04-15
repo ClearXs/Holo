@@ -35,7 +35,7 @@ export type RetrievalTesting = {
 const useRetrievalSettingsApi = () => {
   const list = (knowledgeId: string): Promise<R<RetrievalTesting[]>> => {
     return fetch(
-      `/backend/retrieval_settings/list?knowledge_id=${knowledgeId}`,
+      `/backend/retrieval_testing/list?knowledge_id=${knowledgeId}`,
       {
         method: 'GET',
         headers: { 'content-type': 'json' },
