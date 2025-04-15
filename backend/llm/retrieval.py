@@ -20,8 +20,8 @@ def retrieval(knowledge_list: List[Knowledge], query: VectorQuery):
 
     for knowledge in knowledge_list:
         settings = knowledge.settings
-        embed_model = get_embeddings_model(settings.embeddings_model)
-        model = get_model(settings.model)
+        embed_model = get_embeddings_model(settings['embeddings_model'])
+        model = get_model(settings['model'])
         chroma = Configure.vector_store.chroma
         coll = chroma.get_collection(str(knowledge.id))
         vector_store = ChromaVectorStore(chroma_collection=coll)

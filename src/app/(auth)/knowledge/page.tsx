@@ -24,7 +24,6 @@ import {
 import { Separator } from '@/components/ui/separator';
 import useKnowledgeApi, { Knowledge } from '@/services/knowledge';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Main } from '@/components/layout/main';
 import { useRouter } from 'next/navigation';
 import { KnowledgeFormDrawer } from '@/features/knowledge/components/knowledge-form-drawer';
 import Empty from '@/components/error/empty-data';

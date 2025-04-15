@@ -2,7 +2,6 @@ import R from './type';
 
 export type VectorQuery = {
   sub_ques_nums: number;
-  query_embedding?: number[];
   similarity_top_k: number;
   query_str: string;
   mode:

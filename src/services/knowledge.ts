@@ -104,13 +104,13 @@ const useKnowledgeApi = () => {
   };
 
   const retrieval = (
-    knowledgeIds: string[],
+    knowledge_ids: string[],
     query: VectorQuery
   ): Promise<R<QueryResult>> => {
     return fetch(`/backend/knowledge/retrieval`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ knowledgeIds, query }),
+      body: JSON.stringify({ knowledge_ids, query }),
     }).then((res) => {
       return res.json().then();
     });
