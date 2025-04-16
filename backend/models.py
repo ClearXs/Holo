@@ -1,9 +1,10 @@
-from typing import List, Literal, Optional, TypedDict
+from typing import Any, Dict, List, Literal, Optional, TypedDict
 import uuid
 from pydantic import BaseModel
-from sqlmodel import JSON, Column,  Field, SQLModel
+from sqlmodel import JSON, Column, Enum,  Field, SQLModel
 from backend.util import generate_datetime_now
 from llama_index.core.vector_stores.types import VectorStoreQueryMode, MetadataFilters
+from llama_index.core.callbacks.schema import CBEventType
 
 chunk_method_type = Literal['picture', 'media', 'docs', 'text']
 
@@ -175,4 +176,16 @@ class RetrievalTestingBase(SQLModel):
 
 
 class RetrievalTesting(RetrievalTestingBase, table=True):
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+
+
+class CostBase(SQLModel):
+    event_type: CBEventType = Field(sa_type=Enum(CBEventType))
+    payload: Dict[str, Any] | None = Field(default=None, sa_column=Column(JSON))
+    token: int | None = Field(nullable=True)
+    event_id: str  = Field(nullable=False)
+    create_at: int = Field(
+        default_factory=generate_datetime_now)
+    
+class Cost(CostBase, table=True):
     id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)

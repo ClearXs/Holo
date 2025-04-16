@@ -8,11 +8,14 @@ from llama_index.core.callbacks import CallbackManager
 from llama_index.core.indices.keyword_table import KeywordTableIndex
 from llama_index.core.embeddings import BaseEmbedding
 
+from backend.llm.cost_callback_manager import CostCallbackHandler
 from backend.models import Model, Vendor
+
 
 def setup(model: str, embeddings_model: str):
     Settings.llm = get_model(model=model)
-    Settings.embed_model = get_embeddings_model(embeddings_model=embeddings_model)
+    Settings.embed_model = get_embeddings_model(
+        embeddings_model=embeddings_model)
 
     config = Configure.config
     langfuse_callback_handler = LlamaIndexCallbackHandler(
@@ -20,9 +23,11 @@ def setup(model: str, embeddings_model: str):
         secret_key=config.langfuse.secret_key,
         host=config.langfuse.host
     )
-    Settings.callback_manager = CallbackManager([langfuse_callback_handler])
+    cost_callback_handler = CostCallbackHandler()
+    Settings.callback_manager = CallbackManager(
+        [langfuse_callback_handler, cost_callback_handler])
 
-def get_model(model:str) -> OpenLLM:
+def get_model(model: str) -> OpenLLM:
     engine = Configure.database.engine
     with Session(engine) as session:
         model_stmt = select(Model).where(Model.name == model)
@@ -38,10 +43,11 @@ def get_model(model:str) -> OpenLLM:
             is_chat_model=True,
             is_function_calling_model=True)
 
-def get_embeddings_model(embedding_model: str) -> BaseEmbedding:
+
+def get_embeddings_model(embeddings_model: str) -> BaseEmbedding:
     engine = Configure.database.engine
     with Session(engine) as session:
-        model_stmt = select(Model).where(Model.name == embedding_model)
+        model_stmt = select(Model).where(Model.name == embeddings_model)
         model = session.exec(model_stmt).first()
 
         vendor_name = model.vendor
@@ -51,6 +57,7 @@ def get_embeddings_model(embedding_model: str) -> BaseEmbedding:
             api_base=vendor.base_url,
             api_key=vendor.api_key,
             model=model.name)
+
 
 def is_picture(filename: str) -> bool:
     return filename.endswith(('.png', '.jpg', '.jpeg', '.gif', '.bmp'))

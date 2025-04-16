@@ -129,7 +129,7 @@ export default function KnowledgeSearch() {
                   </Button>
                 </PopoverTrigger>
                 <PopoverContent className='w-80' align='end'>
-                  <ScrollArea className='-mx-1 p-4 faded-bottom scroll-smooth h-[28rem]'>
+                  <ScrollArea className='-mx-1 p-4 faded-bottom scroll-smooth h-[20rem]'>
                     <VectorQueryForm knowledgeList={knowledgeList} />
                   </ScrollArea>
                 </PopoverContent>

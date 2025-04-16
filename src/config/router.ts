@@ -3,6 +3,7 @@ import { ChatBubbleIcon, Link1Icon } from '@radix-ui/react-icons';
 import {
   IconFile,
   IconHelp,
+  IconMoneybag,
   IconSearch,
   IconSettings,
 } from '@tabler/icons-react';
@@ -70,6 +71,11 @@ export const sidebarData: SidebarData = {
           title: 'Settings',
           url: '/settings',
           icon: IconSettings,
+        },
+        {
+          title: 'Cost',
+          url: '/cost',
+          icon: IconMoneybag,
         },
         {
           title: 'Help Center',
