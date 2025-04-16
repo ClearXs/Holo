@@ -21,6 +21,19 @@ class Page(Generic[T]):
     data: list[T]
 
 
+@dataclass
+class Filter:
+    id: str
+    value: Any
+    op: str
+
+
+@dataclass
+class Sort:
+    id: str
+    desc: bool
+
+
 class Chunk(BaseModel):
     id: str
     metadata: Dict[str, Any]

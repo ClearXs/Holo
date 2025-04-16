@@ -150,7 +150,7 @@ export default function KnowledgeSearch() {
                   </>
                 ) : (
                   <>
-                    <Search className='mr-2 h-4 w-4' />
+                    <Search className='h-4 w-4' />
                     Search
                   </>
                 )}

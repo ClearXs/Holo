@@ -11,4 +11,15 @@ export type Page<T> = {
   data: T[];
 };
 
+export interface Filter {
+  id: string;
+  value: object;
+  op: string;
+}
+
+export interface Sort {
+  id: string;
+  desc: boolean;
+}
+
 export default R;
