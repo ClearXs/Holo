@@ -9,6 +9,7 @@ export default function Agent() {
   const runtime = useChatRuntime({
     api: '/api/chat',
   });
+
   return (
     <AssistantRuntimeProvider runtime={runtime}>
       <div className='grid p-4 h-[100%] grid-cols-[200px_1fr]'>

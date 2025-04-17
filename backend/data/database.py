@@ -16,7 +16,7 @@ class Database(DataStore):
         self.setup(config)
 
     def setup(self, config: Config):
-        url = f"postgresql+psycopg2://{config.database.username}:{config.database.password}@{config.database.host}/{config.database.database}"
+        url = f"postgresql+psycopg2://{config.database.username}:{config.database.password}@{config.database.host}:{config.database.port}/{config.database.database}"
         engine = create_engine(url)
         SQLModel.metadata.create_all(engine)
         self.engine = engine

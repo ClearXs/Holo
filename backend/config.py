@@ -32,6 +32,7 @@ class LLM:
 @dataclass
 class Database:
     host: str
+    port: int
     username: str
     password: str
     database: str
@@ -49,6 +50,7 @@ class Langfuse:
     secret_key: str
     host: str
 
+
 @dataclass
 class Prompts:
     keyword_extract_prompt: str
@@ -56,7 +58,8 @@ class Prompts:
     recognition_docs_prompt: str
     recognition_picture_prompt: str
     recognition_audio_prompt: str
-    
+
+
 @dataclass
 class Config:
     data_dir: str

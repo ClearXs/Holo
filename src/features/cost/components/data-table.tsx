@@ -1,10 +1,6 @@
 import * as React from 'react';
 import {
   ColumnDef,
-  ColumnFiltersState,
-  PaginationState,
-  PaginationTableState,
-  SortingState,
   VisibilityState,
   flexRender,
   getCoreRowModel,
@@ -25,9 +21,6 @@ import {
 } from '@/components/ui/table';
 import { DataTablePagination } from '../components/data-table-pagination';
 import { DataTableToolbar } from '../components/data-table-toolbar';
-import { useEffect, useMemo, useState } from 'react';
-import useCostApi from '@/services/cost';
-import { toast } from '@/hooks/use-toast';
 import useCostStore from '../store';
 
 interface DataTableProps<TData, TValue> {
@@ -44,13 +37,13 @@ export function DataTable<TData, TValue>({
   const [columnVisibility, setColumnVisibility] =
     React.useState<VisibilityState>({});
 
-  const pagination = useCostStore((state) => state.pagination);
-  const columnFilters = useCostStore((state) => state.columnFilters);
-  const sorting = useCostStore((state) => state.sorting);
-
   const setPagination = useCostStore((state) => state.setPagination);
   const setColumnFilters = useCostStore((state) => state.setColumnFilters);
   const setSorting = useCostStore((state) => state.setSorting);
+
+  const pagination = useCostStore((state) => state.pagination);
+  const columnFilters = useCostStore((state) => state.columnFilters);
+  const sorting = useCostStore((state) => state.sorting);
 
   const table = useReactTable({
     data: data || [],
@@ -62,7 +55,7 @@ export function DataTable<TData, TValue>({
       columnFilters,
       pagination: pagination,
     },
-    enableRowSelection: true,
+    enableRowSelection: false,
     onSortingChange: setSorting,
     onColumnFiltersChange: setColumnFilters,
     onColumnVisibilityChange: setColumnVisibility,

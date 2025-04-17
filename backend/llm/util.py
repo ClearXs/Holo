@@ -1,3 +1,4 @@
+from typing import List, Optional
 from sqlmodel import Session, select
 from backend.configure import Configure
 from langfuse.llama_index import LlamaIndexCallbackHandler
@@ -7,9 +8,12 @@ from llama_index.embeddings.openai import OpenAIEmbedding
 from llama_index.core.callbacks import CallbackManager
 from llama_index.core.indices.keyword_table import KeywordTableIndex
 from llama_index.core.embeddings import BaseEmbedding
+from llama_index.core.memory import ChatMemoryBuffer
 
 from backend.llm.cost_callback_manager import CostCallbackHandler
 from backend.models import Model, Vendor
+from llama_index.agent.openai import OpenAIAgent
+from llama_index.core.tools import BaseTool
 
 
 def setup(model: str, embeddings_model: str):
@@ -27,6 +31,7 @@ def setup(model: str, embeddings_model: str):
     Settings.callback_manager = CallbackManager(
         [langfuse_callback_handler, cost_callback_handler])
 
+
 def get_model(model: str) -> OpenLLM:
     engine = Configure.database.engine
     with Session(engine) as session:
@@ -42,6 +47,20 @@ def get_model(model: str) -> OpenLLM:
             max_tokens=2048,
             is_chat_model=True,
             is_function_calling_model=True)
+
+
+def get_agent(model: str, tools: Optional[List[BaseTool]] = []) -> OpenAIAgent:
+    llm = get_model(model=model)
+    chat_store = Configure.chat_store.chat_store
+    memory = ChatMemoryBuffer.from_defaults(llm=llm, chat_store=chat_store,)
+    config = Configure.config
+    langfuse_callback_handler = LlamaIndexCallbackHandler(
+        public_key=config.langfuse.public_key,
+        secret_key=config.langfuse.secret_key,
+        host=config.langfuse.host
+    )
+    cost_callback_handler = CostCallbackHandler()
+    return OpenAIAgent(llm=llm, tools=tools, memory=memory, callback_manager=[langfuse_callback_handler, cost_callback_handler])
 
 
 def get_embeddings_model(embeddings_model: str) -> BaseEmbedding:

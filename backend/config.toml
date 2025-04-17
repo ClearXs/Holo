@@ -17,6 +17,7 @@ model = "Pro/BAAI/bge-m3"
 
 [database]
 host = "74.48.78.226"
+port = 5432
 username = "postgres"
 password = "allio"
 database = "holo"

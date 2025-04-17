@@ -12,6 +12,14 @@ import { IconDetails } from '@tabler/icons-react';
 const useColumns = () => {
   const columns: ColumnDef<Cost>[] = [
     {
+      accessorKey: 'id',
+      header: () => <span>id</span>,
+      enableResizing: true,
+      cell: ({ row }) => {
+        return row.getValue('id');
+      },
+    },
+    {
       accessorKey: 'event_type',
       header: () => <span>event_type</span>,
       enableResizing: true,

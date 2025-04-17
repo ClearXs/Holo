@@ -21,10 +21,10 @@ def page_const(page: int,
             for filter in filters:
                 if filter.id == 'create_at':
                     starttime = datetime.datetime.strptime(
-                        filter.value[0], "%Y-%m-%d %H:%M:%S")
+                        filter.value['form'], "%Y-%m-%d %H:%M:%S")
                     starttime.timestamp()
                     endtime = datetime.datetime.strptime(
-                        filter.value[1], "%Y-%m-%d %H:%M:%S")
+                        filter.value['to'], "%Y-%m-%d %H:%M:%S")
                     clause.append(col(Cost.create_at).between(
                         starttime.timestamp(), endtime.timestamp()))
                     continue
@@ -39,7 +39,8 @@ def page_const(page: int,
                     elif sort.desc:
                         clause.append(col(Cost[sort.id]).desc())
 
-        count = session.exec(select(func.count(Cost.id).label("count"))).first()
+        count = session.exec(
+            select(func.count(Cost.id).label("count"))).first()
 
         results = session.exec(select(Cost).where(
             *clause).offset(page * page_size).limit(page_size)).all()
