@@ -25,7 +25,6 @@ class Page(Generic[T]):
 class Filter:
     id: str
     value: Any
-    op: str
 
 
 @dataclass

@@ -6,7 +6,7 @@ import pathlib
 import toml
 
 
-root = os.getcwd()
+root = os.path.dirname(os.path.abspath(__file__))
 
 DEFAULT_CONFIG = """
 [database]
@@ -69,8 +69,7 @@ class Config:
 
 
 def read_config() -> Config:
-    config_path = pathlib.Path(root).joinpath(
-        'backend').joinpath("config.toml")
+    config_path = pathlib.Path(root).joinpath("config.toml")
 
     with open(config_path) as f:
         if f is not None:
@@ -82,8 +81,7 @@ def read_config() -> Config:
 
 
 def write_config(config: Config):
-    config_path = pathlib.Path(root).joinpath(
-        'backend').joinpath("config.toml")
+    config_path = pathlib.Path(root).joinpath("config.toml")
 
     config_dict = asdict(config)
 

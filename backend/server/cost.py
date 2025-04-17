@@ -1,7 +1,7 @@
 import datetime
 from typing import List, Optional
 from fastapi import APIRouter
-from sqlmodel import Session, col, select
+from sqlmodel import Session, col, func, select
 
 from backend.configure import Configure
 from backend.models import Cost
@@ -19,17 +19,7 @@ def page_const(page: int,
         clause = []
         if filters is not None:
             for filter in filters:
-                clause.append(col(Cost[filter.id]))
-                if filter.op == 'equals':
-                    clause.append(col(Cost[filter.id]) == filter.value)
-                elif filter.op == 'contains':
-                    clause.append(col(Cost[filter.id]).ilike(
-                        f"%{filter.value}%"))
-                elif filter.op == 'greater_than':
-                    clause.append(col(Cost[filter.id]) > filter.value)
-                elif filter.op == 'less_than':
-                    clause.append(col(Cost[filter.id]) < filter.value)
-                elif filter.op == 'between':
+                if filter.id == 'create_at':
                     starttime = datetime.datetime.strptime(
                         filter.value[0], "%Y-%m-%d %H:%M:%S")
                     starttime.timestamp()
@@ -37,6 +27,10 @@ def page_const(page: int,
                         filter.value[1], "%Y-%m-%d %H:%M:%S")
                     clause.append(col(Cost.create_at).between(
                         starttime.timestamp(), endtime.timestamp()))
+                    continue
+                if filter.id == 'event_type':
+                    clause.append(col(Cost.event_type) == filter.value)
+                    continue
 
             if sorts is not None:
                 for sort in sorts:
@@ -45,7 +39,7 @@ def page_const(page: int,
                     elif sort.desc:
                         clause.append(col(Cost[sort.id]).desc())
 
-        count = session.exec(select(Cost).where(*clause)).count()
+        count = session.exec(select(func.count(Cost.id).label("count"))).first()
 
         results = session.exec(select(Cost).where(
             *clause).offset(page * page_size).limit(page_size)).all()

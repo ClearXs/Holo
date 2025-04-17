@@ -33,7 +33,7 @@ const useCostApi = () => {
     filters: Filter[] = [],
     sorts: Sort[] = []
   ): Promise<R<Page<Cost>>> => {
-    const url = `/cost/page?page=${page}&page_size=${page_size}`;
+    const url = `/backend/cost/page?page=${page}&page_size=${page_size}`;
 
     return fetch(url, {
       method: 'POST',

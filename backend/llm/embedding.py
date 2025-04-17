@@ -86,7 +86,7 @@ def do_embedding(chunk_params: ChunkParams, doc_id: str):
         raise ValueError("model and embeddings_model cannot be None")
 
     # setup model
-    setup(model=model, embedding_model=embeddings_model)
+    setup(model=model, embeddings_model=embeddings_model)
 
     chunk_method = chunk_params['chunk_method']
 

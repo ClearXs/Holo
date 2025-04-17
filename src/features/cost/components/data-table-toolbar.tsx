@@ -16,10 +16,9 @@ import {
   PopoverTrigger,
 } from '@/components/ui/popover';
 import { cn } from '@/lib/utils';
-import { addDays, format } from 'date-fns';
+import { format } from 'date-fns';
 import { Calendar } from '@/components/ui/calendar';
 import { DateRange } from 'react-day-picker';
-import { useState } from 'react';
 
 interface DataTableToolbarProps<TData> {
   table: Table<TData>;
@@ -30,17 +29,22 @@ export function DataTableToolbar<TData>({
 }: DataTableToolbarProps<TData>) {
   const isFiltered = table.getState().columnFilters.length > 0;
 
-  const [date, setDate] = useState<DateRange | undefined>({
-    from: new Date(2022, 0, 20),
-    to: addDays(new Date(2022, 0, 20), 20),
-  });
+  const date = table.getColumn('create_at')?.getFilterValue() as DateRange;
 
   return (
     <div className='flex items-center justify-between'>
       <div className='flex flex-1 flex-col-reverse items-start gap-y-2 sm:flex-row sm:items-center sm:space-x-2'>
-        <Select>
+        <Select
+          value={
+            (table.getColumn('event_type')?.getFilterValue() as string) ?? ''
+          }
+          onValueChange={(value) =>
+            table.getColumn('event_type')?.setFilterValue(value)
+          }
+        >
           <SelectTrigger className='h-8 w-[150px] lg:w-[250px]'>
-            Select Event Type
+            {table.getColumn('event_type')?.getFilterValue() ||
+              'select event type'}
           </SelectTrigger>
           <SelectContent>
             {Object.values(CBEVentType).map((event) => {
@@ -73,7 +77,7 @@ export function DataTableToolbar<TData>({
                   format(date.from, 'yyyy-MM-dd HH:mm:ss')
                 )
               ) : (
-                <span>Pick a date</span>
+                <span>select create time range</span>
               )}
             </Button>
           </PopoverTrigger>
@@ -81,9 +85,13 @@ export function DataTableToolbar<TData>({
             <Calendar
               initialFocus
               mode='range'
-              defaultMonth={date?.from}
-              selected={date}
-              onSelect={setDate}
+              selected={
+                (table.getColumn('create_at')?.getFilterValue() as DateRange) ??
+                undefined
+              }
+              onSelect={(date) =>
+                table.getColumn('create_at')?.setFilterValue(date)
+              }
               numberOfMonths={2}
             />
           </PopoverContent>

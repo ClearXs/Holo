@@ -2,10 +2,15 @@ import * as React from 'react';
 import {
   ColumnDef,
   ColumnFiltersState,
+  PaginationState,
+  PaginationTableState,
   SortingState,
   VisibilityState,
   flexRender,
   getCoreRowModel,
+  getFacetedRowModel,
+  getFacetedUniqueValues,
+  getFilteredRowModel,
   getPaginationRowModel,
   getSortedRowModel,
   useReactTable,
@@ -20,59 +25,54 @@ import {
 } from '@/components/ui/table';
 import { DataTablePagination } from '../components/data-table-pagination';
 import { DataTableToolbar } from '../components/data-table-toolbar';
-import { useEffect, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useEffect, useMemo, useState } from 'react';
 import useCostApi from '@/services/cost';
+import { toast } from '@/hooks/use-toast';
+import useCostStore from '../store';
 
 interface DataTableProps<TData, TValue> {
   columns: ColumnDef<TData, TValue>[];
+  data: TData[];
+  total: number;
 }
 
 export function DataTable<TData, TValue>({
   columns,
+  data,
+  total,
 }: DataTableProps<TData, TValue>) {
   const [columnVisibility, setColumnVisibility] =
     React.useState<VisibilityState>({});
-  const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>(
-    []
-  );
 
-  const [data, setData] = useState<TData[]>([]);
+  const pagination = useCostStore((state) => state.pagination);
+  const columnFilters = useCostStore((state) => state.columnFilters);
+  const sorting = useCostStore((state) => state.sorting);
 
-  const costApi = useCostApi();
-
-  const [pageIndex, setPageIndex] = useState(1);
-  const [pageSize, setPageSize] = useState(5);
-  const [sorting, setSorting] = useState([]);
-  const [filters, setFilters] = useState([]);
-
-  useEffect(() => {
-    costApi.page(pageIndex, pageSize, sorting, filters).then((res) => {
-      if (res.code === 200) {
-        setData(res.data.data);
-      }
-    });
-  }, [pageIndex, pageSize, sorting, filters]);
+  const setPagination = useCostStore((state) => state.setPagination);
+  const setColumnFilters = useCostStore((state) => state.setColumnFilters);
+  const setSorting = useCostStore((state) => state.setSorting);
 
   const table = useReactTable({
     data: data || [],
     columns,
+    rowCount: total,
     state: {
-      pagination: { pageIndex, pageSize },
       sorting,
-      columnFilters: filters,
+      columnVisibility,
+      columnFilters,
+      pagination: pagination,
     },
-    manualPagination: true,
-    pageCount: Math.ceil((data?.total ?? 0) / pageSize),
-    onPaginationChange: (up) => {
-      setPageIndex(up.pageIndex);
-      setPageSize(up.pageSize);
-    },
-    manualSorting: true,
+    enableRowSelection: true,
     onSortingChange: setSorting,
+    onColumnFiltersChange: setColumnFilters,
+    onColumnVisibilityChange: setColumnVisibility,
+    onPaginationChange: setPagination,
     getCoreRowModel: getCoreRowModel(),
+    getFilteredRowModel: getFilteredRowModel(),
     getPaginationRowModel: getPaginationRowModel(),
     getSortedRowModel: getSortedRowModel(),
+    getFacetedRowModel: getFacetedRowModel(),
+    getFacetedUniqueValues: getFacetedUniqueValues(),
   });
 
   return (

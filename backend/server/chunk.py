@@ -24,7 +24,7 @@ def lists(knowledge_id: str, doc_id: str):
 
     chunk_params = doc.chunk_params
     setup(chunk_params.get('model'),
-          embedding_model=chunk_params.get('embeddings_model'))
+          embeddings_model=chunk_params.get('embeddings_model'))
 
     chroma = Configure.vector_store.chroma
     try:
@@ -67,7 +67,7 @@ def query(knowledge_id: str, query: VectorQuery):
         knowledge = result[0]
     
     settings = knowledge.settings
-    embeddings_model =get_embeddings_model(embedding_model=settings['embeddings_model'])
+    embeddings_model =get_embeddings_model(embeddings_model=settings['embeddings_model'])
     query_str = query.query_str
     query_embedding = embeddings_model.get_query_embedding(query_str)
     query.query_embedding = query_embedding
