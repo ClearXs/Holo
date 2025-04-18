@@ -14,7 +14,6 @@ from llama_index.core.vector_stores.types import VectorStoreQuery, MetadataFilte
 
 router = APIRouter(prefix="/chunk", tags=["chunk"])
 
-
 @router.get('/list')
 def lists(knowledge_id: str, doc_id: str):
     with Session(Configure.database.engine) as session:
@@ -46,7 +45,6 @@ def lists(knowledge_id: str, doc_id: str):
             "embedding": embedding,
         })
     return R(code=200, msg="", data=results)
-
 
 @router.post('/query')
 def query(knowledge_id: str, query: VectorQuery):

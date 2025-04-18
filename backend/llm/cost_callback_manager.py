@@ -1,3 +1,4 @@
+import json
 from typing import Any, Dict, List, Optional
 from llama_index.core.callbacks.base_handler import BaseCallbackHandler
 from llama_index.core.callbacks.token_counting import get_llm_token_counts
@@ -53,7 +54,7 @@ class CostCallbackHandler(BaseCallbackHandler):
                 token += self._token_counter.get_string_tokens(chunk)
 
         cost = Cost(event_id=event_id, event_type=event_type,
-                    payload=payload, token=token)
+                    payload=self._payload_serialization(payload), token=token)
 
         with Session(Configure.database.engine) as session:
             session.add(cost)
@@ -68,3 +69,29 @@ class CostCallbackHandler(BaseCallbackHandler):
         trace_map: Optional[Dict[str, List[str]]] = None,
     ) -> None:
         return
+
+    def _payload_serialization(self, payload:Dict[str, Any]):
+            # 处理 payload 为可序列化的字典
+        serializable_payload = None
+        if payload is not None:
+            try:
+                # 尝试直接序列化
+                serializable_payload = json.loads(json.dumps(payload))
+            except TypeError:
+                # 失败时，处理特殊对象
+                serializable_payload = {}
+                for key, value in payload.items():
+                    if key == "messages" and isinstance(value, list):
+                        # 处理消息列表，通常包含 ChatMessage 对象
+                        serializable_payload[key] = [
+                            {"role": msg.role, "content": msg.content} 
+                            if hasattr(msg, "role") and hasattr(msg, "content") 
+                            else str(msg) for msg in value
+                        ]
+                    else:
+                        # 对其他不可序列化对象进行简单转换
+                        try:
+                            serializable_payload[key] = json.loads(json.dumps(value))
+                        except TypeError:
+                            serializable_payload[key] = str(value)
+        return serializable_payload
