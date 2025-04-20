@@ -6,7 +6,7 @@ import uuid
 
 from fastapi import APIRouter, Request
 from sqlmodel import Session, select
-from sse_starlette import EventSourceResponse
+from sse_starlette import EventSourceResponse, ServerSentEvent
 
 from backend.llm.types import ChatStoreOptions, ModelOptions
 from backend.llm.util import get_agent
@@ -16,6 +16,7 @@ from backend.configure import Configure
 from backend.llm.models_sync import retrieve_models, sync_llm_vendors
 
 router = APIRouter(prefix="/llm", tags=["llm"])
+
 
 @router.get("/available_models", response_model=R[dict])
 def get_available_models():
@@ -99,19 +100,29 @@ def sync_models():
     return R(code=200, data=True, msg="success")
 
 
-@router.get('/chat')
-async def chat(prompt: str, model: str, store_key: str = str(uuid.uuid4()), store_options: Optional[ChatStoreOptions] = None, model_options: Optional[ModelOptions] = None):
-    agent = get_agent(model=model, store_key=store_key,
+@router.post('/chat')
+async def chat(prompt: str, model: str,
+               thread_key: str = str(uuid.uuid4()),
+               store_options: Optional[ChatStoreOptions] = None,
+               model_options: Optional[ModelOptions] = None):
+    agent = get_agent(model=model, thread_key=thread_key,
                       store_options=store_options, model_options=model_options)
     response = agent.chat(prompt)
     return R(code=200, data=response.response, msg="success")
 
 
 @router.get("/stream")
-async def stream(request: Request, prompt: str, model: str, store_key: str = str(uuid.uuid4()), store_options: Optional[ChatStoreOptions] = None, model_options: Optional[ModelOptions] = None):
+async def stream(request: Request,
+                 prompt: str,
+                 model: str,
+                 thread_key: str = str(uuid.uuid4()),
+                 token_limit: int | None = None,
+                 temperature: float | None = None,
+                 max_tokens: float | None = None):
+
     return EventSourceResponse(
-        event_generator(request, prompt=prompt, model=model, store_key=store_key,
-                        store_options=store_options, model_options=model_options),
+        event_generator(request, prompt=prompt, model=model, thread_key=thread_key,
+                        store_options={"token_limit": token_limit}, model_options={"temperature": temperature, "max_tokens": max_tokens}),
         ping=None,  # 禁用内置ping，我们使用自己的心跳机制
         media_type="text/event-stream",
         headers={
@@ -121,64 +132,52 @@ async def stream(request: Request, prompt: str, model: str, store_key: str = str
         }
     )
 
+
 async def event_generator(
     request: Request,
     prompt: str,
     model: str,
-    store_key: str = str(uuid.uuid4()),
+    thread_key: str = str(uuid.uuid4()),
     store_options: Optional[ChatStoreOptions] = None,
     model_options: Optional[ModelOptions] = None
 ) -> AsyncGenerator[str, None]:
-    # 用于跟踪最后一次输出的时间
     last_event_time = asyncio.get_event_loop().time()
     complete = False
 
     try:
-        # 开始生成LLM响应
-        agent = get_agent(model=model, store_key=store_key,
+        agent = get_agent(model=model, thread_key=thread_key,
                           store_options=store_options, model_options=model_options)
-        response_generator = await agent.astream_chat(prompt)
-
+        response = await agent.astream_chat(prompt)
+        response_generator = response.async_response_gen()
+        last_event_time = asyncio.get_event_loop().time()
         while not complete:
-            # 检查客户端是否断开连接
             if await request.is_disconnected():
                 break
 
             current_time = asyncio.get_event_loop().time()
             time_since_last_event = current_time - last_event_time
 
-            # 如果超过心跳间隔且没有其他事件，发送心跳
-            if time_since_last_event >= 30000:
-                yield json.dumps({
-                    "event": "heartbeat",
-                    "data": ""
-                })
+            if time_since_last_event >= 30:
+                yield ServerSentEvent(data="", event="heartbeat")
                 last_event_time = current_time
 
-            # 尝试从LLM获取下一个响应部分
-
             content = ""
-            async for chat_response in response_generator:
-                content += chat_response.delta
-                yield json.dumps({
-                    "event": "token",
-                    "id": str(uuid.uuid4()),
-                    "data": json.dumps({
-                        "store_key": store_key,
-                        "content": content
-                    })
-                })
+            try:
+                chat_content = await asyncio.wait_for(
+                    anext(response_generator),
+                    timeout=0.1
+                )
+                content += chat_content
+                yield ServerSentEvent(data=json.dumps({'thread_key': thread_key, 'content': content}), event="token")
                 last_event_time = asyncio.get_event_loop().time()
-                    
-                # 响应完成
-            yield json.dumps({
-                "event": "end",
-                "data": json.dumps({
-                    "status": "complete"
-                })
-            })
-            complete = True
-            break
+            except StopAsyncIteration as e:
+                yield ServerSentEvent(data=json.dumps({"status": "complete"}), event="end")
+                complete = True
+                break
+            except asyncio.TimeoutError:
+                await asyncio.sleep(0.1)
 
-    except asyncio.CancelledError:
-        pass
+    except Exception as e:
+        yield f"event: error\ndata: {json.dumps({"status": "error", "message": str(e)})}\n\n"
+    finally:
+        yield ServerSentEvent(data="[done]", event="done")

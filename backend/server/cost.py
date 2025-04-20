@@ -40,7 +40,7 @@ def page_const(page: int,
                         clause.append(col(Cost[sort.id]).desc())
 
         count = session.exec(
-            select(func.count(Cost.id).label("count"))).first()
+            select(func.count(Cost.id).label("count")).where(*clause)).first()
 
         results = session.exec(select(Cost).where(
             *clause).offset(page * page_size).limit(page_size)).all()

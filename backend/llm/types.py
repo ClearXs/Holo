@@ -3,8 +3,8 @@ from typing import TypedDict
 
 
 class ModelOptions(TypedDict):
-            temperature: float
-            max_tokens: int
+    temperature: float
+    max_tokens: int
 
 
 class ChatStoreOptions(TypedDict):

@@ -42,3 +42,16 @@ class Chunk(BaseModel):
 
 class SimilarityChunk(Chunk):
     similarity: Optional[float]
+
+
+class ThreadCreate(BaseModel):
+    title: Optional[str] = None
+    last_message_at: str
+    metadata: Optional[Dict[str, Any]] = None
+
+
+class ThreadUpdate(BaseModel):
+    title: Optional[str] = None
+    last_message_at: Optional[str] = None
+    metadata: Optional[Dict[str, Any]] = None
+    is_archived: Optional[bool] = None

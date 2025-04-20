@@ -181,11 +181,47 @@ class RetrievalTesting(RetrievalTestingBase, table=True):
 
 class CostBase(SQLModel):
     event_type: CBEventType = Field(sa_type=Enum(CBEventType))
-    payload: Dict[str, Any] | None = Field(default=None, sa_column=Column(JSON))
+    payload: Dict[str, Any] | None = Field(
+        default=None, sa_column=Column(JSON))
     token: int | None = Field(nullable=True)
-    event_id: str  = Field(nullable=False)
+    event_id: str = Field(nullable=False)
     create_at: int = Field(
         default_factory=generate_datetime_now)
-    
+
+
 class Cost(CostBase, table=True):
     id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+
+# 扩展 ThreadBase 类
+
+
+class ThreadBase(SQLModel):
+    title: str = Field(nullable=True)
+    last_message_at: int = Field(nullable=True)
+    thread_metadata: Dict[str, Any] | None = Field(
+        default=None, sa_column=Column(JSON))
+    created_at: int = Field(
+        nullable=True, default_factory=generate_datetime_now)
+    is_archived: bool = Field(default=False)
+
+
+# 定义数据库表模型
+class Thread(ThreadBase, table=True):
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+
+
+# 用于 API 响应的公共模型
+class ThreadPublic(ThreadBase):
+    id: str
+
+
+class DataChatStoreBase(SQLModel):
+    __tablename__ = "data_chatstore"
+    key: str = Field(nullable=False)
+    value: Optional[List[Dict[str, Any]]] = Field(
+        default=None, sa_column=Column(JSON)
+    )
+
+
+class DataChatStore(DataChatStoreBase, table=True):
+    id: int = Field(primary_key=True)

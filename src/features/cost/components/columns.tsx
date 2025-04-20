@@ -7,7 +7,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/tooltip';
-import { IconDetails } from '@tabler/icons-react';
+import { IconDetails, IconInfoCircle } from '@tabler/icons-react';
 
 const useColumns = () => {
   const columns: ColumnDef<Cost>[] = [
@@ -16,7 +16,7 @@ const useColumns = () => {
       header: () => <span>id</span>,
       enableResizing: true,
       cell: ({ row }) => {
-        return row.getValue('id');
+        return <span className='truncate w-2'>{row.getValue('id')}</span>;
       },
     },
     {
@@ -28,6 +28,14 @@ const useColumns = () => {
       },
     },
     {
+      accessorKey: 'token',
+      header: () => <span>token</span>,
+      enableResizing: true,
+      cell: ({ row }) => {
+        return row.getValue('token');
+      },
+    },
+    {
       accessorKey: 'payload',
       header: () => <span>payload</span>,
       enableResizing: true,
@@ -35,16 +43,15 @@ const useColumns = () => {
         return (
           <Tooltip>
             <TooltipTrigger>
-              <IconDetails />
+              <IconInfoCircle />
             </TooltipTrigger>
-            <TooltipContent className='max-w-[400px] max-h-[300px] overflow-auto'>
+            <TooltipContent className='p-2 max-w-[400px] max-h-[300px] overflow-auto'>
               <pre className='text-xs'>
                 {JSON.stringify(row.getValue('payload'), null, 2)}
               </pre>
             </TooltipContent>
           </Tooltip>
         );
-        return row.getValue('event_type');
       },
     },
     {

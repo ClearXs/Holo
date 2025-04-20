@@ -21,6 +21,23 @@ export type Prompts = {
   keyword_extract_prompt: string;
 };
 
+export type ChatOptions = {
+  prompt: string;
+  model: string;
+  thread_key?: string;
+  store_options?: ChatStoreOptions;
+  model_options?: ModelOptions;
+};
+
+export type ChatStoreOptions = {
+  token_limit: number;
+};
+
+export type ModelOptions = {
+  temperature: number;
+  max_tokens: number;
+};
+
 const useLLMApi = () => {
   const availableModels = (): Promise<R<ModelInfo[]>> => {
     return fetch('/backend/llm/available_models', {
@@ -81,6 +98,26 @@ const useLLMApi = () => {
     });
   };
 
+  const chat = ({
+    prompt,
+    model,
+    thread_key,
+    store_options,
+    model_options,
+  }: ChatOptions): Promise<R<string>> => {
+    let url = `/backend/llm/chat?prompt=${prompt}&model=${model}`;
+    if (thread_key) {
+      url += `&thread_key=${thread_key}`;
+    }
+    return fetch(url, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ store_options, model_options }),
+    }).then((res) => {
+      return res.json().then();
+    });
+  };
+
   return {
     availableModels,
     updateVendor,
@@ -88,6 +125,7 @@ const useLLMApi = () => {
     listModels,
     updateModelVendor,
     updateModelTags,
+    chat,
   };
 };
 

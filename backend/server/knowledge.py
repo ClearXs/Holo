@@ -15,9 +15,6 @@ router = APIRouter(prefix="/knowledge", tags=["knowledge"])
 
 @router.post('/save', response_model=R[Knowledge])
 def create_knowledge(knowledge: Knowledge):
-    """
-        create knowledge
-    """
     with Session(Configure.database.engine) as session:
         knowledge.settings = get_default_settings()
         session.add(knowledge)
@@ -31,9 +28,6 @@ def create_knowledge(knowledge: Knowledge):
 
 @router.put('/update', response_model=R[Knowledge])
 def update_knowledge(knowledge: Knowledge):
-    """
-        update knowledge
-    """
     with Session(Configure.database.engine) as session:
         stmt = select(Knowledge).where(Knowledge.id == knowledge.id)
         db_knowledge = session.exec(stmt).one()[0]

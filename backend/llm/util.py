@@ -46,16 +46,18 @@ def get_model(model: str, model_options: Optional[ModelOptions] = None) -> OpenL
             api_base=vendor.base_url,
             api_key=vendor.api_key,
             model=model.name,
-            max_tokens=model_options.get('max_tokens') if model_options else 2048,
+            max_tokens=model_options.get(
+                'max_tokens') if model_options else 2048,
             is_chat_model=True,
             is_function_calling_model=True,
             temperature=model_options.get('temperature') if model_options else DEFAULT_TEMPERATURE,)
 
 
-def get_agent(model: str, store_key: str, tools: Optional[List[BaseTool]] = [], store_options: Optional[ChatStoreOptions] = None, model_options: Optional[ModelOptions] = None) -> OpenAIAgent:
+def get_agent(model: str, thread_key: str, tools: Optional[List[BaseTool]] = [], store_options: Optional[ChatStoreOptions] = None, model_options: Optional[ModelOptions] = None) -> OpenAIAgent:
     llm = get_model(model=model, model_options=model_options)
     chat_store = Configure.chat_store.chat_store
-    memory = ChatMemoryBuffer.from_defaults(llm=llm, chat_store=chat_store, chat_store_key=store_key, token_limit=store_options['token_limit'] if store_options else None)
+    memory = ChatMemoryBuffer.from_defaults(llm=llm, chat_store=chat_store, chat_store_key=thread_key,
+                                            token_limit=store_options['token_limit'] if store_options else None)
     config = Configure.config
     langfuse_callback_handler = LlamaIndexCallbackHandler(
         public_key=config.langfuse.public_key,
@@ -64,6 +66,7 @@ def get_agent(model: str, store_key: str, tools: Optional[List[BaseTool]] = [], 
     )
     cost_callback_handler = CostCallbackHandler()
     return OpenAIAgent(llm=llm, tools=tools, memory=memory, callback_manager=CallbackManager([langfuse_callback_handler, cost_callback_handler]), prefix_messages=[])
+
 
 def get_embeddings_model(embeddings_model: str) -> BaseEmbedding:
     engine = Configure.database.engine
