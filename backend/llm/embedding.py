@@ -29,7 +29,7 @@ DEFAULT_SPLITTER = 'sentence'
 
 
 def embeddings_preview(chunk_params: ChunkParams) -> List[Chunk]:
-    nodes = do_embedding(chunk_params, str(uuid.uuid4()))
+    nodes = do_embedding(chunk_params.model_dump(), str(uuid.uuid4()))
 
     results: List[Chunk] = []
     for (_, node) in enumerate(nodes):

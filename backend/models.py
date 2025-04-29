@@ -38,34 +38,35 @@ class VectorQuery(BaseModel):
     hybrid_top_k: Optional[int] = None
 
 
-class ChunkParams(TypedDict):
+class ChunkParams(BaseModel):
     chunk_size: int
     chunk_overlap: int
     splitter: splitter_type
-    separator: Optional[str]
+    separator: Optional[str] = None
     chunk_method: chunk_method_type
     model: str
     embeddings_model: str
-    keyword_prompt: Optional[str]
-    text: Optional[str]
-    docs: Optional[List[str]]
-    recognition_docs_prompt: Optional[str]
-    pictures: Optional[List[str]]
-    recognition_picture_prompt: Optional[str]
-    medias: Optional[List[str]]
-    recognition_audio_prompt: Optional[str]
+    keyword_prompt: Optional[str] = None
+    text: Optional[str] = None
+    docs: Optional[List[str]]  = None
+    recognition_docs_prompt: Optional[str] = None
+    pictures: Optional[List[str]] = None
+    recognition_picture_prompt: Optional[str] =None
+    medias: Optional[List[str]] = None
+    recognition_audio_prompt: Optional[str] = None
 
 
-class KnowledgeSettings(TypedDict):
+class KnowledgeSettings(BaseModel):
     chunk_size: int
     chunk_overlap: int
     splitter: splitter_type
-    separator: Optional[str]
+    separator: Optional[str] = None
     model: str
     embeddings_model: str
 
 
 class KnowledgeBase(SQLModel):
+    key: str = Field(nullable=False)
     name: str = Field(nullable=False)
     description: str = Field(nullable=False)
     settings: KnowledgeSettings | None = Field(

@@ -12,6 +12,7 @@ export type KnowledgeSettings = {
 
 export type Knowledge = {
   id: string;
+  key: string;
   name: string;
   description: string;
   settings: KnowledgeSettings;

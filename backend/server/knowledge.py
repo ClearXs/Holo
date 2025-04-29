@@ -33,6 +33,7 @@ def update_knowledge(knowledge: Knowledge):
         db_knowledge = session.exec(stmt).one()[0]
         db_knowledge.name = knowledge.name
         db_knowledge.description = knowledge.description
+        db_knowledge.key = knowledge.key
         session.add(db_knowledge)
         session.commit()
         session.refresh(db_knowledge)

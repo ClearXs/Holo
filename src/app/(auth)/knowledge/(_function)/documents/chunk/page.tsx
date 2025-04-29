@@ -97,7 +97,6 @@ const ChunkPanel: React.FC<ChunkPanelProps> = ({
             <PlusIcon />
             Add Chunk
           </Button>
-
           <Button size='sm' variant='destructive'>
             <IconTrash />
             Delete

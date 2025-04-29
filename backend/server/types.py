@@ -37,7 +37,7 @@ class Chunk(BaseModel):
     id: str
     metadata: Dict[str, Any]
     document: str
-    embedding: Optional[List[float]]
+    embedding: Optional[List[float]] = None
 
 
 class SimilarityChunk(Chunk):

@@ -52,12 +52,12 @@ const ChunkSheet: React.FC<ChunkSheetProps> = ({
       <SheetContent className='h-full flex flex-col'>
         <SheetHeader className='flex flex-col gap-2'>
           <span className='text-xl text-foreground font-semibold'>Chunk</span>
-          <div className='flex flex-row gap-2'>
+          <div className='flex flex-row gap-2 items-center'>
             <label className='text-sm flex flex-row items-center gap-1'>
               <GridIcon />
               Chunk
             </label>
-            <label className='text-sm'>
+            <label className='text-xs text-background'>
               {currentChunk.document.length} characters
             </label>
           </div>
@@ -75,7 +75,7 @@ const ChunkSheet: React.FC<ChunkSheetProps> = ({
         ></Textarea>
         <div className='flex flex-col gap-2 mt-auto'>
           <span className='text-foreground'>Keywords</span>
-          <div className='flex flex-row gap-2'>
+          <div className='flex flex-row gap-2 flex-wrap'>
             {keywords.map((keyword) => {
               return (
                 <Badge key={keyword} variant='outline'>
@@ -106,7 +106,6 @@ const ChunkSheet: React.FC<ChunkSheetProps> = ({
           </div>
           {edit && (
             <>
-              {' '}
               {inputTag ? (
                 <div className='flex gap-2 items-center'>
                   <Input

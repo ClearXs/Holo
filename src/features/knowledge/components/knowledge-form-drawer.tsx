@@ -36,6 +36,7 @@ interface Props {
 
 const formSchema = z.object({
   name: z.string().min(1, 'Name is required.'),
+  key: z.string().min(1),
   description: z.string().optional(),
 });
 type KnowledgeForm = z.infer<typeof formSchema>;
@@ -50,7 +51,7 @@ export function KnowledgeFormDrawer({
 
   const form = useForm<KnowledgeForm>({
     resolver: zodResolver(formSchema),
-    defaultValues: currentRow ?? {},
+    values: currentRow ?? {},
   });
 
   const [loading, setLoading] = useState(false);
@@ -120,6 +121,19 @@ export function KnowledgeFormDrawer({
                   <FormLabel>Name</FormLabel>
                   <FormControl>
                     <Input {...field} placeholder='Enter a name' />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name='key'
+              render={({ field }) => (
+                <FormItem className='space-y-1'>
+                  <FormLabel>Key</FormLabel>
+                  <FormControl>
+                    <Input {...field} placeholder='Enter a key' />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
