@@ -13,7 +13,7 @@ export type Page<T> = {
 
 export interface Filter {
   id: string;
-  value: object;
+  value: any;
   op: string;
 }
 

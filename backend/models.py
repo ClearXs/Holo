@@ -10,6 +10,8 @@ chunk_method_type = Literal['picture', 'media', 'docs', 'text']
 
 splitter_type = Literal['sentence', 'token']
 
+qa_source = Literal['human', 'assistant']
+
 
 class VectorQuery(BaseModel):
     sub_ques_nums: Optional[int] = 3
@@ -48,10 +50,10 @@ class ChunkParams(BaseModel):
     embeddings_model: str
     keyword_prompt: Optional[str] = None
     text: Optional[str] = None
-    docs: Optional[List[str]]  = None
+    docs: Optional[List[str]] = None
     recognition_docs_prompt: Optional[str] = None
     pictures: Optional[List[str]] = None
-    recognition_picture_prompt: Optional[str] =None
+    recognition_picture_prompt: Optional[str] = None
     medias: Optional[List[str]] = None
     recognition_audio_prompt: Optional[str] = None
 
@@ -226,3 +228,31 @@ class DataChatStoreBase(SQLModel):
 
 class DataChatStore(DataChatStoreBase, table=True):
     id: int = Field(primary_key=True)
+
+
+class QABase(SQLModel):
+    question: str = Field(nullable=False)
+    answer: str = Field(nullable=False)
+    knowledge_id: uuid.UUID = Field(foreign_key="knowledge.id")
+    source: str = Field(nullable=False)
+    create_at: int = Field(
+        default_factory=generate_datetime_now)
+
+
+class QA(QABase, table=True):
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+
+
+class QAPublic(QABase):
+    id: str
+    knowledge_id: str
+    source: qa_source
+    create_at: int
+    question: str
+    answer: str
+
+
+class QAUpdate(TypedDict):
+    id: str
+    question: str
+    answer: str

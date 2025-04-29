@@ -1,20 +1,14 @@
 'use client';
 
-import { Thread } from '@/components/assistant-ui/thread';
-import { ThreadList } from '@/components/assistant-ui/thread-list';
-import { AssistantRuntimeProvider } from '@assistant-ui/react';
-import { useChatRuntime } from '@assistant-ui/react-ai-sdk';
+import QATable from '@/features/qa/QA';
+import useKnowledgeStore from '@/store/knowledge';
 
 export default function QAPage() {
-  const runtime = useChatRuntime({
-    api: '/api/chat',
-  });
+  const knowledge = useKnowledgeStore((state) => state.knowledge);
+
   return (
-    <AssistantRuntimeProvider runtime={runtime}>
-      <div className='grid p-4 h-full w-full grid-cols-[200px_1fr]'>
-        <ThreadList />
-        <Thread />
-      </div>
-    </AssistantRuntimeProvider>
+    <div className='h-full w-full'>
+      <QATable knowledge_id={knowledge?.id} />
+    </div>
   );
 }

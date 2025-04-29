@@ -23,7 +23,6 @@ import {
 } from '@/components/ui/select';
 import { Separator } from '@/components/ui/separator';
 import useKnowledgeApi, { Knowledge } from '@/services/knowledge';
-import { Skeleton } from '@/components/ui/skeleton';
 import { useRouter } from 'next/navigation';
 import { KnowledgeFormDrawer } from '@/features/knowledge/components/knowledge-form-drawer';
 import Empty from '@/components/error/empty-data';
@@ -36,6 +35,7 @@ import KnowledgeDeleteDialog from '@/features/knowledge/components/knowledge-del
 import useKnowledgeStore from '@/store/knowledge';
 import dayjs from 'dayjs';
 import { useSidebar } from '@/components/ui/sidebar';
+import { CardGridSkeleton } from '@/components/card-grid-skeleton';
 
 export default function Apps() {
   const [sort, setSort] = useState('ascending');
@@ -134,13 +134,7 @@ export default function Apps() {
         <ul className='faded-bottom no-scrollbar grid gap-4 overflow-auto pb-16 pt-4 md:grid-cols-2 lg:grid-cols-4'>
           {loading === true ? (
             <>
-              <Skeleton className='rounded-lg border p-4 hover:shadow-md'>
-                <Skeleton className='mb-8 flex items-center justify-between' />
-                <div className='mb-8 flex items-center justify-between'></div>
-                <div>
-                  <Skeleton className='mb-1 font-semibold' />
-                </div>
-              </Skeleton>
+              <CardGridSkeleton />
             </>
           ) : (
             knowledgeList.map((knowledge) => (

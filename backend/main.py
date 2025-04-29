@@ -15,6 +15,7 @@ from backend.server.retrieval_testing import router as retrieval_testing_router
 from backend.server.cost import router as cost_router
 from backend.server.v1.thread import router as thread_router
 from backend.server.v1.message import router as message_router
+from backend.server.qa import router as qa_router
 from backend.server.types import R
 
 app = FastAPI()
@@ -30,6 +31,7 @@ app.include_router(retrieval_testing_router)
 app.include_router(cost_router)
 app.include_router(thread_router)
 app.include_router(message_router)
+app.include_router(qa_router)
 
 
 @app.get("/health")
