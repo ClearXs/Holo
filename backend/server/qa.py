@@ -6,6 +6,7 @@ from sqlmodel import Session, col, func, select
 from backend.configure import Configure
 from backend.models import QA, QAUpdate
 from backend.server.types import R, Filter, Page, Sort
+from sqlalchemy import text as sa_text
 
 router = APIRouter(prefix="/qa", tags=["qa"])
 
@@ -23,10 +24,10 @@ async def save_qa(qa: QA):
 @router.post("/update", response_model=R[bool])
 async def update_qa(qa_update: QAUpdate):
     with Session(Configure.database.engine) as session:
-        stmt = select(QA).where(QA.id == uuid.UUID(qa_update.id))
-        db_qa = session.exec(stmt).one()[0]
-        db_qa.question = qa_update.question
-        db_qa.answer = qa_update.answer
+        stmt = select(QA).where(QA.id == uuid.UUID(qa_update['id']))
+        db_qa = session.exec(stmt).one()
+        db_qa.question = qa_update['question']
+        db_qa.answer = qa_update['answer']
         session.add(db_qa)
         session.commit()
     return R(code=200, msg="success", data=True)
@@ -93,7 +94,7 @@ async def get_qa_list(
 async def delete_qa(id: str):
     with Session(Configure.database.engine) as session:
         stmt = select(QA).where(QA.id == uuid.UUID(id))
-        db_qa = session.exec(stmt).one()[0]
+        db_qa = session.exec(stmt).one()
         session.delete(db_qa)
         session.commit()
     return R(code=200, msg="success", data=True)
@@ -103,14 +104,18 @@ async def delete_qa(id: str):
 def multi_delete(qa_ids: List[str]):
     with Session(Configure.database.engine) as session:
         stmt = select(QA).where(col(QA.id).in_(qa_ids))
-        db_qas = session.exec(stmt)
-        for db_qa in [qa[0] for qa in db_qas]:
+        db_qas = session.exec(stmt).all()
+        for db_qa in [qa for qa in db_qas]:
             session.delete(db_qa)
             session.commit()
 
     return R(code=200, msg="success", data=True)
 
 
-@router.get("/random")
-async def random(num: int = 2):
-    pass
+@router.get("/random", response_model=R[List[QA]])
+async def random(limit: int = 2):
+     with Session(Configure.database.engine) as session:
+        stmt = sa_text(f'SELECT * FROM qa ORDER BY RANDOM() LIMIT {limit}')
+        qa_list = session.exec(stmt).all()
+
+     return R(code=200, msg="success", data=qa_list)

@@ -58,6 +58,7 @@ class Prompts:
     recognition_docs_prompt: str
     recognition_picture_prompt: str
     recognition_audio_prompt: str
+    qa_text_prompt:str
 
 
 @dataclass

@@ -36,7 +36,7 @@ import {
   IconSettings,
 } from '@tabler/icons-react';
 import ChunkSettingDialog from './chunk-setting-dialog';
-import useDocApi, { ChunkParams } from '@/services/doc';
+import useDocApi, { ChunkParams, PreviewResult } from '@/services/doc';
 import {
   Dropzone,
   DropZoneArea,
@@ -58,10 +58,17 @@ import { toast } from '@/hooks/use-toast';
 import ChunkList from '@/features/chunk/components/chunk-list';
 import { Chunk } from '@/services/chunk';
 import { KnowledgeSettings } from '@/services/knowledge';
+import { Switch } from '@/components/ui/switch';
+import { Separator } from '@/components/ui/separator';
+import { Input } from '@/components/ui/input';
+import QAPreview from './qa-preview';
 
 const formSchema = z.object({
   docs: z.array(z.string()).min(1, 'at least one file'),
   recognition_docs_prompt: z.string(),
+  enable_qa: z.boolean().optional(),
+  qa_num: z.number().optional(),
+  qa_text_prompt: z.string().optional(),
 });
 
 type DocInformationExtractionForm = z.infer<typeof formSchema>;
@@ -75,11 +82,11 @@ const DocInformationExtraction: React.FC<Props> = ({
   getExtractionApi,
   settings,
 }) => {
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const config = useConfigStore((state) => state.config);
   const [loading, setLoading] = useState(false);
   const [openChunkSetting, setOpenChunkSetting] = useState<boolean>(false);
   const [chunks, setChunks] = useState<Chunk[]>([]);
+  const [qaList, setQaList] = useState<PreviewResult['qa_list']>([]);
   const docApi = useDocApi();
 
   const fileApi = useFileApi();
@@ -95,6 +102,9 @@ const DocInformationExtraction: React.FC<Props> = ({
     keyword_prompt: config?.prompts?.keyword_extract_prompt,
     docs: [],
     recognition_docs_prompt: config?.prompts?.recognition_docs_prompt,
+    enable_qa: false,
+    qa_num: 3,
+    qa_text_prompt: config?.prompts?.qa_text_prompt,
   });
 
   const form = useForm<DocInformationExtractionForm>({
@@ -102,6 +112,9 @@ const DocInformationExtraction: React.FC<Props> = ({
     values: {
       docs: [],
       recognition_docs_prompt: data.recognition_docs_prompt || '',
+      enable_qa: data.enable_qa,
+      qa_num: data.qa_num,
+      qa_text_prompt: config?.prompts?.qa_text_prompt,
     },
   });
 
@@ -116,7 +129,9 @@ const DocInformationExtraction: React.FC<Props> = ({
               title: 'Preview loaded successfully',
               variant: 'default',
             });
-            setChunks(res.data);
+            const data = res.data;
+            setChunks(data.chunks);
+            setQaList(data.qa_list);
           } else {
             toast({ variant: 'destructive', title: res.msg });
           }
@@ -167,7 +182,7 @@ const DocInformationExtraction: React.FC<Props> = ({
         'text/csv': ['.csv'],
       },
       maxSize: 1000 * 1024 * 1024,
-      maxFiles: 10,
+      maxFiles: 3,
     },
   });
 
@@ -194,7 +209,7 @@ const DocInformationExtraction: React.FC<Props> = ({
 
   return (
     <ResizablePanelGroup direction='horizontal'>
-      <ResizablePanel defaultSize={35}>
+      <ResizablePanel defaultSize={40}>
         <div className='flex flex-col gap-2 p-2'>
           <ScrollArea className='-mx-1 p-4 faded-bottom scroll-smooth h-[28rem]'>
             <Form {...form}>
@@ -215,7 +230,7 @@ const DocInformationExtraction: React.FC<Props> = ({
                             <div>
                               <div className='flex justify-between'>
                                 <DropzoneDescription>
-                                  Please select up to 10 files
+                                  Please select up to 3 files
                                 </DropzoneDescription>
                                 <DropzoneMessage />
                               </div>
@@ -324,12 +339,83 @@ const DocInformationExtraction: React.FC<Props> = ({
                         />
                       </FormControl>
                       <FormDescription>
-                        Maximum length of each text chunk after splitting.
+                        Prompt used to retrieve or recognize relevant documents
+                        for answering a query.
                       </FormDescription>
                       <FormMessage />
                     </FormItem>
                   )}
                 />
+                <FormField
+                  control={form.control}
+                  name='enable_qa'
+                  render={({ field }) => (
+                    <FormItem className='flex flex-row items-center justify-between rounded-lg border p-3 shadow-sm'>
+                      <div className='space-y-0.5'>
+                        <FormLabel>Enable question-answering</FormLabel>
+                        <FormDescription>
+                          Flag to turn question-answering (QA) feature on or
+                          off.
+                        </FormDescription>
+                      </div>
+                      <FormControl>
+                        <Switch
+                          checked={field.value}
+                          onCheckedChange={field.onChange}
+                        />
+                      </FormControl>
+                    </FormItem>
+                  )}
+                />
+                {form.getValues()['enable_qa'] && (
+                  <FormField
+                    control={form.control}
+                    name='qa_num'
+                    render={({ field }) => (
+                      <FormItem className='space-y-1'>
+                        <FormLabel>Q&A numbers</FormLabel>
+                        <FormControl>
+                          <Input
+                            {...field}
+                            placeholder='Enter a chunk numbers'
+                            type='number'
+                            onChange={(e) =>
+                              field.onChange(Number(e.target.value))
+                            }
+                            value={field.value}
+                          />
+                        </FormControl>
+                        <FormDescription>
+                          Number of QA pairs or samples to retrieve or generate.
+                        </FormDescription>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                )}
+                {form.getValues()['enable_qa'] && (
+                  <FormField
+                    control={form.control}
+                    name='qa_text_prompt'
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Q&A Text prompt</FormLabel>
+                        <FormControl>
+                          <Textarea
+                            {...field}
+                            placeholder='Enter a prompt'
+                            onChange={(e) => field.onChange(e.target.value)}
+                            value={field.value}
+                          />
+                        </FormControl>
+                        <FormDescription>
+                          Text prompt used to generate or retrieve QA pairs.
+                        </FormDescription>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                )}
               </form>
             </Form>
           </ScrollArea>
@@ -344,25 +430,29 @@ const DocInformationExtraction: React.FC<Props> = ({
           <Button size='sm' form='doc-form' type='submit' disabled={loading}>
             {loading && <Loader2 className='mr-2 h-4 w-4 animate-spin' />}
             <IconPresentation />
-            Preview Chunks
+            Preview
           </Button>
         </div>
       </ResizablePanel>
       <ResizableHandle />
-      <ResizablePanel defaultSize={65}>
+      <ResizablePanel defaultSize={60}>
         <div className='flex flex-col justify-center p-2 gap-2'>
-          <span className='text-sm font-semibold'>Results</span>
+          <span className='text-sm font-semibold'>Preview</span>
+          <Separator />
           {chunks.length == 0 ? (
             <Empty
               content={
                 <span className='text-sm'>
-                  Click the 'Preview Chunk' button on the left to load the
-                  preview
+                  Click the 'Preview' button on the left to load the preview
                 </span>
               }
             />
           ) : (
-            <ChunkList chunks={chunks} />
+            <div className='flex flex-col gap-2'>
+              <ChunkList chunks={chunks} />
+              <Separator />
+              <QAPreview qaList={qaList} />
+            </div>
           )}
         </div>
       </ResizablePanel>
@@ -406,6 +496,3 @@ const FileIcon: React.FC<{ file: File }> = ({ file }) => {
 };
 
 export default DocInformationExtraction;
-function setChunks(data: any) {
-  throw new Error('Function not implemented.');
-}

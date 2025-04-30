@@ -3,9 +3,34 @@ import { DataTableColumnHeader } from './data-table-column-header';
 import dayjs from 'dayjs';
 import { QA } from '@/services/qa';
 import { DataTableRowActions } from './data-table-row-actions';
+import { Checkbox } from '@/components/ui/checkbox';
 
 const useColumns = () => {
   const columns: ColumnDef<QA>[] = [
+    {
+      id: 'select',
+      header: ({ table }) => (
+        <Checkbox
+          checked={
+            table.getIsAllPageRowsSelected() ||
+            (table.getIsSomePageRowsSelected() && 'indeterminate')
+          }
+          onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
+          aria-label='Select all'
+          className='translate-y-[2px]'
+        />
+      ),
+      cell: ({ row }) => (
+        <Checkbox
+          checked={row.getIsSelected()}
+          onCheckedChange={(value) => row.toggleSelected(!!value)}
+          aria-label='Select row'
+          className='translate-y-[2px]'
+        />
+      ),
+      enableSorting: false,
+      enableHiding: false,
+    },
     {
       accessorKey: 'question',
       header: () => <span>question</span>,

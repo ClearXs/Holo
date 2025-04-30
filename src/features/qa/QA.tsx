@@ -7,6 +7,8 @@ import useQAStore from './store';
 import { toast } from '@/hooks/use-toast';
 import useQaApi from '@/services/qa';
 import { Filter } from '@/services/type';
+import QAPrimaryButtons from './components/qa-primary-buttons';
+import QADialogs from './components/qa-dialogs';
 
 type QATableProps = {
   knowledge_id?: string;
@@ -65,18 +67,20 @@ export default function QATable({ knowledge_id }: QATableProps) {
   }, [pagination.pageIndex, pagination.pageSize, sorting, columnFilters]);
 
   return (
-    <div>
-      <div className='mb-2 flex flex-wrap items-center justify-between gap-x-4 space-y-2'>
+    <>
+      <div className='mb-2 flex flex-wrap items-center justify-between space-y-2'>
         <div>
-          <h2 className='text-2xl font-bold tracking-tight'>QA</h2>
+          <h2 className='text-2xl font-bold tracking-tight'>Q&A</h2>
           <p className='text-muted-foreground'>
             Here&apos;s record all the Q&A entries
           </p>
         </div>
+        <QAPrimaryButtons />
       </div>
-      <div className='-mx-4 flex-1 overflow-auto px-4 py-1 lg:flex-row lg:space-x-12 lg:space-y-0'>
+      <div className='-mx-4 flex-1 overflow-auto py-1 lg:flex-row lg:space-x-12 lg:space-y-0'>
         <DataTable data={data} total={total} columns={columns} />
       </div>
-    </div>
+      <QADialogs />
+    </>
   );
 }

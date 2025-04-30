@@ -26,6 +26,7 @@ const databaseFormSchema = z.object({
   recognition_docs_prompt: z.string().optional(),
   recognition_picture_prompt: z.string().optional(),
   recognition_audio_prompt: z.string().optional(),
+  qa_text_prompt: z.string().optional(),
 });
 
 type DatabaseFormValues = z.infer<typeof databaseFormSchema>;
@@ -45,6 +46,7 @@ export default function DatabaseForm() {
       recognition_picture_prompt:
         config?.prompts?.recognition_picture_prompt || '',
       recognition_audio_prompt: config?.prompts?.recognition_audio_prompt || '',
+      qa_text_prompt: config?.prompts?.qa_text_prompt || '',
     },
     mode: 'onChange',
   });
@@ -52,7 +54,6 @@ export default function DatabaseForm() {
   async function onSubmit(data: DatabaseFormValues) {
     setLoading(true);
     try {
-      // 更新配置
       const updatedConfig = {
         ...config,
         prompts: {
@@ -60,10 +61,11 @@ export default function DatabaseForm() {
           rewrite_query_prompt: data.rewrite_query_prompt,
           recognition_docs_prompt: data.recognition_docs_prompt,
           recognition_picture_prompt: data.recognition_picture_prompt,
+          recognition_audio_prompt: data.recognition_audio_prompt,
+          qa_text_prompt: data.qa_text_prompt,
         },
       };
 
-      // 调用 API 更新配置
       await configApi.write(updatedConfig);
       setConfig(updatedConfig);
 
@@ -178,6 +180,22 @@ export default function DatabaseForm() {
               </FormControl>
               <FormDescription>
                 prompt that helps the system analyze and understand audio input.
+              </FormDescription>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={form.control}
+          name='qa_text_prompt'
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Q&A Text Prompt</FormLabel>
+              <FormControl>
+                <Textarea placeholder='Enter qa text prompt' {...field} />
+              </FormControl>
+              <FormDescription>
+                Text prompt used to generate or retrieve QA pairs.
               </FormDescription>
               <FormMessage />
             </FormItem>

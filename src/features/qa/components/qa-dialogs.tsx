@@ -5,7 +5,7 @@ import { useState } from 'react';
 import useQAStore from '../store';
 import useQaApi from '@/services/qa';
 
-export default function DocumentDialogs() {
+export default function QADialogs() {
   const {
     open,
     setOpen,
@@ -24,7 +24,7 @@ export default function DocumentDialogs() {
       <DocumentsMutateDrawer
         key='documents-create'
         open={open === 'create'}
-        onOpenChange={() => setOpen('create')}
+        onOpenChange={() => setOpen(null)}
       />
 
       {currentRow && (
@@ -33,7 +33,7 @@ export default function DocumentDialogs() {
             key={`documents-update-${currentRow.id}`}
             open={open === 'update'}
             onOpenChange={() => {
-              setOpen('update');
+              setOpen(null);
               setTimeout(() => {
                 setCurrentRow(undefined);
               }, 500);
@@ -47,7 +47,7 @@ export default function DocumentDialogs() {
             open={open === 'delete'}
             isLoading={loading}
             onOpenChange={() => {
-              setOpen('delete');
+              setOpen(null);
               setTimeout(() => {
                 setCurrentRow(undefined);
               }, 500);
@@ -55,7 +55,7 @@ export default function DocumentDialogs() {
             handleConfirm={() => {
               setLoading(true);
               qaApi
-                .deleted(currentRow.question)
+                .deleted(currentRow.id)
                 .then((res) => {
                   if (res.code === 200 && res.data) {
                     setOpen(null);
@@ -63,7 +63,7 @@ export default function DocumentDialogs() {
                       setCurrentRow(undefined);
                     }, 500);
                     toast({
-                      title: 'Document deleted successfully',
+                      title: 'QA deleted successfully',
                       description: res.msg,
                     });
                   } else {
@@ -75,7 +75,7 @@ export default function DocumentDialogs() {
             title={`Delete this qa: ${currentRow.question} ?`}
             desc={
               <>
-                You are about to delete a document with the name{' '}
+                You are about to delete a qa with the name{' '}
                 <strong>{currentRow.question}</strong>. <br />
                 This action cannot be undone.
               </>
@@ -92,7 +92,7 @@ export default function DocumentDialogs() {
           open={open === 'multi-delete'}
           isLoading={loading}
           onOpenChange={() => {
-            setOpen('multi-delete');
+            setOpen(null);
           }}
           handleConfirm={() => {
             setLoading(true);
@@ -108,7 +108,6 @@ export default function DocumentDialogs() {
                     title: 'qa deleted successfully',
                     description: res.msg,
                   });
-                  refresh();
                 } else {
                   toast({ variant: 'destructive', content: res.msg });
                 }

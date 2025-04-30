@@ -24,6 +24,7 @@ export interface Prompts {
   recognition_docs_prompt: string;
   recognition_picture_prompt: string;
   recognition_audio_prompt: string;
+  qa_text_prompt: string;
 }
 
 export interface Config {

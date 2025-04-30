@@ -367,7 +367,7 @@ const RetrievalTesting = () => {
               </Button>
             </CollapsibleTrigger>
           </div>
-          <CollapsibleContent className='space-y-2'>
+          <CollapsibleContent className='space-y-2 px-2'>
             {retrievalTestingList.map((testing, i) => {
               return (
                 <div

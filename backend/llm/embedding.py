@@ -8,7 +8,7 @@ from sqlmodel import Session
 
 from backend.configure import Configure
 from backend.llm.util import setup, transform_keywords
-from backend.models import ChunkParams, Document
+from backend.models import QA, ChunkParams, Document
 from llama_index.core import SimpleDirectoryReader, Settings
 from llama_index.core.readers.string_iterable import StringIterableReader
 from llama_index.core.node_parser import SentenceSplitter, TokenTextSplitter
@@ -29,7 +29,7 @@ DEFAULT_SPLITTER = 'sentence'
 
 
 def embeddings_preview(chunk_params: ChunkParams) -> List[Chunk]:
-    nodes = do_embedding(chunk_params.model_dump(), str(uuid.uuid4()))
+    (qa_list,nodes) = do_embedding(chunk_params.model_dump(), str(uuid.uuid4()))
 
     results: List[Chunk] = []
     for (_, node) in enumerate(nodes):
@@ -40,7 +40,7 @@ def embeddings_preview(chunk_params: ChunkParams) -> List[Chunk]:
             "keywords": node.metadata.get('keywords')
         })
 
-    return results
+    return {"chunks":results, "qa_list":qa_list}
 
 
 def extract_and_save(doc: Document):
@@ -54,7 +54,7 @@ def extract_and_save(doc: Document):
 
     chunk_params = doc.chunk_params
     try:
-        nodes = do_embedding(chunk_params, doc_id=doc_id)
+        (qa_list,nodes) = do_embedding(chunk_params, doc_id=doc_id)
     except Exception as e:
         with Session(Configure.database.engine) as session:
             stmt = select(Document).where(Document.id == doc.id)
@@ -68,6 +68,15 @@ def extract_and_save(doc: Document):
     collection.delete(where={"_doc_id": doc_id})
 
     vector_store.add(nodes)
+
+    # save qa list
+    if qa_list is not None and len(qa_list) > 0:
+        db_qa_list = [QA(source='assistant', knowledge_id=doc.knowledge_id, doc_id=doc_id, question=qa['question'], answer=qa['answer']) for qa in qa_list]
+        for db_qa in db_qa_list:
+            with Session(Configure.database.engine) as session:
+                session.add(db_qa)
+                session.commit()
+                session.refresh(db_qa)
 
     # update to success
     with Session(Configure.database.engine) as session:
@@ -112,6 +121,19 @@ def do_embedding(chunk_params: ChunkParams, doc_id: str):
         nodes = files_reader(
             Settings.llm, pictures, recognition_pictures_prompt)
 
+    # qa 
+    qa_list = []
+    enable_qa  = chunk_params.get(
+        'enable_qa', False) if chunk_params else False
+    
+    if enable_qa:
+        qa_num  = chunk_params.get(
+        'qa_num', 3) if chunk_params else 3
+
+        qa_text_prompt  = chunk_params.get(
+        'qa_text_prompt', prompts.DEFAULT_TEXT_QA_PROMPT) if chunk_params else prompts.DEFAULT_TEXT_QA_PROMPT
+        qa_list = do_qa_extract(Settings.llm, nodes=nodes,nums=qa_num, prompt=qa_text_prompt)
+
     # setup chunk params
     chunk_size = chunk_params.get(
         'chunk_size', DEFAULT_CHUNK_SIZE) if chunk_params else DEFAULT_CHUNK_SIZE
@@ -136,11 +158,12 @@ def do_embedding(chunk_params: ChunkParams, doc_id: str):
     nodes = splitter.get_nodes_from_documents(nodes)
     nodes = Settings.embed_model(nodes)
 
+
     keyword_index = do_extract_keywords(chunk_params=chunk_params, nodes=nodes)
     nodes = AppendMetadataTransformComponent(
         doc_id=doc_id, keyword_index=keyword_index)(nodes=nodes)
 
-    return nodes
+    return (qa_list,nodes)
 
 
 def do_extract_keywords(chunk_params: ChunkParams, nodes: List[Node]):
@@ -167,11 +190,19 @@ def files_reader(llm: LLM, files: list[str], prompt: Optional[str] = None) -> Li
         [node.text for node in nodes]))
 
     res = llm.chat(
-        messages=[system, content], temperature=0.0, max_tokens=1000)
+        messages=[system, content], temperature=0.0, max_tokens=20000)
     content = res.message.content
 
     return [Node(text=content)]
 
+def do_qa_extract(llm: LLM,nodes:List[Node], nums:int, prompt:str):
+    content = "\n".join([node.text for node in nodes])
+    system = ChatMessage(role="system", content=PromptTemplate(prompt).format(nums=nums))
+    content = ChatMessage(role="user", content=content)
+
+    res = llm.chat(
+        messages=[system, content], temperature=0.0, max_tokens=20000)
+    return json.loads(res.message.content.replace('```','').replace('json',''))
 
 class AppendMetadataTransformComponent(TransformComponent, BaseModel):
 

@@ -18,7 +18,7 @@ export default function DocumentsPrimaryButtons() {
           setCurrentRow(undefined);
         }}
       >
-        <span>Import</span> <IconDownload size={18} />
+        <IconDownload size={18} /> <span>Import</span>
       </Button>
       <Button
         size='sm'
@@ -28,7 +28,7 @@ export default function DocumentsPrimaryButtons() {
           setCurrentRow(undefined);
         }}
       >
-        <span>Create</span> <IconPlus size={18} />
+        <IconPlus size={18} /> <span>Create</span>
       </Button>
       <Button
         size='sm'
@@ -37,7 +37,8 @@ export default function DocumentsPrimaryButtons() {
           router.push(`${pathname}/multi-model-extraction`);
         }}
       >
-        <span>Multi-Modal Extract</span> <IconPlus size={18} />
+        <IconPlus size={18} />
+        <span>Multi-Modal Extract</span>
       </Button>
     </div>
   );

@@ -17,6 +17,10 @@ export type ChunkParams = {
   recognition_picture_prompt?: string;
   medias?: string[];
   recognition_audio_prompt?: string;
+
+  enable_qa?: boolean;
+  qa_num?: number;
+  qa_text_prompt?: string;
 };
 
 export type Doc = {
@@ -27,6 +31,11 @@ export type Doc = {
   knowledge_id: string;
   status: 'pending' | 'success' | 'error';
   error_msg: string;
+};
+
+export type PreviewResult = {
+  chunks: Chunk[];
+  qa_list: { question: string; answer: string }[];
 };
 
 const useDocApi = () => {
@@ -148,7 +157,7 @@ const useDocApi = () => {
     });
   };
 
-  const preview = (chunk_params: ChunkParams): Promise<R<Chunk[]>> => {
+  const preview = (chunk_params: ChunkParams): Promise<R<PreviewResult>> => {
     return fetch(`/backend/doc/preview`, {
       method: 'POST',
       body: JSON.stringify(chunk_params),

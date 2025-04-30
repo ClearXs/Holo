@@ -168,7 +168,6 @@ export default function Apps() {
                   </label>
                 </div>
                 <div className='flex flex-row'>
-                  <div></div>
                   <Popover>
                     <PopoverTrigger asChild>
                       <Button

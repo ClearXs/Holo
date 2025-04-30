@@ -16,8 +16,8 @@ import ChunkList, {
 import ChunkHeader from '@/features/chunk/components/chunk-header';
 import { Separator } from '@/components/ui/separator';
 import { IconTrash } from '@tabler/icons-react';
-import Spinner from '@/components/spinner';
 import { Knowledge } from '@/services/knowledge';
+import { ListSkeleton } from '@/components/list-skeleton';
 
 export default function ChunkPage() {
   const knowledge = useKnowledgeStore((state) => state.knowledge);
@@ -93,7 +93,7 @@ const ChunkPanel: React.FC<ChunkPanelProps> = ({
     <div className='p-2 w-full h-full'>
       <ChunkHeader doc={currentDoc}>
         <div className='ml-auto flex flex-row gap-2'>
-          <Button size='sm' variant='outline'>
+          <Button size='sm'>
             <PlusIcon />
             Add Chunk
           </Button>
@@ -104,30 +104,34 @@ const ChunkPanel: React.FC<ChunkPanelProps> = ({
         </div>
       </ChunkHeader>
       <div className='mt-4 flex flex-row gap-2'>
-        <ChunkList
-          className='flex-[5] overflow-y-auto max-h-[50%]'
-          chunks={chunks}
-          getChunkListApi={(api) => (chunkListApiRef.current = api)}
-          edit
-          loadData={loadData}
-          onChange={(chunk) => {
-            return chunkApi
-              .update(knowledge.id, currentDoc.id, chunk)
-              .then((res) => {
-                if (res.code === 200 && res.data) {
-                  toast({ title: 'Update Chunk Successful' });
-                  return true;
-                } else {
-                  toast({
-                    variant: 'destructive',
-                    title: 'Failed Update Chunk',
-                    description: res.msg,
-                  });
-                  return false;
-                }
-              });
-          }}
-        />
+        {loading ? (
+          <ListSkeleton variant='with-checkbox' />
+        ) : (
+          <ChunkList
+            className='flex-[5] overflow-y-auto max-h-[50%]'
+            chunks={chunks}
+            getChunkListApi={(api) => (chunkListApiRef.current = api)}
+            edit
+            loadData={loadData}
+            onChange={(chunk) => {
+              return chunkApi
+                .update(knowledge.id, currentDoc.id, chunk)
+                .then((res) => {
+                  if (res.code === 200 && res.data) {
+                    toast({ title: 'Update Chunk Successful' });
+                    return true;
+                  } else {
+                    toast({
+                      variant: 'destructive',
+                      title: 'Failed Update Chunk',
+                      description: res.msg,
+                    });
+                    return false;
+                  }
+                });
+            }}
+          />
+        )}
         <Separator orientation='vertical' />
         <div className='flex-[1]'>
           <p className='scroll-m-20 text-lg font-semibold tracking-tight'>
@@ -148,7 +152,6 @@ const ChunkPanel: React.FC<ChunkPanelProps> = ({
             </div>
           </div>
         </div>
-        <Spinner loading={loading}></Spinner>
       </div>
     </div>
   );

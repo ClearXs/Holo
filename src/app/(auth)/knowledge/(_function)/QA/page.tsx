@@ -7,7 +7,7 @@ export default function QAPage() {
   const knowledge = useKnowledgeStore((state) => state.knowledge);
 
   return (
-    <div className='h-full w-full'>
+    <div className='w-full p-2'>
       <QATable knowledge_id={knowledge?.id} />
     </div>
   );

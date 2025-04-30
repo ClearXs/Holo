@@ -1,11 +1,12 @@
 import { DotsHorizontalIcon } from '@radix-ui/react-icons';
 import { Row } from '@tanstack/react-table';
-import { IconTrash } from '@tabler/icons-react';
+import { IconSettings, IconTrash } from '@tabler/icons-react';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuShortcut,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
@@ -35,7 +36,20 @@ export function DataTableRowActions<TData>({
         <DropdownMenuItem
           className='cursor-pointer bg-red-50'
           onClick={() => {
-            setCurrentRow(row);
+            setCurrentRow(row.original);
+            setOpen('update');
+          }}
+        >
+          Update
+          <DropdownMenuShortcut>
+            <IconSettings size={16} />
+          </DropdownMenuShortcut>
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem
+          className='cursor-pointer bg-red-50'
+          onClick={() => {
+            setCurrentRow(row.original);
             setOpen('delete');
           }}
         >

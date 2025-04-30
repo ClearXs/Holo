@@ -70,12 +70,12 @@ const useQaApi = () => {
     return fetch(`/backend/qa/multi_delete`, {
       method: 'DELETE',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ qa_ids }),
+      body: JSON.stringify(qa_ids),
     }).then((res) => res.json());
   };
 
-  const random = (num: number): Promise<R<QA[]>> => {
-    return fetch(`/backend/qa/random?num=${num}`, {
+  const random = (limit: number): Promise<R<QA[]>> => {
+    return fetch(`/backend/qa/random?limit=${limit}`, {
       method: 'GET',
       headers: { 'content-type': 'application/json' },
     }).then((res) => res.json());

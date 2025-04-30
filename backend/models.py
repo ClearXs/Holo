@@ -49,13 +49,26 @@ class ChunkParams(BaseModel):
     model: str
     embeddings_model: str
     keyword_prompt: Optional[str] = None
+
+    # chunk_method = text
     text: Optional[str] = None
+
+    # chunk_method = docs
     docs: Optional[List[str]] = None
     recognition_docs_prompt: Optional[str] = None
+
+    # chunk_method = picture
     pictures: Optional[List[str]] = None
     recognition_picture_prompt: Optional[str] = None
+
+    # chunk_method = media
     medias: Optional[List[str]] = None
     recognition_audio_prompt: Optional[str] = None
+
+    # qa
+    enable_qa : Optional[bool] = None
+    qa_num: Optional[int] = None
+    qa_text_prompt: Optional[str] = None
 
 
 class KnowledgeSettings(BaseModel):
@@ -234,6 +247,7 @@ class QABase(SQLModel):
     question: str = Field(nullable=False)
     answer: str = Field(nullable=False)
     knowledge_id: uuid.UUID = Field(foreign_key="knowledge.id")
+    doc_id: uuid.UUID | None = Field(nullable=True, foreign_key="document.id")
     source: str = Field(nullable=False)
     create_at: int = Field(
         default_factory=generate_datetime_now)
