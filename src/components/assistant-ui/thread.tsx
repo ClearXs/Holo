@@ -37,7 +37,7 @@ export const Thread: FC = () => {
       }}
     >
       <ThreadPrimitive.Viewport className='flex h-full flex-col items-center scroll-smooth bg-inherit px-4 pt-8'>
-        <ThreadWelcome />
+        {/* <ThreadWelcome /> */}
 
         <ThreadPrimitive.Messages
           components={{

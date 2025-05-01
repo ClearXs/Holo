@@ -43,14 +43,14 @@ export const sidebarData: SidebarData = {
           icon: ChatBubbleIcon,
         },
         {
-          title: 'Knowledge',
-          url: '/knowledge',
-          icon: IconFile,
-        },
-        {
           title: 'Retrieval',
           url: '/retrieval',
           icon: IconSearch,
+        },
+        {
+          title: 'Knowledge',
+          url: '/knowledge',
+          icon: IconFile,
         },
       ],
     },

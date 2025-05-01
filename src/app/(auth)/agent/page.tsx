@@ -19,23 +19,27 @@ import {
   CompositeAttachmentAdapter,
   SimpleImageAttachmentAdapter,
   SimpleTextAttachmentAdapter,
+  ThreadPrimitive,
   useComposerRuntime,
   useLocalRuntime,
   useThreadListItem,
   WebSpeechSynthesisAdapter,
 } from '@assistant-ui/react';
 import { ChevronDown, Sliders } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { FC, useEffect, useState } from 'react';
 import useChatOptionsStore from './chat-options-store';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import ChatOptionsForm from './chat-options-form';
 import useStreamChatModelAdapter from '@/features/chat/stream-chat-model-adapter';
+import useQASuggestionAdapter from '@/features/chat/qa-suggestion-adapter';
+import { TooltipIconButton } from '@/components/assistant-ui/tooltip-icon-button';
 
 export default function Agent() {
   const StreamChatModelAdapter = useStreamChatModelAdapter();
+  const qaSuggestionAdapter = useQASuggestionAdapter();
   const runtime = useLocalRuntime(StreamChatModelAdapter, {
     cloud: new AssistantCloud({
-      baseUrl: 'http://192.168.1.24:3000/backend',
+      baseUrl: 'http://192.168.1.120:3000/backend',
       authToken: () =>
         new Promise((resolve) =>
           resolve(
@@ -49,6 +53,7 @@ export default function Agent() {
         new SimpleTextAttachmentAdapter(),
       ]),
       speech: new WebSpeechSynthesisAdapter(),
+      suggestion: qaSuggestionAdapter,
     },
   });
 
@@ -173,6 +178,46 @@ const ThreadAgent = () => {
         </div>
         <Thread />
       </div>
+    </div>
+  );
+};
+
+const ThreadWelcome: FC = () => {
+  return (
+    <ThreadPrimitive.Empty>
+      <div className='flex w-full max-w-[var(--thread-max-width)] flex-grow flex-col'>
+        <div className='flex w-full flex-grow flex-col items-center justify-center'>
+          <p className='mt-4 font-medium'>How can I help you today?</p>
+        </div>
+        <ThreadWelcomeSuggestions />
+      </div>
+    </ThreadPrimitive.Empty>
+  );
+};
+
+const ThreadWelcomeSuggestions: FC = () => {
+  return (
+    <div className='mt-3 flex w-full items-stretch justify-center gap-4'>
+      <ThreadPrimitive.Suggestion
+        className='hover:bg-muted/80 flex max-w-sm grow basis-0 flex-col items-center justify-center rounded-lg border p-3 transition-colors ease-in'
+        prompt='What is the weather in Tokyo?'
+        method='replace'
+        autoSend
+      >
+        <span className='line-clamp-2 text-ellipsis text-sm font-semibold'>
+          What is the weather in Tokyo?
+        </span>
+      </ThreadPrimitive.Suggestion>
+      <ThreadPrimitive.Suggestion
+        className='hover:bg-muted/80 flex max-w-sm grow basis-0 flex-col items-center justify-center rounded-lg border p-3 transition-colors ease-in'
+        prompt='What is assistant-ui?'
+        method='replace'
+        autoSend
+      >
+        <span className='line-clamp-2 text-ellipsis text-sm font-semibold'>
+          What is assistant-ui?
+        </span>
+      </ThreadPrimitive.Suggestion>
     </div>
   );
 };
