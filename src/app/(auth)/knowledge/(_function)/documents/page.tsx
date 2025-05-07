@@ -5,8 +5,6 @@ import { useEffect, useState } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import useKnowledgeStore from '@/store/knowledge';
 import Documents from '@/features/document/Doc';
-import { Dock, DockIcon } from '@/components/magicui/dock';
-import { IconRefresh } from '@tabler/icons-react';
 
 export default function DocumentPage() {
   const docApi = useDocApi();

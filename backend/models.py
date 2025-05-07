@@ -66,7 +66,7 @@ class ChunkParams(BaseModel):
     recognition_audio_prompt: Optional[str] = None
 
     # qa
-    enable_qa : Optional[bool] = None
+    enable_qa: Optional[bool] = None
     qa_num: Optional[int] = None
     qa_text_prompt: Optional[str] = None
 
@@ -84,6 +84,7 @@ class KnowledgeBase(SQLModel):
     key: str = Field(nullable=False)
     name: str = Field(nullable=False)
     description: str = Field(nullable=False)
+    category: str = Field(nullable=False, default='default')
     settings: KnowledgeSettings | None = Field(
         default=None, sa_column=Column(JSON))
     create_at: int = Field(

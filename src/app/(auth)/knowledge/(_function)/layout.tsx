@@ -18,9 +18,13 @@ import {
   ReaderIcon,
   TargetIcon,
 } from '@radix-ui/react-icons';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
-import { IconBrandDatabricks } from '@tabler/icons-react';
+import {
+  IconBrandDatabricks,
+  IconChartBubbleFilled,
+  IconSchema,
+} from '@tabler/icons-react';
 import dayjs from 'dayjs';
 import { Separator } from '@/components/ui/separator';
 
@@ -29,6 +33,11 @@ const documentSideNavItems: SidebarNavProps['items'] = [
     key: 'documents',
     title: 'Documents',
     icon: <ReaderIcon />,
+  },
+  {
+    key: 'schema',
+    title: 'Schema',
+    icon: <IconSchema />,
   },
   {
     key: 'retrieval-testing',
@@ -46,6 +55,11 @@ const documentSideNavItems: SidebarNavProps['items'] = [
     icon: <MessageCircleQuestion />,
   },
   {
+    key: 'visualization',
+    title: 'Visualization',
+    icon: <IconChartBubbleFilled />,
+  },
+  {
     key: 'settings',
     title: 'Settings',
     icon: <GearIcon />,
@@ -57,7 +71,7 @@ type BreadcrumbNav = {
   name: string;
 };
 
-export default function DocumentLayout({
+export default function KnowledgeLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
@@ -72,6 +86,19 @@ export default function DocumentLayout({
   const [breadcrumbNav, setBreadcrumbNav] = useState<
     (BreadcrumbNav | undefined)[]
   >(new Array<BreadcrumbNav>(4));
+
+  const sideNav = useMemo(() => {
+    return documentSideNavItems.filter((item) => {
+      if (item.key === 'visualization' || item.key === 'schema') {
+        if (knowledge?.category === 'graph') {
+          return true;
+        }
+        return false;
+      }
+
+      return true;
+    });
+  }, [knowledge]);
 
   useEffect(() => {
     if (knowledge === undefined) {
@@ -187,7 +214,7 @@ export default function DocumentLayout({
             </div>
             <Separator />
             <SidebarNav
-              items={documentSideNavItems}
+              items={sideNav}
               selectKey={selectNavKey}
               onSelectKey={(key) => {
                 setSelectNavKey(key);

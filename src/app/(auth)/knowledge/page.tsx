@@ -35,7 +35,9 @@ import KnowledgeDeleteDialog from '@/features/knowledge/components/knowledge-del
 import useKnowledgeStore from '@/store/knowledge';
 import dayjs from 'dayjs';
 import { useSidebar } from '@/components/ui/sidebar';
-import { CardGridSkeleton } from '@/components/card-grid-skeleton';
+import CardSkeleton from '@/components/card-skeleton';
+import { Badge } from '@/components/ui/badge';
+import KnowledgeCreation from '@/features/knowledge/components/knowledge-creation';
 
 export default function Apps() {
   const [sort, setSort] = useState('ascending');
@@ -43,7 +45,9 @@ export default function Apps() {
   const knowledgeApi = useKnowledgeApi();
   const [knowledgeList, setKnowledgeList] = useState<Knowledge[]>([]);
   const [loading, setLoading] = useState(false);
-  const [open, setOpen] = useState<'form' | 'delete' | undefined>(undefined);
+  const [open, setOpen] = useState<'form' | 'delete' | 'creation' | undefined>(
+    undefined
+  );
   const [currentRow, setCurrentRow] = useState<Knowledge | undefined>(
     undefined
   );
@@ -84,7 +88,13 @@ export default function Apps() {
           </p>
         </div>
         <div className='flex gap-2'>
-          <Button onClick={() => setOpen('form')} variant='outline'>
+          <Button
+            onClick={() => {
+              setOpen('creation');
+              setCurrentRow(undefined);
+            }}
+            variant='outline'
+          >
             <IconPlus /> <span>Create</span>
           </Button>
         </div>
@@ -134,7 +144,7 @@ export default function Apps() {
         <ul className='faded-bottom no-scrollbar grid gap-4 overflow-auto pb-16 pt-4 md:grid-cols-2 lg:grid-cols-4'>
           {loading === true ? (
             <>
-              <CardGridSkeleton />
+              <CardSkeleton />
             </>
           ) : (
             knowledgeList.map((knowledge) => (
@@ -149,14 +159,19 @@ export default function Apps() {
                   }
                 }}
               >
-                <div className='mb-2 flex items-center flex-row gap-2'>
+                <div className='mb-2 flex items-center flex-row gap-2 w-full'>
                   <div
                     className={`flex size-10 items-center justify-center rounded-lg bg-muted p-2`}
                   >
                     <IconBook />
                   </div>
-                  <div className='flex flex-col gap-1'>
-                    <label className='font-medium'>{knowledge.name}</label>
+                  <div className='flex flex-col gap-1 w-full'>
+                    <div className='flex items-center flex-row w-full'>
+                      <label className='font-medium'>{knowledge.name}</label>
+                      <label className='ml-auto'>
+                        <Badge>{knowledge.category}</Badge>
+                      </label>
+                    </div>
                     <label className='text-[0.8rem] text-muted-foreground'>
                       {dayjs(knowledge.create_at).format('YYYY-MM-DD HH:mm:ss')}
                     </label>
@@ -231,6 +246,15 @@ export default function Apps() {
         onFinish={() => {
           loadData();
           closeDialog(false);
+        }}
+      />
+
+      <KnowledgeCreation
+        open={open === 'creation'}
+        onOpenChange={closeDialog}
+        onChoose={(type) => {
+          setCurrentRow({ category: type } as Knowledge);
+          setOpen('form');
         }}
       />
     </div>

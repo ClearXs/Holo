@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import {
   Form,
   FormControl,
+  FormDescription,
   FormField,
   FormItem,
   FormLabel,
@@ -35,6 +36,7 @@ interface Props {
 }
 
 const formSchema = z.object({
+  category: z.string(),
   name: z.string().min(1, 'Name is required.'),
   key: z.string().min(1),
   description: z.string().optional(),
@@ -47,7 +49,7 @@ export function KnowledgeFormDrawer({
   currentRow,
   onFinish,
 }: Props) {
-  const isUpdate = !!currentRow;
+  const isUpdate = (!!currentRow && !!currentRow.id) || false;
 
   const form = useForm<KnowledgeForm>({
     resolver: zodResolver(formSchema),
@@ -113,6 +115,22 @@ export function KnowledgeFormDrawer({
             onSubmit={form.handleSubmit(onSubmit)}
             className='flex-1 space-y-5'
           >
+            <FormField
+              control={form.control}
+              name='category'
+              render={({ field }) => (
+                <FormItem className='space-y-1'>
+                  <FormLabel>Category</FormLabel>
+                  <FormControl>
+                    <Input {...field} disabled />
+                  </FormControl>
+                  <FormMessage />
+                  <FormDescription>
+                    Base on {currentRow?.category} category
+                  </FormDescription>
+                </FormItem>
+              )}
+            />
             <FormField
               control={form.control}
               name='name'

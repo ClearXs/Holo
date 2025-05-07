@@ -15,6 +15,7 @@ export type Knowledge = {
   key: string;
   name: string;
   description: string;
+  category: 'default' | 'graph';
   settings: KnowledgeSettings;
   create_at: number;
 };

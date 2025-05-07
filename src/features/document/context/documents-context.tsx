@@ -8,7 +8,8 @@ type DocumentsDialogType =
   | 'delete'
   | 'import'
   | 'multi-delete'
-  | 'extract';
+  | 'extract'
+  | 'graph-create';
 
 export interface DocumentsContextType {
   open: DocumentsDialogType | null;
