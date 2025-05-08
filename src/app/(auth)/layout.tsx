@@ -15,6 +15,7 @@ import { LLMProvider } from '@/context/llm-context';
 import useModelStore from '@/store/model';
 import useConfigApi from '@/services/config';
 import useConfigStore from '@/store/config';
+import useUserStore from '@/store/user';
 
 export default function RootLayout({
   children,
@@ -35,9 +36,10 @@ const Layout: React.FC<
 > = ({ children }) => {
   const [progress, setProgress] = useState(10);
   const [initial, setInitial] = useState<boolean>(false);
-  const [loadModels, setLoadModels] = useState<boolean>(false);
-  const [loadConfig, setLoadConfig] = useState<boolean>(false);
-  const [loadPrompts, setLoadPrompts] = useState<boolean>(false);
+  const [loading4User, setLoadingUser] = useState<boolean>(false);
+  const [loading4Models, setLoading4Models] = useState<boolean>(false);
+  const [loading4Config, setLoading4Config] = useState<boolean>(false);
+  const [loading4Prompts, setLoading4Prompts] = useState<boolean>(false);
 
   const llmApi = useLLMApi();
   const configApi = useConfigApi();
@@ -45,63 +47,121 @@ const Layout: React.FC<
   const setModels = useModelStore((state) => state.setModels);
   const setVendors = useModelStore((state) => state.setVendors);
   const setConfig = useConfigStore((state) => state.setConfig);
+  const setUser = useUserStore((state) => state.setUser);
+
+  const loadUser = async (onStart?: () => void, onFinish?: () => void) => {
+    setLoadingUser(true);
+    onStart?.();
+    try {
+      const result = await fetch('/api/oauth2/userinfo').then((res) =>
+        res.json()
+      );
+      const { code, message, data } = result;
+      if (code === 200) {
+        setUser(data);
+      } else {
+        toast({ variant: 'destructive', title: message });
+      }
+    } finally {
+      setLoadingUser(false);
+      onFinish?.();
+    }
+  };
+
+  const loadModels = async (onStart?: () => void, onFinish?: () => void) => {
+    setLoading4Models(true);
+    onStart?.();
+    try {
+      const res = await llmApi.listModels();
+      if (res.code === 200) {
+        setModels(res.data);
+      } else {
+        toast({
+          variant: 'destructive',
+          title: 'Error',
+          description: res.msg,
+        });
+      }
+    } finally {
+      setLoading4Models(false);
+      onFinish?.();
+    }
+  };
+
+  const loadVendors = async (onStart?: () => void, onFinish?: () => void) => {
+    setLoading4Prompts(true);
+    onStart?.();
+    try {
+      const res = await llmApi.listVendors();
+      if (res.code === 200) {
+        setVendors(res.data);
+      } else {
+        toast({
+          variant: 'destructive',
+          title: 'Error',
+          description: res.msg,
+        });
+      }
+    } finally {
+      setLoading4Prompts(false);
+      onFinish?.();
+    }
+  };
+
+  const loadConfig = async (onStart?: () => void, onFinish?: () => void) => {
+    setLoading4Config(true);
+    onStart?.();
+    try {
+      const res = await configApi.read();
+      if (res.code === 200) {
+        setConfig(res.data);
+      } else {
+        toast({
+          variant: 'destructive',
+          title: 'Error',
+          description: res.msg,
+        });
+      }
+    } finally {
+      setLoading4Config(false);
+      onFinish?.();
+    }
+  };
 
   useEffect(() => {
     // first step load available models
-    setLoadModels(true);
-    setProgress(20);
-    llmApi
-      .listModels()
-      .then((res) => {
-        if (res.code === 200) {
-          setModels(res.data);
-          return llmApi.listVendors().then();
-        } else {
-          toast({
-            variant: 'destructive',
-            title: 'Error',
-            description: res.msg,
-          });
-        }
-      })
-      .then((res) => {
-        if (res?.code === 200) {
-          setVendors(res?.data);
-          setLoadModels(false);
-          setProgress(40);
-          setLoadConfig(true);
-          return configApi.read().then();
-        } else {
-          toast({
-            variant: 'destructive',
-            title: 'Error',
-            description: res?.msg,
-          });
-        }
-      })
-      .then((res) => {
-        if (res?.code === 200) {
-          setConfig(res.data);
-          setLoadConfig(false);
-          setProgress(60);
-          setLoadPrompts(true);
-          const a3 = setTimeout(() => {
-            setProgress(100);
-          }, 600);
-          const processInterval = setTimeout(() => {
-            setInitial(true);
-            clearTimeout(a3);
-            clearTimeout(processInterval);
-          }, 1000);
-        } else {
-          toast({
-            variant: 'destructive',
-            title: 'Error',
-            description: res?.msg,
-          });
-        }
-      })
-      .finally(() => setLoadPrompts(false));
+
+    async function loadAll() {
+      try {
+        await loadUser(
+          () => setProgress(0),
+          () => setProgress(20)
+        );
+
+        await loadModels(
+          () => setProgress(20),
+          () => setProgress(40)
+        );
+
+        await loadVendors(
+          () => setProgress(40),
+          () => setProgress(60)
+        );
+
+        await loadConfig(
+          () => setProgress(60),
+          () => setProgress(80)
+        );
+
+        setProgress(100);
+
+        setInitial(true);
+      } catch (err) {
+        toast({ variant: 'destructive', title: err });
+      }
+    }
+
+    loadAll();
   }, []);
 
   return initial ? (
@@ -123,13 +183,16 @@ const Layout: React.FC<
   ) : (
     <div className='h-full w-full justify-center items-center flex flex-col gap-2'>
       <Progress className='w-[20%] h-4' value={progress}></Progress>
-      {loadModels && (
+      {loading4User && (
+        <span className='truncate text-sm font-medium'>load user</span>
+      )}
+      {loading4Models && (
         <span className='truncate text-sm font-medium'>load models</span>
       )}
-      {loadConfig && (
+      {loading4Config && (
         <span className='truncate text-sm font-medium'>load config</span>
       )}
-      {loadPrompts && (
+      {loading4Prompts && (
         <span className='truncate text-sm font-medium'>load prompts</span>
       )}
     </div>
