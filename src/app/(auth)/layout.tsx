@@ -16,6 +16,8 @@ import useModelStore from '@/store/model';
 import useConfigApi from '@/services/config';
 import useConfigStore from '@/store/config';
 import useUserStore from '@/store/user';
+import Cookies from 'js-cookie';
+import * as auth from '@/constant/auth';
 
 export default function RootLayout({
   children,
@@ -48,6 +50,25 @@ const Layout: React.FC<
   const setVendors = useModelStore((state) => state.setVendors);
   const setConfig = useConfigStore((state) => state.setConfig);
   const setUser = useUserStore((state) => state.setUser);
+  const user = useUserStore((state) => state.user);
+
+  const handleLogout = async () => {
+    // remove token and authentication
+    try {
+      const result = await fetch('/api/oauth2/logout').then((res) =>
+        res.json()
+      );
+      const { code, message } = result;
+      if (code === 200) {
+        setUser(null);
+        Cookies.remove(auth.Authentication);
+        Cookies.remove(auth.Token);
+      } else {
+        toast({ variant: 'destructive', title: message });
+      }
+    } finally {
+    }
+  };
 
   const loadUser = async (onStart?: () => void, onFinish?: () => void) => {
     setLoadingUser(true);
@@ -138,26 +159,17 @@ const Layout: React.FC<
           () => setProgress(20)
         );
 
-        await loadModels(
-          () => setProgress(20),
-          () => setProgress(40)
-        );
+        await loadModels(() => setProgress(40));
 
-        await loadVendors(
-          () => setProgress(40),
-          () => setProgress(60)
-        );
+        await loadVendors(() => setProgress(60));
 
-        await loadConfig(
-          () => setProgress(60),
-          () => setProgress(80)
-        );
+        await loadConfig(() => setProgress(80));
 
         setProgress(100);
 
         setInitial(true);
       } catch (err) {
-        toast({ variant: 'destructive', title: err });
+        toast({ variant: 'destructive', title: String(err) });
       }
     }
 
@@ -167,13 +179,27 @@ const Layout: React.FC<
   return initial ? (
     <SearchProvider>
       <SidebarProvider>
-        <AppSidebar />
+        <AppSidebar
+          onLogout={handleLogout}
+          user={{
+            name: user!.username,
+            email: user!.email,
+            avatar: user!.avatar,
+          }}
+        />
         <main className='flex flex-col w-full'>
           <Header>
             <Search />
             <div className='ml-auto flex items-center space-x-4'>
               <ThemeSwitch />
-              <ProfileDropdown />
+              <ProfileDropdown
+                onLogout={handleLogout}
+                user={{
+                  name: user!.username,
+                  email: user!.email,
+                  avatar: user!.avatar,
+                }}
+              />
             </div>
           </Header>
           {children}

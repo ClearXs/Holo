@@ -11,11 +11,6 @@ import { AudioWaveform, Command, GalleryVerticalEnd } from 'lucide-react';
 import { Anthropic } from 'developer-icons';
 
 export const sidebarData: SidebarData = {
-  user: {
-    name: 'satnaing',
-    email: 'satnaingdev@gmail.com',
-    avatar: '/avatars/shadcn.jpg',
-  },
   teams: [
     {
       name: 'Holo',

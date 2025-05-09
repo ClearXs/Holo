@@ -1,6 +1,5 @@
 export async function POST(request: Request) {
   const formdata = await request.json();
-
   return fetch('http://localhost:8600/auth/login', {
     method: 'POST',
     headers: {

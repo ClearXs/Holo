@@ -24,15 +24,17 @@ import {
   useSidebar,
 } from '@/components/ui/sidebar';
 
-export function NavUser({
-  user,
-}: {
+export type NavUserProps = {
   user: {
     name: string;
     email: string;
     avatar: string;
   };
-}) {
+
+  onLogout?: () => void;
+};
+
+export function NavUser({ user, onLogout }: NavUserProps) {
   const { isMobile } = useSidebar();
 
   return (
@@ -102,7 +104,7 @@ export function NavUser({
               </DropdownMenuItem>
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
-            <DropdownMenuItem>
+            <DropdownMenuItem onClick={onLogout}>
               <LogOut />
               Log out
             </DropdownMenuItem>

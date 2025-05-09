@@ -1,9 +1,9 @@
 import * as auth from '@/constant/auth';
 import { NextRequest } from 'next/server';
 
-export default async function GET(request: NextRequest) {
+export async function GET(request: NextRequest) {
   const token = request.cookies.get(auth.Token);
-  fetch('http://localhost:8600/auth/current-user', {
+  return fetch('http://localhost:8600/auth/userinfo', {
     method: 'GET',
     headers: {
       'Content-Type': 'application/json',
