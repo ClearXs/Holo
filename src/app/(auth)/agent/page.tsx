@@ -32,14 +32,13 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import ChatOptionsForm from './chat-options-form';
 import useStreamChatModelAdapter from '@/features/chat/stream-chat-model-adapter';
 import useQASuggestionAdapter from '@/features/chat/qa-suggestion-adapter';
-import { TooltipIconButton } from '@/components/assistant-ui/tooltip-icon-button';
 
 export default function Agent() {
   const StreamChatModelAdapter = useStreamChatModelAdapter();
   const qaSuggestionAdapter = useQASuggestionAdapter();
   const runtime = useLocalRuntime(StreamChatModelAdapter, {
     cloud: new AssistantCloud({
-      baseUrl: 'http://192.168.1.120:3000/backend',
+      baseUrl: 'http://localhost:3000/backend',
       authToken: () =>
         new Promise((resolve) =>
           resolve(

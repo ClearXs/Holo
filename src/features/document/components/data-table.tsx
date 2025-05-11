@@ -24,7 +24,6 @@ import {
 import { DataTablePagination } from '../components/data-table-pagination';
 import { DataTableToolbar } from '../components/data-table-toolbar';
 import { useDocuments } from '../context/documents-context';
-import Spinner from '@/components/spinner';
 import { TableSkeleton } from '@/components/table-skeleton';
 
 interface DataTableProps<TData, TValue> {

@@ -1,6 +1,6 @@
 export async function POST(request: Request) {
   const formdata = await request.json();
-  return fetch('http://localhost:8600/auth/login', {
+  return fetch('https://outline.allio.cc/turbo-api/auth/login', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',

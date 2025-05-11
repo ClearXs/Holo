@@ -95,6 +95,10 @@ def is_audio(filename: str) -> bool:
     return filename.endswith(('.mp3', '.wav', '.aac', '.flac', '.ogg', '.wma'))
 
 
+def is_document(filename: str) -> bool:
+    return filename.endswith(('.pdf', '.doc', '.docx', '.xls', '.xlsx', '.ppt', '.pptx', '.txt'))
+
+
 def transform_keywords(keyword_index: KeywordTableIndex):
     id_keywords_map = {}
     for keyword, id_set in keyword_index.index_struct.table.items():

@@ -138,9 +138,9 @@ const MultiModalInformationExtraction = ({
       };
 
       if (status === 'success') {
-        const docs = form.getValues('medias');
-        docs.push(result.result!);
-        form.setValue('medias', docs);
+        const medias = form.getValues('medias');
+        medias.push(result.result!);
+        form.setValue('medias', medias);
       }
       return result;
     },
@@ -185,10 +185,10 @@ const MultiModalInformationExtraction = ({
   getExtractionApi?.(api);
 
   return (
-    <ResizablePanelGroup direction='horizontal'>
+    <ResizablePanelGroup direction='horizontal' className='h-full'>
       <ResizablePanel defaultSize={40}>
-        <div className='flex flex-col gap-2 p-2'>
-          <ScrollArea className='-mx-1 p-4 faded-bottom scroll-smooth h-[28rem]'>
+        <div className='flex flex-col gap-2 p-2 h-full'>
+          <ScrollArea className='-mx-1 p-4 faded-bottom scroll-smooth'>
             <Form {...form}>
               <form
                 id='picture-form'
@@ -200,7 +200,7 @@ const MultiModalInformationExtraction = ({
                   name='medias'
                   render={({ field }) => (
                     <FormItem className='space-y-1'>
-                      <FormLabel>docs</FormLabel>
+                      <FormLabel>medias</FormLabel>
                       <FormControl>
                         <div className='not-prose flex flex-col gap-4'>
                           <Dropzone {...dropzone}>
@@ -283,7 +283,7 @@ const MultiModalInformationExtraction = ({
                 />
                 <FormField
                   control={form.control}
-                  name='recognition_picture_prompt'
+                  name='recognition_audio_prompt'
                   render={({ field }) => (
                     <FormItem className='space-y-1'>
                       <FormLabel>recognition medias prompt</FormLabel>
@@ -396,7 +396,7 @@ const MultiModalInformationExtraction = ({
           </Button>
         </div>
       </ResizablePanel>
-      <ResizableHandle />
+      <ResizableHandle withHandle />
       <ResizablePanel defaultSize={60}>
         <div className='flex flex-col justify-center p-2 gap-2'>
           <span className='text-sm font-semibold'>Preview</span>

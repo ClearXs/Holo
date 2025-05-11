@@ -5,7 +5,13 @@ const nextConfig: NextConfig = {
   /* config options here */
   i18n,
   output: 'standalone',
-
+  experimental: {
+    turbo: {
+      resolveAlias: {
+        canvas: './empty-module.ts',
+      },
+    },
+  },
   rewrites: async () => {
     return [
       {

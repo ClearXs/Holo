@@ -1,4 +1,3 @@
-import asyncio
 from typing import List, Optional
 import uuid
 from fastapi import APIRouter, BackgroundTasks, UploadFile
@@ -7,31 +6,45 @@ from sqlmodel import Session, col
 
 from backend.configure import Configure
 from backend.llm.embedding import embeddings_preview, extract_and_save
-from backend.llm.util import is_audio, is_picture, is_video
+from backend.llm.util import is_audio, is_document, is_picture, is_video
 from backend.models import ChunkParams, Document, DocumentAddPublic, DocumentPublic, DocumentUpdatePublic
 from backend.server.types import R, Page
+from backend.util import write_file
 
 router = APIRouter(prefix="/doc", tags=["doc"])
 
 
 @router.post('/upload', response_model=R[bool])
 async def upload(knowledge_id: str, files: list[UploadFile]):
-    docs = []
     with Session(Configure.database.engine) as session:
+        chunk_method = _get_chunk_method(file.filename)
+        chunk_params = _get_default_chunk_params()
+        chunk_params['chunk_method'] = chunk_method
+
+        file_paths = []
         for file in files:
-            chunk_method = get_chunk_method(file.filename)
-            chunk_params = get_default_chunk_params()
-            chunk_params['chunk_method'] = chunk_method
-            doc = Document(id=uuid.uuid4(), name=file.filename,
-                           knowledge_id=uuid.UUID(knowledge_id),
-                           chunk_params=chunk_params)
             try:
-                await put_file(doc, file)
+                path = await write_file(file, data_dir=Configure.data_dir)
+                file_paths.append(path)
             except Exception as e:
                 return R(code=500, msg="failed", data=str(e))
-            docs.append(doc)
-        session.add_all(docs)
+
+        if chunk_method == 'picture':
+            chunk_params['pictures'] = [str(filepath)
+                                        for filepath in file_paths]
+        elif chunk_method == 'docs':
+            chunk_params['docs'] = [str(filepath)
+                                    for filepath in file_paths]
+        elif chunk_method == 'media':
+            chunk_params['medias'] = [str(filepath)
+                                      for filepath in file_paths]
+
+        doc = Document(id=uuid.uuid4(), name=file.filename,
+                       knowledge_id=uuid.UUID(knowledge_id),
+                       chunk_params=chunk_params)
+        session.add(doc)
         session.commit()
+        session.refresh(doc)
     return R(code=200, msg="success", data=True)
 
 
@@ -42,7 +55,7 @@ async def add(doc_add: DocumentAddPublic):
         knowledge_id=uuid.UUID(doc_add['knowledge_id']),
     )
     if doc.chunk_params is None:
-        doc.chunk_params = get_default_chunk_params()
+        doc.chunk_params = _get_default_chunk_params()
     with Session(Configure.database.engine) as session:
         doc.status = 'pending'
         session.add(doc)
@@ -58,7 +71,7 @@ async def add_and_process(doc_add: DocumentAddPublic, background_tasks: Backgrou
         chunk_params=doc_add['chunk_params'].model_dump()
     )
     if doc.chunk_params is None:
-        doc.chunk_params = get_default_chunk_params()
+        doc.chunk_params = _get_default_chunk_params()
     with Session(Configure.database.engine) as session:
         doc.status = 'pending'
         session.add(doc)
@@ -77,6 +90,7 @@ async def update(doc_update: DocumentUpdatePublic):
         session.add(db_doc)
         session.commit()
     return R(code=200, msg="success", data=True)
+
 
 @router.put('/update_chunk_params', response_model=R[bool])
 async def update_chunk_params(doc_id: str, chunk_params: dict):
@@ -208,29 +222,20 @@ def evaluation(doc_id: str, question: str):
     return {"message": "Evaluation chunks"}
 
 
-async def put_file(doc: Document, file: UploadFile):
-    file_path = Configure.data_dir.joinpath(
-        str(doc.id)).joinpath(file.filename)
-    file_path.parent.mkdir(parents=True, exist_ok=True)
-
-    data = await file.read()
-
-    with open(file_path, "wb") as f:
-        f.write(data)
-
-
-def get_chunk_method(filename: str):
+def _get_chunk_method(filename: str):
     if is_picture(filename=filename):
         return 'picture'
     elif is_audio(filename=filename):
         return 'media'
     elif is_video(filename=filename):
         return 'media'
+    elif is_document(filename=filename):
+        return 'docs'
     else:
         return 'text'
 
 
-def get_default_chunk_params() -> ChunkParams:
+def _get_default_chunk_params() -> ChunkParams:
     return {
         "chunk_size": 1024,
         "chunk_overlap": 1,
@@ -238,4 +243,6 @@ def get_default_chunk_params() -> ChunkParams:
         "separator": None,
         "chunk_method": "text",
         "keyword_prompt": None,
+        "enable_qa": True,
+        "qa_num": 2
     }

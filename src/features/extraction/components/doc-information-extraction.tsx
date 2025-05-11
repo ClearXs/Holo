@@ -210,8 +210,8 @@ const DocInformationExtraction: React.FC<Props> = ({
   return (
     <ResizablePanelGroup direction='horizontal'>
       <ResizablePanel defaultSize={40}>
-        <div className='flex flex-col gap-2 p-2'>
-          <ScrollArea className='-mx-1 p-4 faded-bottom scroll-smooth h-[28rem]'>
+        <div className='flex flex-col gap-2 p-2 h-full'>
+          <ScrollArea className='-mx-1 p-4 faded-bottom scroll-smooth'>
             <Form {...form}>
               <form
                 id='doc-form'
@@ -434,7 +434,7 @@ const DocInformationExtraction: React.FC<Props> = ({
           </Button>
         </div>
       </ResizablePanel>
-      <ResizableHandle />
+      <ResizableHandle withHandle />
       <ResizablePanel defaultSize={60}>
         <div className='flex flex-col justify-center p-2 gap-2'>
           <span className='text-sm font-semibold'>Preview</span>

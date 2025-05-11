@@ -175,7 +175,7 @@ export default function KnowledgeLayout({
 
   return (
     knowledge && (
-      <div className='mb-2 gap-x-4 space-y-2 h-full w-full'>
+      <>
         <Breadcrumb className='px-2'>
           <BreadcrumbList>
             {breadcrumbNav.map((item, index) => {
@@ -198,7 +198,7 @@ export default function KnowledgeLayout({
             })}
           </BreadcrumbList>
         </Breadcrumb>
-        <div className='flex flex-1 flex-row overflow-hidden '>
+        <div className='flex flex-1 flex-row overflow-hidden h-full w-full'>
           <aside className='top-0 lg:sticky lg:w-1/5 flex flex-col p-1'>
             <div className='flex flex-col gap-1 p-2'>
               <div className='flex flex-row gap-1'>
@@ -224,7 +224,7 @@ export default function KnowledgeLayout({
           </aside>
           <div className='flex w-full'>{children}</div>
         </div>
-      </div>
+      </>
     )
   );
 }

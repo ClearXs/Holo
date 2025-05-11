@@ -1,9 +1,10 @@
 import { NextRequest } from 'next/server';
 import * as auth from '@/constant/auth';
+import withAuthRequest from '@/lib/withAuthRequest';
 
-export function GET(request: NextRequest) {
+async function logout(request: NextRequest) {
   const token = request.cookies.get(auth.Token);
-  return fetch('http://localhost:8600/auth/logout', {
+  return fetch('https://outline.allio.cc/turbo-api/auth/logout', {
     method: 'GET',
     headers: {
       'Content-Type': 'application/json',
@@ -28,3 +29,5 @@ export function GET(request: NextRequest) {
     }
   });
 }
+
+export const GET = withAuthRequest(logout);

@@ -7,7 +7,6 @@ import { AppSidebar } from '@/components/layout/app-sidebar';
 import { SearchProvider } from '@/context/search-context';
 import { Header } from '@/components/layout/header';
 import { ThemeSwitch } from '@/components/theme-switch';
-import { ProfileDropdown } from '@/components/profile-dropdown';
 import { Search } from '@/components/search';
 import useLLMApi from '@/services/llm';
 import { toast } from '@/hooks/use-toast';
@@ -18,6 +17,7 @@ import useConfigStore from '@/store/config';
 import useUserStore from '@/store/user';
 import Cookies from 'js-cookie';
 import * as auth from '@/constant/auth';
+import { TabNavigation } from '@/components/layout/tab-navigator';
 
 export default function RootLayout({
   children,
@@ -38,10 +38,6 @@ const Layout: React.FC<
 > = ({ children }) => {
   const [progress, setProgress] = useState(10);
   const [initial, setInitial] = useState<boolean>(false);
-  const [loading4User, setLoadingUser] = useState<boolean>(false);
-  const [loading4Models, setLoading4Models] = useState<boolean>(false);
-  const [loading4Config, setLoading4Config] = useState<boolean>(false);
-  const [loading4Prompts, setLoading4Prompts] = useState<boolean>(false);
 
   const llmApi = useLLMApi();
   const configApi = useConfigApi();
@@ -71,7 +67,6 @@ const Layout: React.FC<
   };
 
   const loadUser = async (onStart?: () => void, onFinish?: () => void) => {
-    setLoadingUser(true);
     onStart?.();
     try {
       const result = await fetch('/api/oauth2/userinfo').then((res) =>
@@ -84,13 +79,11 @@ const Layout: React.FC<
         toast({ variant: 'destructive', title: message });
       }
     } finally {
-      setLoadingUser(false);
       onFinish?.();
     }
   };
 
   const loadModels = async (onStart?: () => void, onFinish?: () => void) => {
-    setLoading4Models(true);
     onStart?.();
     try {
       const res = await llmApi.listModels();
@@ -104,13 +97,11 @@ const Layout: React.FC<
         });
       }
     } finally {
-      setLoading4Models(false);
       onFinish?.();
     }
   };
 
   const loadVendors = async (onStart?: () => void, onFinish?: () => void) => {
-    setLoading4Prompts(true);
     onStart?.();
     try {
       const res = await llmApi.listVendors();
@@ -124,13 +115,11 @@ const Layout: React.FC<
         });
       }
     } finally {
-      setLoading4Prompts(false);
       onFinish?.();
     }
   };
 
   const loadConfig = async (onStart?: () => void, onFinish?: () => void) => {
-    setLoading4Config(true);
     onStart?.();
     try {
       const res = await configApi.read();
@@ -144,7 +133,6 @@ const Layout: React.FC<
         });
       }
     } finally {
-      setLoading4Config(false);
       onFinish?.();
     }
   };
@@ -189,38 +177,19 @@ const Layout: React.FC<
         />
         <main className='flex flex-col w-full'>
           <Header>
-            <Search />
+            <TabNavigation tabs={[]} />
             <div className='ml-auto flex items-center space-x-4'>
+              <Search />
               <ThemeSwitch />
-              <ProfileDropdown
-                onLogout={handleLogout}
-                user={{
-                  name: user!.username,
-                  email: user!.email,
-                  avatar: user!.avatar,
-                }}
-              />
             </div>
           </Header>
-          {children}
+          <div className='p-2 w-full h-full'>{children}</div>
         </main>
       </SidebarProvider>
     </SearchProvider>
   ) : (
-    <div className='h-full w-full justify-center items-center flex flex-col gap-2'>
+    <div className='h-full w-full absolute flex justify-center items-center'>
       <Progress className='w-[20%] h-4' value={progress}></Progress>
-      {loading4User && (
-        <span className='truncate text-sm font-medium'>load user</span>
-      )}
-      {loading4Models && (
-        <span className='truncate text-sm font-medium'>load models</span>
-      )}
-      {loading4Config && (
-        <span className='truncate text-sm font-medium'>load config</span>
-      )}
-      {loading4Prompts && (
-        <span className='truncate text-sm font-medium'>load prompts</span>
-      )}
     </div>
   );
 };
