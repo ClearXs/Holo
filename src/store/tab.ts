@@ -26,6 +26,7 @@ type Action = {
   reduceTab: (id: TabItem['id']) => void;
   reduceAll: () => void;
   reduceStartAt: (id: TabItem['id']) => void;
+  reduceOthers: (id: TabItem['id']) => void;
 };
 
 const useTabStore = create<State & Action>((set) => ({
@@ -37,7 +38,7 @@ const useTabStore = create<State & Action>((set) => ({
   setSelectTab: (id) => set({ selectTab: id }),
   appendTab: (tab) =>
     set((state) => {
-      return { tabs: inspect([...state.tabs, tab]) };
+      return { tabs: inspect([...state.tabs, tab]), selectTab: tab.id };
     }),
   reduceTab: (id) =>
     set((state) => {
@@ -53,6 +54,11 @@ const useTabStore = create<State & Action>((set) => ({
         return { tabs: inspect(newTabs) };
       }
       return { tabs: inspect(state.tabs) };
+    }),
+  reduceOthers: (id) =>
+    set((state) => {
+      const newTabs = state.tabs.filter((t) => t.id !== id);
+      return { tabs: inspect(newTabs) };
     }),
 }));
 

@@ -13,6 +13,7 @@ interface Team {
 }
 
 interface BaseNavItem {
+  id: string;
   title: string;
   badge?: string;
   icon?: React.ElementType;

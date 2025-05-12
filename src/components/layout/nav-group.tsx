@@ -27,6 +27,7 @@ import {
   DropdownMenuTrigger,
 } from '../ui/dropdown-menu';
 import { NavCollapsible, NavItem, NavLink, type NavGroup } from './types';
+import useTabStore from '@/store/tab';
 
 export function NavGroup({ title, items }: NavGroup) {
   const { state } = useSidebar();
@@ -59,6 +60,9 @@ const NavBadge = ({ children }: { children: ReactNode }) => (
 
 const SidebarMenuLink = ({ item, href }: { item: NavLink; href: string }) => {
   const { setOpenMobile } = useSidebar();
+
+  const tabStore = useTabStore();
+
   return (
     <SidebarMenuItem>
       <SidebarMenuButton
@@ -70,6 +74,11 @@ const SidebarMenuLink = ({ item, href }: { item: NavLink; href: string }) => {
           href={item.url}
           onClick={() => {
             setOpenMobile(false);
+            tabStore.appendTab({
+              id: item.id,
+              title: item.title,
+              path: item.url,
+            });
           }}
         >
           {item.icon && <item.icon />}

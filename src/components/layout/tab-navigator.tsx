@@ -1,16 +1,22 @@
 'use client';
 
 import type React from 'react';
-
 import { useState, useRef, useEffect } from 'react';
-import { X, ChevronLeft, ChevronRight, RotateCw, XCircle } from 'lucide-react';
-import { usePathname, useRouter } from 'next/navigation';
+import {
+  X,
+  ChevronLeft,
+  ChevronRight,
+  RotateCw,
+  DoorClosedIcon,
+  SidebarCloseIcon,
+} from 'lucide-react';
+import { useRouter } from 'next/navigation';
 import { DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import { cn } from '@/lib/utils';
-import useTabStore from '@/store/tab';
+import useTabStore, { TabItem } from '@/store/tab';
+import { IconCopy, IconSignRight } from '@tabler/icons-react';
 
 export function TabNavigation() {
-  const pathname = usePathname();
   const router = useRouter();
   const tabsContainerRef = useRef<HTMLDivElement>(null);
   const [showLeftScroll, setShowLeftScroll] = useState(false);
@@ -19,43 +25,33 @@ export function TabNavigation() {
   const tabStore = useTabStore();
 
   // Context menu state
-  const [contextMenu, setContextMenu] = useState<{
-    show: boolean;
-    x: number;
-    y: number;
-    tabId: string;
-  }>({
+  const [contextTab, setContextTab] = useState<
+    {
+      show: boolean;
+      x: number;
+      y: number;
+    } & TabItem
+  >({
     show: false,
     x: 0,
     y: 0,
-    tabId: '',
+    id: '',
+    title: '',
+    path: '',
   });
 
-  const handleTabClick = (path: string) => {
-    router.push(path);
-  };
-
-  const closeTab = (id: string, e?: React.MouseEvent) => {
-    if (e) {
-      e.preventDefault();
-      e.stopPropagation();
-    }
-    // In a real app, you would remove the tab from the tabs array
-    console.log('Close tab:', id);
-  };
-
-  const handleContextMenu = (e: React.MouseEvent, tabId: string) => {
+  const handleContextMenu = (e: React.MouseEvent, tab: TabItem) => {
     e.preventDefault();
-    setContextMenu({
+    setContextTab({
       show: true,
       x: e.clientX,
       y: e.clientY,
-      tabId,
+      ...tab,
     });
   };
 
   const closeContextMenu = () => {
-    setContextMenu((prev) => ({ ...prev, show: false }));
+    setContextTab((prev) => ({ ...prev, show: false }));
   };
 
   const reloadTab = (tabId: string) => {
@@ -100,7 +96,7 @@ export function TabNavigation() {
   // Close context menu when clicking outside
   useEffect(() => {
     const handleClickOutside = () => {
-      if (contextMenu.show) {
+      if (contextTab.show) {
         closeContextMenu();
       }
     };
@@ -109,7 +105,7 @@ export function TabNavigation() {
     return () => {
       document.removeEventListener('click', handleClickOutside);
     };
-  }, [contextMenu.show]);
+  }, [contextTab.show]);
 
   return (
     <div
@@ -130,12 +126,15 @@ export function TabNavigation() {
           className='flex-1 flex gap-1 items-center overflow-x-auto scrollbar-hide'
         >
           {tabStore.tabs.map((tab) => {
-            const isActive = pathname === tab.path;
+            const isActive = tabStore.selectTab === tab.id;
             return (
               <div
                 key={tab.id}
-                onClick={() => handleTabClick(tab.path)}
-                onContextMenu={(e) => handleContextMenu(e, tab.id)}
+                onClick={() => {
+                  tabStore.setSelectTab(tab.id);
+                  router.push(tab.path);
+                }}
+                onContextMenu={(e) => handleContextMenu(e, tab)}
                 className={cn(
                   'flex items-center h-8 rounded-md px-4 min-w-[120px] max-w-[200px] relative group cursor-pointer',
                   isActive
@@ -168,12 +167,12 @@ export function TabNavigation() {
         )}
       </div>
 
-      {contextMenu.show && (
+      {contextTab.show && (
         <div
           className='fixed z-50 bg-white rounded-md shadow-md border py-1 w-56'
           style={{
-            top: `${contextMenu.y}px`,
-            left: `${contextMenu.x}px`,
+            top: `${contextTab.y}px`,
+            left: `${contextTab.x}px`,
           }}
           onClick={(e) => e.stopPropagation()}
         >
@@ -182,58 +181,52 @@ export function TabNavigation() {
           </div>
           <button
             className='flex items-center w-full px-3 py-1.5 text-sm hover:bg-gray-100 text-left'
-            onClick={() => reloadTab(contextMenu.tabId)}
+            onClick={() => reloadTab(contextTab.id)}
           >
-            <RotateCw className='h-4 w-4 mr-2' />
+            <IconSignRight className='h-4 w-4 mr-2' />
             New tab to the right
           </button>
           <DropdownMenuSeparator />
           <button
             className='flex items-center w-full px-3 py-1.5 text-sm hover:bg-gray-100 text-left'
-            onClick={() => reloadTab(contextMenu.tabId)}
+            onClick={() => reloadTab(contextTab.id)}
           >
             <RotateCw className='h-4 w-4 mr-2' />
             Reload
           </button>
           <button
             className='flex items-center w-full px-3 py-1.5 text-sm hover:bg-gray-100 text-left'
-            onClick={() => reloadTab(contextMenu.tabId)}
+            onClick={() =>
+              tabStore.appendTab({
+                id: `${contextTab.id}-${new Date().getTime()}`,
+                title: contextTab.title,
+                path: contextTab.path,
+              })
+            }
           >
-            <RotateCw className='h-4 w-4 mr-2' />
+            <IconCopy className='h-4 w-4 mr-2' />
             Duplicate
           </button>
           <DropdownMenuSeparator />
           <button
             className='flex items-center w-full px-3 py-1.5 text-sm hover:bg-gray-100 text-left'
-            onClick={() => tabStore.reduceTab(contextMenu.tabId)}
+            onClick={() => tabStore.reduceTab(contextTab.id)}
           >
             <X className='h-4 w-4 mr-2' />
             Close
           </button>
           <button
             className='flex items-center w-full px-3 py-1.5 text-sm hover:bg-gray-100 text-left'
-            onClick={() => tabStore.reduceStartAt(contextMenu.tabId)}
+            onClick={() => tabStore.reduceOthers(contextTab.id)}
           >
-            <XCircle className='h-4 w-4 mr-2' />
+            <DoorClosedIcon className='h-4 w-4 mr-2' />
             Close Others
           </button>
           <button
             className='flex items-center w-full px-3 py-1.5 text-sm hover:bg-gray-100 text-left'
-            onClick={tabStore.reduceAll}
+            onClick={() => tabStore.reduceStartAt(contextTab.id)}
           >
-            <svg
-              className='h-4 w-4 mr-2'
-              viewBox='0 0 24 24'
-              fill='none'
-              xmlns='http://www.w3.org/2000/svg'
-            >
-              <path
-                d='M5 5L19 19M5 19L19 5'
-                stroke='currentColor'
-                strokeWidth='2'
-                strokeLinecap='round'
-              />
-            </svg>
+            <SidebarCloseIcon />
             Close tabs to the right
           </button>
         </div>
