@@ -177,13 +177,13 @@ const Layout: React.FC<
         />
         <main className='flex flex-col w-full'>
           <Header>
-            <TabNavigation tabs={[]} />
+            <TabNavigation />
             <div className='ml-auto flex items-center space-x-4'>
               <Search />
               <ThemeSwitch />
             </div>
           </Header>
-          <div className='p-2 w-full h-full'>{children}</div>
+          <div className='w-full h-full'>{children}</div>
         </main>
       </SidebarProvider>
     </SearchProvider>

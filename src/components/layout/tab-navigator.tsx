@@ -3,33 +3,11 @@
 import type React from 'react';
 
 import { useState, useRef, useEffect } from 'react';
-import {
-  Search,
-  Settings,
-  RefreshCw,
-  X,
-  ChevronLeft,
-  ChevronRight,
-  RotateCw,
-  XCircle,
-} from 'lucide-react';
+import { X, ChevronLeft, ChevronRight, RotateCw, XCircle } from 'lucide-react';
 import { usePathname, useRouter } from 'next/navigation';
-import { Input } from '@/components/ui/input';
-import { Button } from '@/components/ui/button';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-  DropdownMenuSeparator,
-} from '@/components/ui/dropdown-menu';
+import { DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import { cn } from '@/lib/utils';
-
-interface TabItem {
-  id: string;
-  title: string;
-  path: string;
-}
+import useTabStore from '@/store/tab';
 
 export function TabNavigation() {
   const pathname = usePathname();
@@ -37,6 +15,8 @@ export function TabNavigation() {
   const tabsContainerRef = useRef<HTMLDivElement>(null);
   const [showLeftScroll, setShowLeftScroll] = useState(false);
   const [showRightScroll, setShowRightScroll] = useState(false);
+
+  const tabStore = useTabStore();
 
   // Context menu state
   const [contextMenu, setContextMenu] = useState<{
@@ -50,19 +30,6 @@ export function TabNavigation() {
     y: 0,
     tabId: '',
   });
-
-  const tabs: TabItem[] = [
-    { id: 'home', title: 'Home', path: '/' },
-    { id: 'knowledge', title: 'Knowledge Base', path: '/knowledge' },
-    { id: 'zep', title: 'Zep-ATemporal Knowledge', path: '/zep' },
-    { id: 'personal', title: 'Personal Knowledge', path: '/personal' },
-    { id: 'auth', title: 'Knowledge Base Auth', path: '/auth' },
-    { id: 'marketing', title: 'Knowledge Marketing', path: '/marketing' },
-    { id: 'library', title: 'Knowledge Library', path: '/library' },
-    { id: 'models', title: 'Knowledge Base Models', path: '/models' },
-  ];
-
-  const [searchValue, setSearchValue] = useState('');
 
   const handleTabClick = (path: string) => {
     router.push(path);
@@ -91,24 +58,8 @@ export function TabNavigation() {
     setContextMenu((prev) => ({ ...prev, show: false }));
   };
 
-  // Context menu actions
-  const closeOtherTabs = (tabId: string) => {
-    console.log('Close other tabs except:', tabId);
-    closeContextMenu();
-  };
-
-  const closeAllTabs = () => {
-    console.log('Close all tabs');
-    closeContextMenu();
-  };
-
   const reloadTab = (tabId: string) => {
     console.log('Reload tab:', tabId);
-    closeContextMenu();
-  };
-
-  const duplicateTab = (tabId: string) => {
-    console.log('Duplicate tab:', tabId);
     closeContextMenu();
   };
 
@@ -161,7 +112,10 @@ export function TabNavigation() {
   }, [contextMenu.show]);
 
   return (
-    <div className='border-b bg-gray-50 relative'>
+    <div
+      className='
+    relative'
+    >
       <div className='flex items-center h-10'>
         {showLeftScroll && (
           <button
@@ -171,12 +125,11 @@ export function TabNavigation() {
             <ChevronLeft className='h-4 w-4' />
           </button>
         )}
-
         <div
           ref={tabsContainerRef}
-          className='flex-1 flex items-center overflow-x-auto scrollbar-hide'
+          className='flex-1 flex gap-1 items-center overflow-x-auto scrollbar-hide'
         >
-          {tabs.map((tab) => {
+          {tabStore.tabs.map((tab) => {
             const isActive = pathname === tab.path;
             return (
               <div
@@ -184,15 +137,15 @@ export function TabNavigation() {
                 onClick={() => handleTabClick(tab.path)}
                 onContextMenu={(e) => handleContextMenu(e, tab.id)}
                 className={cn(
-                  'flex items-center h-10 px-4 min-w-[120px] max-w-[200px] relative group cursor-pointer',
+                  'flex items-center h-8 rounded-md px-4 min-w-[120px] max-w-[200px] relative group cursor-pointer',
                   isActive
                     ? 'bg-white text-black'
                     : 'hover:bg-gray-100 text-gray-700'
                 )}
               >
-                <span className='truncate flex-1'>{tab.title}</span>
+                <span className='truncate flex-1 text-sm'>{tab.title}</span>
                 <button
-                  onClick={(e) => closeTab(tab.id, e)}
+                  onClick={() => tabStore.reduceTab(tab.id)}
                   className={cn(
                     'ml-2 rounded-full p-0.5 hover:bg-gray-200',
                     isActive || 'opacity-0 group-hover:opacity-100'
@@ -217,7 +170,7 @@ export function TabNavigation() {
 
       {contextMenu.show && (
         <div
-          className='fixed z-50 bg-white rounded-md shadow-md border py-1 w-48'
+          className='fixed z-50 bg-white rounded-md shadow-md border py-1 w-56'
           style={{
             top: `${contextMenu.y}px`,
             left: `${contextMenu.x}px`,
@@ -232,45 +185,41 @@ export function TabNavigation() {
             onClick={() => reloadTab(contextMenu.tabId)}
           >
             <RotateCw className='h-4 w-4 mr-2' />
+            New tab to the right
+          </button>
+          <DropdownMenuSeparator />
+          <button
+            className='flex items-center w-full px-3 py-1.5 text-sm hover:bg-gray-100 text-left'
+            onClick={() => reloadTab(contextMenu.tabId)}
+          >
+            <RotateCw className='h-4 w-4 mr-2' />
             Reload
           </button>
           <button
             className='flex items-center w-full px-3 py-1.5 text-sm hover:bg-gray-100 text-left'
-            onClick={() => duplicateTab(contextMenu.tabId)}
+            onClick={() => reloadTab(contextMenu.tabId)}
           >
-            <svg
-              className='h-4 w-4 mr-2'
-              viewBox='0 0 24 24'
-              fill='none'
-              xmlns='http://www.w3.org/2000/svg'
-            >
-              <path
-                d='M16 16V8H8M8 8H16M8 8V16M8 16H16'
-                stroke='currentColor'
-                strokeWidth='2'
-                strokeLinecap='round'
-              />
-            </svg>
+            <RotateCw className='h-4 w-4 mr-2' />
             Duplicate
           </button>
           <DropdownMenuSeparator />
           <button
             className='flex items-center w-full px-3 py-1.5 text-sm hover:bg-gray-100 text-left'
-            onClick={() => closeTab(contextMenu.tabId)}
+            onClick={() => tabStore.reduceTab(contextMenu.tabId)}
           >
             <X className='h-4 w-4 mr-2' />
             Close
           </button>
           <button
             className='flex items-center w-full px-3 py-1.5 text-sm hover:bg-gray-100 text-left'
-            onClick={() => closeOtherTabs(contextMenu.tabId)}
+            onClick={() => tabStore.reduceStartAt(contextMenu.tabId)}
           >
             <XCircle className='h-4 w-4 mr-2' />
             Close Others
           </button>
           <button
             className='flex items-center w-full px-3 py-1.5 text-sm hover:bg-gray-100 text-left'
-            onClick={closeAllTabs}
+            onClick={tabStore.reduceAll}
           >
             <svg
               className='h-4 w-4 mr-2'
@@ -285,7 +234,7 @@ export function TabNavigation() {
                 strokeLinecap='round'
               />
             </svg>
-            Close All
+            Close tabs to the right
           </button>
         </div>
       )}
