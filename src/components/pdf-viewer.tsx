@@ -9,6 +9,9 @@ import 'react-pdf/dist/esm/Page/TextLayer.css';
 pdfjs.GlobalWorkerOptions.workerSrc = `//unpkg.com/pdfjs-dist@${pdfjs.version}/build/pdf.worker.min.mjs`;
 
 import type { PDFDocumentProxy } from 'pdfjs-dist';
+import { Button } from './ui/button';
+import { IconDownload } from '@tabler/icons-react';
+import { ScrollArea } from './ui/scroll-area';
 
 const options = {
   cMapUrl: '/cmaps/',
@@ -34,7 +37,7 @@ export default function PdfViewer({ file }: PdfViewerProps) {
     }
   }, []);
 
-  useResizeObserver(containerRef, resizeObserverOptions, onResize);
+  // useResizeObserver(containerRef, resizeObserverOptions, onResize);
 
   function onDocumentLoadSuccess({
     numPages: nextNumPages,
@@ -83,15 +86,16 @@ export default function PdfViewer({ file }: PdfViewerProps) {
   }, []);
 
   return (
-    <div className='flex flex-col items-center bg-gray-700 text-white min-h-screen'>
-      <header className='bg-gray-800 shadow-md p-5 text-white w-full'>
-        <h1 className='text-lg m-0'>react-pdf sample page</h1>
+    <div className='flex flex-col items-center bg-[hsl(var(--sidebar-background))] text-white'>
+      <header className='pt-2 flex flex-row items-center'>
+        <div></div>
+        <Button size='sm'>
+          <span className='text-sm'>下载</span>
+          <IconDownload />
+        </Button>
       </header>
-      <div className='flex flex-col items-center my-2 p-2'>
-        <div
-          className='w-full max-w-[calc(100%-2em)] my-4'
-          ref={setContainerRef}
-        >
+      <div className='flex flex-col items-center my-2'>
+        <div className='w-full' ref={setContainerRef}>
           <Document
             file={file}
             onLoadSuccess={onDocumentLoadSuccess}
@@ -101,8 +105,7 @@ export default function PdfViewer({ file }: PdfViewerProps) {
               <Page
                 key={`page_${index + 1}`}
                 pageNumber={index + 1}
-                width={containerWidth ? Math.min(containerWidth, 800) : 800}
-                className='my-4 shadow-md'
+                className='my-2 shadow-md'
               />
             ))}
           </Document>

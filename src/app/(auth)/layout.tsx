@@ -18,6 +18,7 @@ import useUserStore from '@/store/user';
 import Cookies from 'js-cookie';
 import * as auth from '@/constant/auth';
 import { TabNavigation } from '@/components/layout/tab-navigator';
+import { useRouter } from 'next/navigation';
 
 export default function RootLayout({
   children,
@@ -38,6 +39,7 @@ const Layout: React.FC<
 > = ({ children }) => {
   const [progress, setProgress] = useState(10);
   const [initial, setInitial] = useState<boolean>(false);
+  const router = useRouter();
 
   const llmApi = useLLMApi();
   const configApi = useConfigApi();
@@ -49,21 +51,22 @@ const Layout: React.FC<
   const user = useUserStore((state) => state.user);
 
   const handleLogout = async () => {
-    // remove token and authentication
-    try {
-      const result = await fetch('/api/oauth2/logout').then((res) =>
-        res.json()
-      );
-      const { code, message } = result;
-      if (code === 200) {
-        setUser(null);
-        Cookies.remove(auth.Authentication);
-        Cookies.remove(auth.Token);
-      } else {
-        toast({ variant: 'destructive', title: message });
-      }
-    } finally {
-    }
+    return fetch('/api/oauth2/logout')
+      .then((res) => res.json())
+      .then((result) => {
+        const { code, message } = result;
+        if (code === 200) {
+          setUser(null);
+          // remove token and authentication
+          Cookies.remove(auth.Authentication);
+          Cookies.remove(auth.Token);
+          router.push('/login');
+          return Promise.resolve();
+        } else {
+          toast({ variant: 'destructive', title: message });
+          new Error(message);
+        }
+      });
   };
 
   const loadUser = async (onStart?: () => void, onFinish?: () => void) => {
@@ -170,9 +173,9 @@ const Layout: React.FC<
         <AppSidebar
           onLogout={handleLogout}
           user={{
-            name: user!.username,
-            email: user!.email,
-            avatar: user!.avatar,
+            name: user?.username,
+            email: user?.email,
+            avatar: user?.avatar,
           }}
         />
         <main className='flex flex-col w-full'>
@@ -183,7 +186,7 @@ const Layout: React.FC<
               <ThemeSwitch />
             </div>
           </Header>
-          <div className='w-full h-full'>{children}</div>
+          <div className='p-2 w-full h-full'>{children}</div>
         </main>
       </SidebarProvider>
     </SearchProvider>

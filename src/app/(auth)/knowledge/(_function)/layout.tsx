@@ -176,53 +176,57 @@ export default function KnowledgeLayout({
   return (
     knowledge && (
       <>
-        <Breadcrumb className='px-2'>
-          <BreadcrumbList>
-            {breadcrumbNav.map((item, index) => {
-              return (
-                item && (
-                  <>
-                    {index > 0 && (
-                      <BreadcrumbSeparator>
-                        <Slash />
-                      </BreadcrumbSeparator>
-                    )}
-                    <BreadcrumbItem key={item.link}>
-                      <BreadcrumbLink asChild>
-                        <Link href={item.link}>{item.name}</Link>
-                      </BreadcrumbLink>
-                    </BreadcrumbItem>
-                  </>
-                )
-              );
-            })}
-          </BreadcrumbList>
-        </Breadcrumb>
-        <div className='flex flex-1 flex-row overflow-hidden h-full w-full'>
-          <aside className='top-0 lg:sticky lg:w-1/5 flex flex-col p-1'>
-            <div className='flex flex-col gap-1 p-2'>
-              <div className='flex flex-row gap-1'>
-                <IconBrandDatabricks />
-                <span className='text-xl font-semibold'>{knowledge.name}</span>
+        <div className='flex flex-col gap-2 h-full'>
+          <Breadcrumb className='px-2'>
+            <BreadcrumbList>
+              {breadcrumbNav.map((item, index) => {
+                return (
+                  item && (
+                    <>
+                      {index > 0 && (
+                        <BreadcrumbSeparator>
+                          <Slash />
+                        </BreadcrumbSeparator>
+                      )}
+                      <BreadcrumbItem key={item.link}>
+                        <BreadcrumbLink asChild>
+                          <Link href={item.link}>{item.name}</Link>
+                        </BreadcrumbLink>
+                      </BreadcrumbItem>
+                    </>
+                  )
+                );
+              })}
+            </BreadcrumbList>
+          </Breadcrumb>
+          <div className='flex flex-row h-full'>
+            <aside className='top-0 lg:sticky lg:w-1/5 flex flex-col p-1'>
+              <div className='flex flex-col gap-1 p-2'>
+                <div className='flex flex-row gap-1'>
+                  <IconBrandDatabricks />
+                  <span className='text-xl font-semibold'>
+                    {knowledge.name}
+                  </span>
+                </div>
+                <span className='text-sm text-foreground truncate'>
+                  {knowledge.description}
+                </span>
+                <span className='text-sm text-foreground truncate'>
+                  {dayjs(knowledge.create_at).format('YYYY-MM-DD HH:mm:ss')}
+                </span>
               </div>
-              <span className='text-sm text-foreground truncate'>
-                {knowledge.description}
-              </span>
-              <span className='text-sm text-foreground truncate'>
-                {dayjs(knowledge.create_at).format('YYYY-MM-DD HH:mm:ss')}
-              </span>
-            </div>
-            <Separator />
-            <SidebarNav
-              items={sideNav}
-              selectKey={selectNavKey}
-              onSelectKey={(key) => {
-                setSelectNavKey(key);
-                router.push(`/knowledge/${key}`);
-              }}
-            />
-          </aside>
-          <div className='flex w-full'>{children}</div>
+              <Separator />
+              <SidebarNav
+                items={sideNav}
+                selectKey={selectNavKey}
+                onSelectKey={(key) => {
+                  setSelectNavKey(key);
+                  router.push(`/knowledge/${key}`);
+                }}
+              />
+            </aside>
+            {children}
+          </div>
         </div>
       </>
     )

@@ -11,6 +11,7 @@ import { sidebarData } from '@/config/router';
 
 export function AppSidebar({
   user,
+  onLogout,
   ...props
 }: NavUserProps & React.ComponentProps<typeof Sidebar>) {
   return (
@@ -24,7 +25,7 @@ export function AppSidebar({
         ))}
       </SidebarContent>
       <SidebarFooter>
-        <NavUser user={user} />
+        <NavUser user={user} onLogout={onLogout} />
       </SidebarFooter>
       {/* <SidebarRail /> */}
     </Sidebar>

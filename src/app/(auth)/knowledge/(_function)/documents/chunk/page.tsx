@@ -58,13 +58,13 @@ export default function ChunkPage() {
       .finally(() => setLoading(false));
   };
 
-  useEffect(() => {
-    return () => {
-      setTimeout(() => {
-        setDoc(undefined);
-      }, 100);
-    };
-  }, []);
+  // useEffect(() => {
+  //   return () => {
+  //     setTimeout(() => {
+  //       setDoc(undefined);
+  //     }, 100);
+  //   };
+  // }, []);
 
   return (
     <ChunkPanel
@@ -100,29 +100,29 @@ const ChunkPanel: React.FC<ChunkPanelProps> = ({
 
   const chunkMethod = doc?.chunk_params.chunk_method;
 
-  // useEffect(() => {
-  //   async function loadFile() {
-  //     if (chunkMethod === 'docs') {
-  //       const docs = doc.chunk_params.docs!;
-  //       const path = docs[0];
-  //       try {
-  //         const docFile = await fileApi.download(path);
-  //         setFile(docFile);
-  //       } catch (err) {
-  //         toast({
-  //           variant: 'destructive',
-  //           title: 'Failed to load file',
-  //           description:
-  //             'Please check the file path or your network connection.',
-  //         });
-  //       }
-  //     }
-  //   }
-  //   loadFile();
-  // }, [doc.id]);
+  useEffect(() => {
+    async function loadFile() {
+      if (chunkMethod === 'docs') {
+        const docs = doc.chunk_params.docs!;
+        const path = docs[0];
+        try {
+          const docFile = await fileApi.download(path);
+          setFile(docFile);
+        } catch (err) {
+          toast({
+            variant: 'destructive',
+            title: 'Failed to load file',
+            description:
+              'Please check the file path or your network connection.',
+          });
+        }
+      }
+    }
+    loadFile();
+  }, []);
 
   return (
-    <div className='p-2 w-full max-h-full'>
+    <div className='p-2 flex flex-col h-full w-full '>
       <ChunkHeader doc={currentDoc}>
         <div className='ml-auto flex flex-row gap-2'>
           <Button size='sm'>
@@ -171,15 +171,15 @@ const ChunkPanel: React.FC<ChunkPanelProps> = ({
         </ResizablePanel>
         <ResizableHandle withHandle />
         <ResizablePanel>
-          <ScrollArea className='h-[20%]'>
-            {chunkMethod === 'docs' && file !== undefined ? (
-              <>
+          {chunkMethod === 'docs' && file !== undefined ? (
+            <>
+              <ScrollArea className='p-2 h-[32rem]'>
                 <PdfViewer file={file}></PdfViewer>
-              </>
-            ) : (
-              <SimplePDFViewerSkeleton />
-            )}
-          </ScrollArea>
+              </ScrollArea>
+            </>
+          ) : (
+            <SimplePDFViewerSkeleton />
+          )}
         </ResizablePanel>
       </ResizablePanelGroup>
     </div>
@@ -196,9 +196,7 @@ interface SimplePDFViewerSkeletonProps {
 }
 
 function SimplePDFViewerSkeleton({
-  pageCount = 1,
-  showPageNumbers = true,
-  aspectRatio = '1/1.4', // Standard PDF aspect ratio
+  aspectRatio = '1/0.9', // Standard PDF aspect ratio
   maxWidth = 'max-w-2xl',
 }: SimplePDFViewerSkeletonProps) {
   return (
@@ -206,27 +204,12 @@ function SimplePDFViewerSkeleton({
       className='flex flex-col items-center'
       aria-label='PDF document loading'
     >
-      {/* Document container */}
-      <div
-        className={`w-full ${maxWidth} rounded-md border bg-white p-4 shadow-sm`}
-      >
-        {/* Pages */}
+      <div className={`w-full ${maxWidth} rounded-md bg-white p-2 shadow-sm`}>
         <div className='flex flex-col items-center gap-8'>
-          {Array.from({ length: pageCount }).map((_, i) => (
-            <div key={i} className='w-full'>
-              <Skeleton
-                className={`w-full rounded-md shadow-sm`}
-                style={{ aspectRatio: aspectRatio }}
-              />
-
-              {/* Optional page number */}
-              {showPageNumbers && (
-                <div className='mt-2 text-center text-sm text-muted-foreground'>
-                  Page {i + 1}
-                </div>
-              )}
-            </div>
-          ))}
+          <Skeleton
+            className={`w-full rounded-md shadow-sm`}
+            style={{ aspectRatio: aspectRatio }}
+          />
         </div>
       </div>
     </div>
