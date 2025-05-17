@@ -1,9 +1,13 @@
 import { SidebarData } from '@/components/layout/types';
-import { ChatBubbleIcon, Link1Icon } from '@radix-ui/react-icons';
+import { Link1Icon } from '@radix-ui/react-icons';
 import {
+  IconAi,
+  IconBulbFilled,
   IconFile,
   IconHelp,
+  IconHome,
   IconMoneybag,
+  IconMoodSmile,
   IconSearch,
   IconSettings,
 } from '@tabler/icons-react';
@@ -13,9 +17,9 @@ import { Anthropic } from 'developer-icons';
 export const sidebarData: SidebarData = {
   teams: [
     {
-      name: 'Holo',
+      name: 'NEXA',
       logo: Command,
-      plan: 'AI + RAG',
+      plan: 'Personal Intelligence Hub',
     },
     {
       name: 'Acme Inc',
@@ -33,10 +37,33 @@ export const sidebarData: SidebarData = {
       title: 'General',
       items: [
         {
+          id: 'home',
+          title: 'Home',
+          url: '/home',
+          icon: IconHome,
+        },
+        {
+          id: 'idea',
+          title: 'Idea',
+          url: '/idea',
+          icon: IconBulbFilled,
+        },
+        {
+          id: 'ask',
+          title: 'Ask',
+          url: '/ask',
+          icon: IconMoodSmile,
+        },
+      ],
+    },
+    {
+      title: 'Admin',
+      items: [
+        {
           id: 'agent',
           title: 'Agent',
           url: '/agent',
-          icon: ChatBubbleIcon,
+          icon: IconAi,
         },
         {
           id: 'retrieval',
@@ -53,7 +80,7 @@ export const sidebarData: SidebarData = {
       ],
     },
     {
-      title: 'Other',
+      title: 'Configuration',
       items: [
         {
           id: 'models',
@@ -79,6 +106,11 @@ export const sidebarData: SidebarData = {
           url: '/cost',
           icon: IconMoneybag,
         },
+      ],
+    },
+    {
+      title: 'Other',
+      items: [
         {
           id: 'help-center',
           title: 'Help Center',

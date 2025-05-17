@@ -27,6 +27,7 @@ import {
 } from '@tabler/icons-react';
 import dayjs from 'dayjs';
 import { Separator } from '@/components/ui/separator';
+import FileUploader from '@/components/viewer/file-uploader';
 
 const documentSideNavItems: SidebarNavProps['items'] = [
   {
@@ -176,7 +177,7 @@ export default function KnowledgeLayout({
   return (
     knowledge && (
       <>
-        <div className='flex flex-col gap-2 h-full'>
+        <FileUploader className='flex flex-col gap-2 h-full'>
           <Breadcrumb className='px-2'>
             <BreadcrumbList>
               {breadcrumbNav.map((item, index) => {
@@ -227,7 +228,7 @@ export default function KnowledgeLayout({
             </aside>
             {children}
           </div>
-        </div>
+        </FileUploader>
       </>
     )
   );

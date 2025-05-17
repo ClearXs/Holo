@@ -27,7 +27,6 @@ export function AppSidebar({
       <SidebarFooter>
         <NavUser user={user} onLogout={onLogout} />
       </SidebarFooter>
-      {/* <SidebarRail /> */}
     </Sidebar>
   );
 }

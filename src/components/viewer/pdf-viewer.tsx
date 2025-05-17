@@ -9,9 +9,9 @@ import 'react-pdf/dist/esm/Page/TextLayer.css';
 pdfjs.GlobalWorkerOptions.workerSrc = `//unpkg.com/pdfjs-dist@${pdfjs.version}/build/pdf.worker.min.mjs`;
 
 import type { PDFDocumentProxy } from 'pdfjs-dist';
-import { Button } from './ui/button';
+import { Button } from '../ui/button';
 import { IconDownload } from '@tabler/icons-react';
-import { ScrollArea } from './ui/scroll-area';
+import { ScrollArea } from '../ui/scroll-area';
 
 const options = {
   cMapUrl: '/cmaps/',

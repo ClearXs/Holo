@@ -66,7 +66,7 @@ export default function LoginPage() {
             </a>
           </div>
           <div className='flex flex-1 items-center justify-center'>
-            <div className='w-full max-w-xs'>
+            <div className='flex flex-col gap-2 w-full max-w-xs'>
               <Tabs defaultValue='password' className='w-full'>
                 <TabsList className='grid w-full grid-cols-2 mb-6'>
                   <TabsTrigger value='password'>Password Login</TabsTrigger>

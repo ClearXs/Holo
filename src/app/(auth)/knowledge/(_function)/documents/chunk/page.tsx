@@ -22,7 +22,7 @@ import {
   ResizablePanelGroup,
 } from '@/components/ui/resizable';
 import useFileApi from '@/services/file';
-import PdfViewer from '@/components/pdf-viewer';
+import PdfViewer from '@/components/viewer/pdf-viewer';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ScrollArea } from '@/components/ui/scroll-area';
 

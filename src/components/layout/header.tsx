@@ -1,5 +1,6 @@
 import React from 'react';
 import { cn } from '@/lib/utils';
+import { SidebarTrigger } from '../ui/sidebar';
 
 interface HeaderProps extends React.HTMLAttributes<HTMLElement> {
   fixed?: boolean;
@@ -37,6 +38,7 @@ export const Header = ({
       )}
       {...props}
     >
+      <SidebarTrigger variant='outline' />
       {children}
     </header>
   );
