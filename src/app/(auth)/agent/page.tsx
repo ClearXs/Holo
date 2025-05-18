@@ -9,7 +9,6 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from '@/components/ui/popover';
-import { useSidebar } from '@/components/ui/sidebar';
 import ModelsCommand from '@/features/models/components/model-command';
 import { toast } from '@/hooks/use-toast';
 import useKnowledgeApi, { Knowledge } from '@/services/knowledge';
@@ -64,7 +63,6 @@ export default function Agent() {
 }
 
 const ThreadAgent = () => {
-  const { state, toggleSidebar } = useSidebar();
   const [model, setModel] = useState<string | undefined>('gpt-4o');
   const [chatModelPopoverOpen, setChatModelPopoverOpen] =
     useState<boolean>(false);
@@ -90,12 +88,6 @@ const ThreadAgent = () => {
         });
       }
     });
-  }, []);
-
-  useEffect(() => {
-    if (state === 'expanded') {
-      toggleSidebar();
-    }
   }, []);
 
   useEffect(() => {

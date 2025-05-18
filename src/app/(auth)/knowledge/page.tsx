@@ -34,7 +34,6 @@ import {
 import KnowledgeDeleteDialog from '@/features/knowledge/components/knowledge-delete-dialog';
 import useKnowledgeStore from '@/store/knowledge';
 import dayjs from 'dayjs';
-import { useSidebar } from '@/components/ui/sidebar';
 import CardSkeleton from '@/components/card-skeleton';
 import { Badge } from '@/components/ui/badge';
 import KnowledgeCreation from '@/features/knowledge/components/knowledge-creation';
@@ -53,7 +52,6 @@ export default function Apps() {
   );
   const setKnowledge = useKnowledgeStore((state) => state.setKnowledge);
   const router = useRouter();
-  const { state, toggleSidebar } = useSidebar();
 
   useEffect(() => {
     loadData();
@@ -154,9 +152,6 @@ export default function Apps() {
                 onClick={() => {
                   router.push(`/knowledge/documents`);
                   setKnowledge(knowledge);
-                  if (state === 'expanded') {
-                    toggleSidebar();
-                  }
                 }}
               >
                 <div className='mb-2 flex items-center flex-row gap-2 w-full'>

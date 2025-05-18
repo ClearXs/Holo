@@ -1,5 +1,4 @@
 import { SidebarData } from '@/components/layout/types';
-import { Link1Icon } from '@radix-ui/react-icons';
 import {
   IconAi,
   IconBulbFilled,
@@ -87,12 +86,6 @@ export const sidebarData: SidebarData = {
           title: 'Models',
           url: '/models',
           icon: Anthropic,
-        },
-        {
-          id: 'mcp',
-          title: 'MCP',
-          url: '/mcp',
-          icon: Link1Icon,
         },
         {
           id: 'settings',
