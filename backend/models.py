@@ -89,6 +89,7 @@ class KnowledgeBase(SQLModel):
         default=None, sa_column=Column(JSON))
     create_at: int = Field(
         default_factory=generate_datetime_now)
+    create_by: str = Field(nullable=True)
 
 
 class Knowledge(KnowledgeBase, table=True):
@@ -108,6 +109,7 @@ class DocumentBase(SQLModel):
         default=None, sa_column=Column(JSON))
     status: str = Field(default='pending')
     error_msg: str
+    create_by: str = Field(nullable=True)
 
 
 class Document(DocumentBase, table=True):
@@ -175,6 +177,7 @@ class MCPBase(SQLModel):
         default_factory=generate_datetime_now)
     server: MCPArgument | None = Field(
         default=None, sa_column=Column(JSON))
+    create_by: str = Field(nullable=True)
 
 
 class MCP(MCPBase, table=True):
@@ -190,6 +193,7 @@ class RetrievalTestingBase(SQLModel):
     query: VectorQuery | None = Field(default=None, sa_column=Column(JSON))
     create_at: int = Field(
         default_factory=generate_datetime_now)
+    create_by: str = Field(nullable=True)
 
 
 class RetrievalTesting(RetrievalTestingBase, table=True):
@@ -204,6 +208,7 @@ class CostBase(SQLModel):
     event_id: str = Field(nullable=False)
     create_at: int = Field(
         default_factory=generate_datetime_now)
+    create_by: str = Field(nullable=True)
 
 
 class Cost(CostBase, table=True):
@@ -220,6 +225,7 @@ class ThreadBase(SQLModel):
     created_at: int = Field(
         nullable=True, default_factory=generate_datetime_now)
     is_archived: bool = Field(default=False)
+    create_by: str = Field(nullable=True)
 
 
 # 定义数据库表模型
@@ -238,6 +244,7 @@ class DataChatStoreBase(SQLModel):
     value: Optional[List[Dict[str, Any]]] = Field(
         default=None, sa_column=Column(JSON)
     )
+    create_by: str = Field(nullable=True)
 
 
 class DataChatStore(DataChatStoreBase, table=True):
@@ -252,6 +259,7 @@ class QABase(SQLModel):
     source: str = Field(nullable=False)
     create_at: int = Field(
         default_factory=generate_datetime_now)
+    create_by: str = Field(nullable=True)
 
 
 class QA(QABase, table=True):
@@ -271,3 +279,36 @@ class QAUpdate(TypedDict):
     id: str
     question: str
     answer: str
+
+
+class EntityColumnSchema(BaseModel):
+    name: str
+    column_type: str
+    is_required: Optional[bool] = None
+    default_value: str = None
+    description: str = None
+
+
+class EntitySchema(BaseModel):
+    model_name: str
+    columns: List[EntityColumnSchema] | None = None
+
+
+class GraphSchemaBase(SQLModel):
+    __tablename__ = "graph_schema"
+    graph_schema: Optional[EntitySchema] = Field(
+        default=None, sa_column=Column(JSON)
+    )
+    knowledge_id: uuid.UUID = Field(foreign_key="knowledge.id")
+    create_at: int = Field(
+        default_factory=generate_datetime_now)
+    create_by: str = Field(nullable=True)
+
+
+class GraphSchema(GraphSchemaBase, table=True):
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+
+
+class GraphSchemaUpdate(TypedDict):
+    id: uuid.UUID
+    graph_schema: Optional[EntitySchema] = None

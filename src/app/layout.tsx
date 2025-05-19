@@ -10,8 +10,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang='en' className='w-full h-full'>
-      <body className={`antialiased w-full h-full`}>
+    <html lang='en'>
+      <body className={`antialiased`}>
         <FontProvider>{children}</FontProvider>
         <Toaster />
       </body>
