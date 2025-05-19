@@ -6,7 +6,6 @@ import { useState, useCallback, useRef, useEffect } from 'react';
 import {
   Upload,
   X,
-  MoreHorizontal,
   Plus,
   ChevronDown,
   ChevronUp,
@@ -19,6 +18,7 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import Empty from './error/empty-data';
 
 export interface UploadTask {
   id: string;
@@ -28,14 +28,12 @@ export interface UploadTask {
   message?: string;
   destination?: string;
   file?: File;
-  result?: any; // Store the result from the upload function
 }
 
 export interface UploadResult {
   success: boolean;
   message?: string;
   destination?: string;
-  data?: any; // Any additional data returned from the upload
 }
 
 export interface FileUploaderProps {
@@ -80,21 +78,6 @@ export default function FileUploader({
   const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
   const panelRef = useRef<HTMLDivElement>(null);
 
-  // For demo purposes, add a demo task if no uploadFunction is provided
-  useEffect(() => {
-    if (!uploadFunction && uploadTasks.length === 0) {
-      // Add a demo task
-      const demoTask: UploadTask = {
-        id: `task-${Date.now()}-demo`,
-        fileName: 'openDeveloperSecret.js',
-        status: 'uploading',
-        progress: 45,
-      };
-      setUploadTasks([demoTask]);
-      simulateFileUpload(demoTask.id, demoTask.fileName);
-    }
-  }, [uploadFunction]);
-
   // Count active uploads
   const activeUploads = uploadTasks.filter(
     (task) => task.status === 'uploading'
@@ -102,7 +85,6 @@ export default function FileUploader({
   const errorUploads = uploadTasks.filter(
     (task) => task.status === 'error'
   ).length;
-  const hasUploads = uploadTasks.length > 0;
 
   // Clean up completed tasks after some time
   useEffect(() => {
@@ -390,7 +372,6 @@ export default function FileUploader({
               progress: 100,
               message: result.message,
               destination: result.destination,
-              result: result.data,
             };
 
             // Call appropriate callback
@@ -527,55 +508,47 @@ export default function FileUploader({
       {isDragging && (
         <div className='absolute inset-0 bg-white/80 backdrop-blur-sm z-50 flex flex-col items-center justify-center'>
           <div className='w-20 h-20 bg-blue-100 rounded-full flex items-center justify-center mb-4'>
-            <Upload className='h-10 w-10 text-blue-500' />
+            <Upload className='h-10 w-10 text-[hsl(var(--primary))]' />
           </div>
-          <p className='text-2xl font-medium text-gray-700'>
-            Drop file to upload
+          <p className='text-2xl font-medium'>Drop file to upload</p>
+          <p className='text-sm text-[hsl(var(--primary))]'>
+            Fill Type :Support PDF,DOC,DOCX, JPEG, PNG, JPG, MD, MARKDOWN, MD,
+            PPT, PPTX
           </p>
         </div>
       )}
 
-      {/* Floating Upload Status Button - Always visible when there are uploads */}
-      {hasUploads && (
-        <div className='fixed right-6 bottom-6 z-[9999]'>
-          <button
-            onClick={toggleUploadTasksPanel}
-            className={cn(
-              'flex items-center gap-2 px-4 py-3 rounded-full shadow-lg',
-              'transition-all duration-200 hover:scale-105',
-              activeUploads > 0
-                ? 'bg-blue-600 text-white'
-                : errorUploads > 0
-                ? 'bg-orange-500 text-white'
-                : 'bg-green-500 text-white'
-            )}
-          >
-            {activeUploads > 0 ? (
-              <>
-                <div className='h-3 w-3 rounded-full bg-white animate-pulse'></div>
-                <span className='font-medium'>
-                  Uploading {activeUploads} file{activeUploads !== 1 ? 's' : ''}
-                </span>
-              </>
-            ) : errorUploads > 0 ? (
-              <>
-                <AlertCircle className='h-5 w-5' />
-                <span className='font-medium'>
-                  {errorUploads} error{errorUploads !== 1 ? 's' : ''}
-                </span>
-              </>
-            ) : (
-              <>
-                <ArrowUp className='h-5 w-5' />
-                <span className='font-medium'>View uploads</span>
-              </>
-            )}
-          </button>
-        </div>
-      )}
+      <div className='fixed right-6 bottom-6 z-[9999]'>
+        <button
+          onClick={toggleUploadTasksPanel}
+          className={cn(
+            'flex items-center gap-2 px-4 py-2 rounded-lg shadow-lg',
+            'transition-all duration-200 hover:scale-105',
+            activeUploads > 0
+              ? 'bg-blue-600 text-white'
+              : errorUploads > 0
+              ? 'bg-[hsl(var(--destructive))] text-white'
+              : 'bg-[hsl(var(--primary))] text-white'
+          )}
+        >
+          {activeUploads > 0 ? (
+            <>
+              <div className='h-3 w-3 rounded-full bg-white animate-pulse'></div>
+            </>
+          ) : errorUploads > 0 ? (
+            <>
+              <AlertCircle className='h-5 w-5' />
+            </>
+          ) : (
+            <>
+              <ArrowUp className='h-5 w-5' />
+            </>
+          )}
+        </button>
+      </div>
 
       {/* Upload Tasks Panel - Now draggable */}
-      {showUploadTasks && uploadTasks.length > 0 && (
+      {showUploadTasks && (
         <div
           ref={panelRef}
           className='fixed w-96 bg-white rounded-lg shadow-xl border z-[9998] overflow-hidden'
@@ -589,19 +562,13 @@ export default function FileUploader({
         >
           <div
             className={cn(
-              'bg-indigo-600 text-white px-4 py-3 flex items-center justify-between',
+              'bg-[hsl(var(--primary))] text-white px-4 py-2 flex items-center justify-between',
               isDraggingPanel ? 'cursor-grabbing' : 'cursor-grab'
             )}
             onMouseDown={handlePanelMouseDown}
           >
             <div className='flex items-center space-x-2'>
               <GripHorizontal className='h-5 w-5 text-white/70' />
-              <button
-                onClick={() => setShowUploadTasks(false)}
-                className='hover:bg-white/20 rounded p-1'
-              >
-                <X className='h-4 w-4' />
-              </button>
               <h3 className='font-medium'>Upload tasks</h3>
               {activeUploads > 0 && (
                 <div className='flex items-center gap-1 bg-white/20 px-2 py-0.5 rounded text-xs'>
@@ -611,9 +578,6 @@ export default function FileUploader({
               )}
             </div>
             <div className='flex items-center space-x-2'>
-              <button className='hover:bg-white/20 rounded p-1'>
-                <MoreHorizontal className='h-4 w-4' />
-              </button>
               <button
                 onClick={triggerFileInput}
                 className='hover:bg-white/20 rounded p-1'
@@ -630,100 +594,82 @@ export default function FileUploader({
                   <ChevronUp className='h-4 w-4' />
                 )}
               </button>
+              <button
+                onClick={() => setShowUploadTasks(false)}
+                className='hover:bg-white/20 rounded p-1'
+              >
+                <X className='h-4 w-4' />
+              </button>
             </div>
           </div>
 
           {isUploadTasksExpanded && (
             <div className='max-h-80 overflow-y-auto'>
-              {uploadTasks.map((task) => (
-                <div
-                  key={task.id}
-                  className='p-3 border-b flex items-start space-x-3'
-                >
-                  <div className='w-8 h-8 bg-yellow-100 rounded-full flex items-center justify-center flex-shrink-0'>
-                    <FileText className='h-4 w-4 text-yellow-500' />
-                  </div>
-                  <div className='flex-1 min-w-0'>
-                    <p className='text-sm font-medium truncate'>
-                      {task.fileName}
-                    </p>
-                    <p
-                      className={cn(
-                        'text-xs mt-0.5',
-                        task.status === 'success'
-                          ? 'text-green-500'
-                          : task.status === 'error'
-                          ? 'text-orange-500'
-                          : 'text-gray-500'
+              {uploadTasks.length === 0 ? (
+                <Empty title='No upload tasks'></Empty>
+              ) : (
+                uploadTasks.map((task) => (
+                  <div
+                    key={task.id}
+                    className='p-3 border-b flex items-start space-x-3'
+                  >
+                    <div className='w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0'>
+                      <FileText className='h-4 w-4' />
+                    </div>
+                    <div className='flex-1 min-w-0'>
+                      <p className='text-sm font-medium truncate'>
+                        {task.fileName}
+                      </p>
+                      <p
+                        className={cn(
+                          'text-xs mt-0.5',
+                          task.status === 'success'
+                            ? 'text-[hsl(var(--success))]'
+                            : task.status === 'error'
+                            ? 'text-[hsl(var(--destructive))]'
+                            : 'text-[hsl(var(--primary))]'
+                        )}
+                      >
+                        {task.message ||
+                          (task.status === 'uploading'
+                            ? `Uploading... ${task.progress}%`
+                            : '')}
+                      </p>
+                      {task.status === 'uploading' && (
+                        <div className='w-full bg-gray-200 rounded-full h-1 mt-1'>
+                          <div
+                            className='bg-blue-600 h-1 rounded-full'
+                            style={{ width: `${task.progress}%` }}
+                          ></div>
+                        </div>
                       )}
-                    >
-                      {task.message ||
-                        (task.status === 'uploading'
-                          ? `Uploading... ${task.progress}%`
-                          : '')}
-                    </p>
-                    {task.status === 'uploading' && (
-                      <div className='w-full bg-gray-200 rounded-full h-1 mt-1'>
-                        <div
-                          className='bg-blue-600 h-1 rounded-full'
-                          style={{ width: `${task.progress}%` }}
-                        ></div>
-                      </div>
-                    )}
-                  </div>
-                  <div className='flex items-center space-x-1'>
-                    {task.status === 'error' && (
+                    </div>
+                    <div className='flex items-center space-x-1'>
+                      {task.status === 'error' && (
+                        <button
+                          className='text-gray-400 hover:text-gray-600'
+                          onClick={() => retryUploadTask(task.id)}
+                        >
+                          <RotateCw className='h-4 w-4' />
+                        </button>
+                      )}
                       <button
                         className='text-gray-400 hover:text-gray-600'
-                        onClick={() => retryUploadTask(task.id)}
+                        onClick={() => removeUploadTask(task.id)}
                       >
-                        <RotateCw className='h-4 w-4' />
+                        <Trash2 className='h-4 w-4' />
                       </button>
-                    )}
-                    <button
-                      className='text-gray-400 hover:text-gray-600'
-                      onClick={() => removeUploadTask(task.id)}
-                    >
-                      <Trash2 className='h-4 w-4' />
-                    </button>
+                    </div>
                   </div>
-                </div>
-              ))}
+                ))
+              )}
             </div>
           )}
         </div>
       )}
 
-      {/* Upload Progress */}
-      {isUploading && (
-        <div className='p-2 bg-blue-50'>
-          <div className='flex items-center justify-between mb-1'>
-            <span className='text-sm font-medium'>Uploading...</span>
-            <span className='text-sm'>{Math.round(uploadProgress)}%</span>
-          </div>
-          <div className='w-full bg-gray-200 rounded-full h-1.5'>
-            <div
-              className='bg-blue-600 h-1.5 rounded-full'
-              style={{ width: `${uploadProgress}%` }}
-            ></div>
-          </div>
-        </div>
-      )}
-
-      {/* Hidden file input */}
-      <input
-        type='file'
-        ref={fileInputRef}
-        className='hidden'
-        multiple
-        onChange={handleFileInputChange}
-        accept={acceptedFileTypes?.join(',')}
-      />
-
-      {/* Render children */}
       {children}
 
-      {/* If no children, render a default upload button */}
       {!children && (
         <Button onClick={triggerFileInput} className='flex items-center gap-2'>
           <Upload className='h-4 w-4' />

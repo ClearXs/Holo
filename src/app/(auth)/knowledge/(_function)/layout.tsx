@@ -27,7 +27,6 @@ import {
 } from '@tabler/icons-react';
 import dayjs from 'dayjs';
 import { Separator } from '@/components/ui/separator';
-import FileUploader from '@/components/viewer/file-uploader';
 
 const documentSideNavItems: SidebarNavProps['items'] = [
   {
@@ -177,58 +176,54 @@ export default function KnowledgeLayout({
   return (
     knowledge && (
       <>
-        <FileUploader className='flex flex-col gap-2 h-full'>
-          <Breadcrumb className='px-2'>
-            <BreadcrumbList>
-              {breadcrumbNav.map((item, index) => {
-                return (
-                  item && (
-                    <>
-                      {index > 0 && (
-                        <BreadcrumbSeparator>
-                          <Slash />
-                        </BreadcrumbSeparator>
-                      )}
-                      <BreadcrumbItem key={item.link}>
-                        <BreadcrumbLink asChild>
-                          <Link href={item.link}>{item.name}</Link>
-                        </BreadcrumbLink>
-                      </BreadcrumbItem>
-                    </>
-                  )
-                );
-              })}
-            </BreadcrumbList>
-          </Breadcrumb>
-          <div className='flex flex-row h-full'>
-            <aside className='top-0 lg:sticky lg:w-1/5 flex flex-col p-1'>
-              <div className='flex flex-col gap-1 p-2'>
-                <div className='flex flex-row gap-1'>
-                  <IconBrandDatabricks />
-                  <span className='text-xl font-semibold'>
-                    {knowledge.name}
-                  </span>
-                </div>
-                <span className='text-sm text-foreground truncate'>
-                  {knowledge.description}
-                </span>
-                <span className='text-sm text-foreground truncate'>
-                  {dayjs(knowledge.create_at).format('YYYY-MM-DD HH:mm:ss')}
-                </span>
+        <Breadcrumb className='px-2'>
+          <BreadcrumbList>
+            {breadcrumbNav.map((item, index) => {
+              return (
+                item && (
+                  <>
+                    {index > 0 && (
+                      <BreadcrumbSeparator>
+                        <Slash />
+                      </BreadcrumbSeparator>
+                    )}
+                    <BreadcrumbItem key={item.link}>
+                      <BreadcrumbLink asChild>
+                        <Link href={item.link}>{item.name}</Link>
+                      </BreadcrumbLink>
+                    </BreadcrumbItem>
+                  </>
+                )
+              );
+            })}
+          </BreadcrumbList>
+        </Breadcrumb>
+        <div className='flex flex-row h-full'>
+          <aside className='top-0 lg:sticky lg:w-1/5 flex flex-col p-1'>
+            <div className='flex flex-col gap-1 p-2'>
+              <div className='flex flex-row gap-1'>
+                <IconBrandDatabricks />
+                <span className='text-xl font-semibold'>{knowledge.name}</span>
               </div>
-              <Separator />
-              <SidebarNav
-                items={sideNav}
-                selectKey={selectNavKey}
-                onSelectKey={(key) => {
-                  setSelectNavKey(key);
-                  router.push(`/knowledge/${key}`);
-                }}
-              />
-            </aside>
-            {children}
-          </div>
-        </FileUploader>
+              <span className='text-sm text-foreground truncate'>
+                {knowledge.description}
+              </span>
+              <span className='text-sm text-foreground truncate'>
+                {dayjs(knowledge.create_at).format('YYYY-MM-DD HH:mm:ss')}
+              </span>
+            </div>
+            <Separator />
+            <SidebarNav
+              items={sideNav}
+              selectKey={selectNavKey}
+              onSelectKey={(key) => {
+                setSelectNavKey(key);
+                router.push(`/knowledge/${key}`);
+              }}
+            />
+          </aside>
+          {children}
+        </div>
       </>
     )
   );

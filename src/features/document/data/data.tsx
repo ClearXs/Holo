@@ -19,11 +19,13 @@ export const statuses = [
   {
     value: 'success',
     label: 'Success',
+    color: 'hsl(var(--success))',
     icon: IconCircleCheck,
   },
   {
     value: 'error',
     label: 'Failed',
+    color: 'hsl(var(--error))',
     icon: IconCircleX,
   },
 ];

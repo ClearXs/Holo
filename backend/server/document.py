@@ -17,12 +17,11 @@ router = APIRouter(prefix="/doc", tags=["doc"])
 @router.post('/upload', response_model=R[bool])
 async def upload(knowledge_id: str, files: list[UploadFile]):
     with Session(Configure.database.engine) as session:
-        chunk_method = _get_chunk_method(file.filename)
-        chunk_params = _get_default_chunk_params()
-        chunk_params['chunk_method'] = chunk_method
-
         file_paths = []
         for file in files:
+            chunk_method = _get_chunk_method(file.filename)
+            chunk_params = _get_default_chunk_params()
+            chunk_params['chunk_method'] = chunk_method
             try:
                 path = await write_file(file, data_dir=Configure.data_dir)
                 file_paths.append(path)
@@ -71,12 +70,19 @@ async def add_and_process(doc_add: DocumentAddPublic, background_tasks: Backgrou
         chunk_params=doc_add['chunk_params'].model_dump()
     )
     if doc.chunk_params is None:
+        chunk_method = _get_chunk_method(doc.name)
+        chunk_params = _get_default_chunk_params()
+        chunk_params['chunk_method'] = chunk_method
         doc.chunk_params = _get_default_chunk_params()
     with Session(Configure.database.engine) as session:
         doc.status = 'pending'
         session.add(doc)
         session.commit()
         session.refresh(doc)
+
+    if _validate_chunk_params(doc.chunk_params) == False:
+        raise ValueError("model or embeddings_model is None")
+    
     background_tasks.add_task(extract_and_save, doc)
     return R(code=200, msg="success", data=True)
 
@@ -204,6 +210,10 @@ async def extract(doc_id: str, background_tasks: BackgroundTasks):
     with Session(Configure.database.engine) as session:
         stmt = select(Document).where(Document.id == uuid.UUID(doc_id))
         doc = session.exec(stmt).one()[0]
+
+    if _validate_chunk_params(doc.chunk_params) == False:
+        raise ValueError("model or embeddings_model is None")
+
     background_tasks.add_task(extract_and_save, doc)
     return R(code=200, msg="success", data=True)
 
@@ -234,15 +244,21 @@ def _get_chunk_method(filename: str):
     else:
         return 'text'
 
+def _validate_chunk_params(chunk_params:ChunkParams) -> bool:
+    if chunk_params.model is None or chunk_params.embeddings_model is None:
+        return False
+    return True
 
 def _get_default_chunk_params() -> ChunkParams:
+    prompts = Configure.config.prompts
     return {
         "chunk_size": 1024,
         "chunk_overlap": 1,
         "splitter": "sentence",
         "separator": None,
         "chunk_method": "text",
-        "keyword_prompt": None,
+        "keyword_prompt": prompts.keyword_extract_prompt,
         "enable_qa": True,
+        "qa_prompt": prompts.qa_text_prompt,
         "qa_num": 2
     }

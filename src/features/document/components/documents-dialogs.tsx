@@ -1,7 +1,6 @@
 import { toast } from '@/hooks/use-toast';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { useDocuments } from '../context/documents-context';
-import DocumentsImportDialog from './documents-import-dialog';
 import DocumentsMutateDrawer from './documents-mutate-drawer';
 import useDocApi from '@/services/doc';
 import { useState } from 'react';
@@ -22,18 +21,6 @@ export default function DocumentDialogs() {
 
   return (
     <>
-      <DocumentsMutateDrawer
-        key='documents-create'
-        open={open === 'create'}
-        onOpenChange={() => setOpen('create')}
-      />
-
-      <DocumentsImportDialog
-        key='documents-import'
-        open={open === 'import'}
-        onOpenChange={() => setOpen('import')}
-      />
-
       {currentRow && (
         <>
           <DocumentsMutateDrawer

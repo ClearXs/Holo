@@ -59,12 +59,6 @@ export const sidebarData: SidebarData = {
       title: 'Admin',
       items: [
         {
-          id: 'agent',
-          title: 'Agent',
-          url: '/agent',
-          icon: IconAi,
-        },
-        {
           id: 'retrieval',
           title: 'Retrieval',
           url: '/retrieval',

@@ -1,4 +1,4 @@
-import { IconDownload, IconPlus } from '@tabler/icons-react';
+import { IconPlus } from '@tabler/icons-react';
 import { Button } from '@/components/ui/button';
 import { useDocuments } from '../context/documents-context';
 import { usePathname, useRouter } from 'next/navigation';
@@ -14,32 +14,10 @@ export default function DocumentsPrimaryButtons() {
 }
 
 const DefaultDocumentPrimaryButtons = () => {
-  const { setOpen, setCurrentRow } = useDocuments();
   const router = useRouter();
   const pathname = usePathname();
   return (
     <div className='flex gap-2'>
-      <Button
-        size='sm'
-        variant='outline'
-        className='space-x-1'
-        onClick={() => {
-          setOpen('import');
-          setCurrentRow(undefined);
-        }}
-      >
-        <IconDownload size={18} /> <span>Import</span>
-      </Button>
-      <Button
-        size='sm'
-        className='space-x-1'
-        onClick={() => {
-          setOpen('create');
-          setCurrentRow(undefined);
-        }}
-      >
-        <IconPlus size={18} /> <span>Create</span>
-      </Button>
       <Button
         size='sm'
         className='space-x-1'

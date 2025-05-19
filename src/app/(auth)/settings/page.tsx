@@ -22,6 +22,7 @@ import SettingsApiKey from '@/features/settings/api-key';
 import SettingsDatabase from '@/features/settings/database';
 import SettingsOther from '@/features/settings/other';
 import SettingsPrompts from '@/features/settings/prompts';
+import { Link1Icon } from '@radix-ui/react-icons';
 
 const sidebarNavItems = [
   {
@@ -58,6 +59,11 @@ const sidebarNavItems = [
     key: 'prompts',
     title: 'Prompts',
     icon: <IconTemplate size={18} />,
+  },
+  {
+    key: 'mcp',
+    title: 'MCP',
+    icon: <Link1Icon />,
   },
   {
     key: 'other',

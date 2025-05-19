@@ -10,7 +10,7 @@ def generate_datetime_now():
 
 
 async def write_file(file: UploadFile, data_dir: str):
-    today = datetime.datetime.now()
+    today = datetime.now()
     format_today = today.strftime("%Y-%m-%d")
 
     base_upload_dir = pathlib.Path(data_dir).joinpath(

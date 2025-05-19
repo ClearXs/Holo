@@ -89,15 +89,13 @@ const useColumns = () => {
                   <TooltipTrigger>
                     <status.icon
                       className='mr-2 h-4 w-4'
-                      color='hsl(var(--destructive))'
+                      color={status.color}
                     />
                   </TooltipTrigger>
                   <TooltipContent>{row.original.error_msg}</TooltipContent>
                 </Tooltip>
               )}
-              <span style={{ color: '[hsl(var(--destructive))]' }}>
-                {status.label}
-              </span>
+              <span>{status.label}</span>
             </div>
           );
         }
@@ -105,7 +103,7 @@ const useColumns = () => {
         return (
           <div className='flex w-[100px] items-center'>
             {status.icon && (
-              <status.icon className='mr-2 h-4 w-4 text-muted-foreground' />
+              <status.icon className='mr-2 h-4 w-4' color={status.color} />
             )}
             <span>{status.label}</span>
           </div>

@@ -32,7 +32,7 @@ import ChatOptionsForm from './chat-options-form';
 import useStreamChatModelAdapter from '@/features/chat/stream-chat-model-adapter';
 import useQASuggestionAdapter from '@/features/chat/qa-suggestion-adapter';
 
-export default function Agent() {
+export default function Ask() {
   const StreamChatModelAdapter = useStreamChatModelAdapter();
   const qaSuggestionAdapter = useQASuggestionAdapter();
   const runtime = useLocalRuntime(StreamChatModelAdapter, {
