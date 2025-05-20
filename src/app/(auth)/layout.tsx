@@ -19,6 +19,7 @@ import Cookies from 'js-cookie';
 import * as auth from '@/constant/auth';
 import { TabNavigation } from '@/components/layout/tab-navigator';
 import { useRouter } from 'next/navigation';
+import SettingsDialog from '@/features/settings/settings-dialog';
 
 export default function RootLayout({
   children,
@@ -188,6 +189,7 @@ const Layout: React.FC<
           </Header>
           <div className='p-2 w-full h-full'>{children}</div>
         </main>
+        <SettingsDialog />
       </SidebarProvider>
     </SearchProvider>
   ) : (

@@ -1,14 +1,11 @@
 import { SidebarData } from '@/components/layout/types';
 import {
-  IconAi,
   IconBulbFilled,
   IconFile,
-  IconHelp,
   IconHome,
   IconMoneybag,
   IconMoodSmile,
   IconSearch,
-  IconSettings,
 } from '@tabler/icons-react';
 import { AudioWaveform, Command, GalleryVerticalEnd } from 'lucide-react';
 import { Anthropic } from 'developer-icons';
@@ -82,27 +79,10 @@ export const sidebarData: SidebarData = {
           icon: Anthropic,
         },
         {
-          id: 'settings',
-          title: 'Settings',
-          url: '/settings',
-          icon: IconSettings,
-        },
-        {
           id: 'cost',
           title: 'Cost',
           url: '/cost',
           icon: IconMoneybag,
-        },
-      ],
-    },
-    {
-      title: 'Other',
-      items: [
-        {
-          id: 'help-center',
-          title: 'Help Center',
-          url: '/help-center',
-          icon: IconHelp,
         },
       ],
     },

@@ -1,12 +1,4 @@
-import Link from 'next/link';
-import {
-  BadgeCheck,
-  Bell,
-  ChevronsUpDown,
-  CreditCard,
-  LogOut,
-  Sparkles,
-} from 'lucide-react';
+import { ChevronsUpDown, LogOut, Sparkles } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import {
   DropdownMenu,
@@ -25,6 +17,8 @@ import {
 } from '@/components/ui/sidebar';
 import { ConfirmDialog } from '../confirm-dialog';
 import { useState } from 'react';
+import { IconHelp, IconSettings } from '@tabler/icons-react';
+import useSettingsDialogStore from '@/store/settings-dialog';
 
 export type NavUserProps = {
   user: {
@@ -38,8 +32,8 @@ export type NavUserProps = {
 
 export function NavUser({ user, onLogout }: NavUserProps) {
   const { isMobile } = useSidebar();
-
   const [open, setOpen] = useState<'logout' | undefined>(undefined);
+  const settingsDialogStore = useSettingsDialogStore();
 
   return (
     <>
@@ -63,7 +57,7 @@ export function NavUser({ user, onLogout }: NavUserProps) {
             setOpen(undefined);
           }
         }}
-      ></ConfirmDialog>
+      />
       <SidebarMenu>
         <SidebarMenuItem>
           <DropdownMenu>
@@ -110,23 +104,21 @@ export function NavUser({ user, onLogout }: NavUserProps) {
               </DropdownMenuGroup>
               <DropdownMenuSeparator />
               <DropdownMenuGroup>
-                <DropdownMenuItem asChild>
-                  <Link href='/settings/account'>
-                    <BadgeCheck />
-                    Account
-                  </Link>
+                <DropdownMenuItem
+                  onClick={() => settingsDialogStore.setOpen(true)}
+                >
+                  <IconSettings />
+                  <span>Settings</span>
+                  <kbd className='absolute right-[0.3rem] top-[0.3rem] hidden h-5 select-none items-center gap-1 rounded border bg-muted px-1.5 font-mono text-[10px] font-medium opacity-100 sm:flex'>
+                    <span className='text-xs'>⌘</span>,
+                  </kbd>
                 </DropdownMenuItem>
-                <DropdownMenuItem asChild>
-                  <Link href='/settings'>
-                    <CreditCard />
-                    Billing
-                  </Link>
-                </DropdownMenuItem>
-                <DropdownMenuItem asChild>
-                  <Link href='/settings/notifications'>
-                    <Bell />
-                    Notifications
-                  </Link>
+                <DropdownMenuItem onClick={() => {}}>
+                  <IconHelp aria-hidden='true' />
+                  <span>Help Center</span>
+                  <kbd className='absolute right-[0.3rem] top-[0.3rem] hidden h-5 select-none items-center gap-1 rounded border bg-muted px-1.5 font-mono text-[10px] font-medium opacity-100 sm:flex'>
+                    <span className='text-xs'>⌘</span>H
+                  </kbd>
                 </DropdownMenuItem>
               </DropdownMenuGroup>
               <DropdownMenuSeparator />

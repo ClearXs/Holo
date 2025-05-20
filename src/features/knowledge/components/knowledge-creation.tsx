@@ -29,7 +29,7 @@ export default function KnowledgeCreation({
 }: Props) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className='sm:max-w-[800px]'>
+      <DialogContent className='sm:max-w-[1000px]'>
         <DialogHeader>
           <DialogTitle>Choose Creation Method</DialogTitle>
           <DialogDescription>

@@ -1,0 +1,38 @@
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import useSettingsDialogStore from '@/store/settings-dialog';
+import Settings from './settings';
+
+export default function SettingsDialog() {
+  const settingsDialogStore = useSettingsDialogStore();
+
+  return (
+    <Dialog
+      open={settingsDialogStore.open}
+      onOpenChange={(open) => {
+        if (!open) {
+          setTimeout(() => {
+            document.body.style.removeProperty('pointer-events');
+          }, 500);
+        }
+        settingsDialogStore.setOpen(open);
+      }}
+    >
+      <DialogContent className='w-3/6 h-1/2'>
+        <DialogHeader>
+          <DialogTitle>Settings</DialogTitle>
+          <DialogDescription>
+            Manage your account settings and set e-mail preferences..
+          </DialogDescription>
+        </DialogHeader>
+
+        <Settings />
+      </DialogContent>
+    </Dialog>
+  );
+}
