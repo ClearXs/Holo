@@ -23,14 +23,20 @@ export default function SettingsDialog() {
         settingsDialogStore.setOpen(open);
       }}
     >
-      <DialogContent className='w-3/6 h-1/2'>
+      <DialogContent
+        style={{
+          width: '60%',
+          height: '75%',
+          display: 'flex',
+          flexDirection: 'column',
+        }}
+      >
         <DialogHeader>
           <DialogTitle>Settings</DialogTitle>
           <DialogDescription>
             Manage your account settings and set e-mail preferences..
           </DialogDescription>
         </DialogHeader>
-
         <Settings />
       </DialogContent>
     </Dialog>

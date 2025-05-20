@@ -111,196 +111,189 @@ const ChunkSettingPanel: React.FC<KnowledgeSettingsPanelProps> = ({
         <p className='leading-3 [&:not(:first-child)]:mt-2 text-sm'>
           Update the document chunks params Click save when you&apos;re done.
         </p>
-        <div className='w-[50%]'>
-          <ScrollArea className='-mx-1 p-4 faded-bottom scroll-smooth'>
-            <Form {...form}>
-              <form
-                id='knowledge-setting-form'
-                onSubmit={form.handleSubmit(onSubmit)}
-                className='flex-1 space-y-5'
-              >
-                <FormField
-                  control={form.control}
-                  name='chunk_size'
-                  render={({ field }) => (
-                    <FormItem className='space-y-1'>
-                      <FormLabel>Chunk Size</FormLabel>
-                      <FormControl>
-                        <Input
-                          {...field}
-                          placeholder='Enter a chunk size'
-                          type='number'
-                          onChange={(e) =>
-                            field.onChange(Number(e.target.value))
-                          }
-                          value={field.value}
-                        />
-                      </FormControl>
-                      <FormDescription>
-                        Maximum length of each text chunk after splitting.
-                      </FormDescription>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name='chunk_overlap'
-                  render={({ field }) => (
-                    <FormItem className='space-y-1'>
-                      <FormLabel>Chunk Overlap</FormLabel>
-                      <FormControl>
-                        <Input
-                          {...field}
-                          placeholder='Enter a chunk overlap'
-                          type='number'
-                          onChange={(e) =>
-                            field.onChange(Number(e.target.value))
-                          }
-                          value={field.value}
-                        />
-                      </FormControl>
-                      <FormDescription>
-                        Number of overlapping tokens between adjacent chunks.
-                      </FormDescription>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name='splitter'
-                  render={({ field }) => (
-                    <FormItem className='space-y-1'>
-                      <FormLabel>Splitter</FormLabel>
-                      <Select
-                        onValueChange={field.onChange}
-                        defaultValue={field.value}
-                      >
-                        <FormControl>
-                          <SelectTrigger>
-                            <SelectValue placeholder='Select a splitter' />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          <SelectItem value='sentence'>sentence</SelectItem>
-                          <SelectItem value='token'>token</SelectItem>
-                        </SelectContent>
-                      </Select>
-                      <FormDescription>
-                        Splits text by sentence or token boundaries.
-                      </FormDescription>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name='separator'
-                  render={({ field }) => (
-                    <FormItem className='space-y-1'>
-                      <FormLabel>Separator</FormLabel>
-                      <FormControl>
-                        <Input {...field} placeholder='Enter a separator' />
-                      </FormControl>
-                      <FormDescription>
-                        (OP) Symbol used to separate chunks or sections of text.
-                      </FormDescription>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name='model'
-                  render={({ field }) => (
-                    <FormItem className='space-y-1'>
-                      <FormLabel>Model</FormLabel>
-                      <Popover
-                        open={chatModelPopoverOpen}
-                        onOpenChange={setChatModelPopoverOpen}
-                      >
-                        <PopoverTrigger asChild>
-                          <Button
-                            variant='outline'
-                            role='combobox'
-                            className='w-full justify-between'
-                          >
-                            {field.value ? field.value : 'Select model...'}
-                            <ChevronDown className='ml-2 h-4 w-4 shrink-0 opacity-50' />
-                          </Button>
-                        </PopoverTrigger>
-                        <PopoverContent>
-                          <ModelsCommand
-                            value={field.value}
-                            onSelect={(v) => {
-                              setChatModelPopoverOpen(false);
-                              field.onChange(v);
-                            }}
-                          />
-                        </PopoverContent>
-                      </Popover>
-                      <FormDescription>
-                        Language model used for generation or embedding.
-                      </FormDescription>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name='embeddings_model'
-                  render={({ field }) => (
-                    <FormItem className='space-y-1'>
-                      <FormLabel>Embeddings Model</FormLabel>
-                      <Popover
-                        open={embeddingsModelPopoverOpen}
-                        onOpenChange={setEmbeddingsModelPopoverOpen}
-                      >
-                        <PopoverTrigger asChild>
-                          <Button
-                            variant='outline'
-                            role='combobox'
-                            className='w-full justify-between'
-                          >
-                            {field.value ? field.value : 'Select model...'}
-                            <ChevronDown className='ml-2 h-4 w-4 shrink-0 opacity-50' />
-                          </Button>
-                        </PopoverTrigger>
-                        <PopoverContent>
-                          <ModelsCommand
-                            tags={['embeddings']}
-                            value={field.value}
-                            onSelect={(v) => {
-                              setEmbeddingsModelPopoverOpen(false);
-                              field.onChange(v);
-                            }}
-                          />
-                        </PopoverContent>
-                      </Popover>
-                      <FormDescription>
-                        Converts text into vectors for similarity-based
-                        retrieval.
-                      </FormDescription>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </form>
-            </Form>
-          </ScrollArea>
-
-          <div className='flex flex-col gap-2 mt-2'>
-            <Button
-              size='sm'
-              form='knowledge-setting-form'
-              type='submit'
-              disabled={loading}
+        <ScrollArea className='-mx-1 p-4 faded-bottom scroll-smooth'>
+          <Form {...form}>
+            <form
+              id='knowledge-setting-form'
+              onSubmit={form.handleSubmit(onSubmit)}
+              className='flex-1 space-y-5'
             >
-              {loading && <Loader2 className='mr-2 h-4 w-4 animate-spin' />}
-              Save & Process
-            </Button>
-          </div>
+              <FormField
+                control={form.control}
+                name='chunk_size'
+                render={({ field }) => (
+                  <FormItem className='space-y-1'>
+                    <FormLabel>Chunk Size</FormLabel>
+                    <FormControl>
+                      <Input
+                        {...field}
+                        placeholder='Enter a chunk size'
+                        type='number'
+                        onChange={(e) => field.onChange(Number(e.target.value))}
+                        value={field.value}
+                      />
+                    </FormControl>
+                    <FormDescription>
+                      Maximum length of each text chunk after splitting.
+                    </FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name='chunk_overlap'
+                render={({ field }) => (
+                  <FormItem className='space-y-1'>
+                    <FormLabel>Chunk Overlap</FormLabel>
+                    <FormControl>
+                      <Input
+                        {...field}
+                        placeholder='Enter a chunk overlap'
+                        type='number'
+                        onChange={(e) => field.onChange(Number(e.target.value))}
+                        value={field.value}
+                      />
+                    </FormControl>
+                    <FormDescription>
+                      Number of overlapping tokens between adjacent chunks.
+                    </FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name='splitter'
+                render={({ field }) => (
+                  <FormItem className='space-y-1'>
+                    <FormLabel>Splitter</FormLabel>
+                    <Select
+                      onValueChange={field.onChange}
+                      defaultValue={field.value}
+                    >
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder='Select a splitter' />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value='sentence'>sentence</SelectItem>
+                        <SelectItem value='token'>token</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <FormDescription>
+                      Splits text by sentence or token boundaries.
+                    </FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name='separator'
+                render={({ field }) => (
+                  <FormItem className='space-y-1'>
+                    <FormLabel>Separator</FormLabel>
+                    <FormControl>
+                      <Input {...field} placeholder='Enter a separator' />
+                    </FormControl>
+                    <FormDescription>
+                      (OP) Symbol used to separate chunks or sections of text.
+                    </FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name='model'
+                render={({ field }) => (
+                  <FormItem className='space-y-1'>
+                    <FormLabel>Model</FormLabel>
+                    <Popover
+                      open={chatModelPopoverOpen}
+                      onOpenChange={setChatModelPopoverOpen}
+                    >
+                      <PopoverTrigger asChild>
+                        <Button
+                          variant='outline'
+                          role='combobox'
+                          className='w-full justify-between'
+                        >
+                          {field.value ? field.value : 'Select model...'}
+                          <ChevronDown className='ml-2 h-4 w-4 shrink-0 opacity-50' />
+                        </Button>
+                      </PopoverTrigger>
+                      <PopoverContent>
+                        <ModelsCommand
+                          value={field.value}
+                          onSelect={(v) => {
+                            setChatModelPopoverOpen(false);
+                            field.onChange(v);
+                          }}
+                        />
+                      </PopoverContent>
+                    </Popover>
+                    <FormDescription>
+                      Language model used for generation or embedding.
+                    </FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name='embeddings_model'
+                render={({ field }) => (
+                  <FormItem className='space-y-1'>
+                    <FormLabel>Embeddings Model</FormLabel>
+                    <Popover
+                      open={embeddingsModelPopoverOpen}
+                      onOpenChange={setEmbeddingsModelPopoverOpen}
+                    >
+                      <PopoverTrigger asChild>
+                        <Button
+                          variant='outline'
+                          role='combobox'
+                          className='w-full justify-between'
+                        >
+                          {field.value ? field.value : 'Select model...'}
+                          <ChevronDown className='ml-2 h-4 w-4 shrink-0 opacity-50' />
+                        </Button>
+                      </PopoverTrigger>
+                      <PopoverContent>
+                        <ModelsCommand
+                          tags={['embeddings']}
+                          value={field.value}
+                          onSelect={(v) => {
+                            setEmbeddingsModelPopoverOpen(false);
+                            field.onChange(v);
+                          }}
+                        />
+                      </PopoverContent>
+                    </Popover>
+                    <FormDescription>
+                      Converts text into vectors for similarity-based retrieval.
+                    </FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </form>
+          </Form>
+        </ScrollArea>
+
+        <div className='flex flex-col gap-2 mt-2'>
+          <Button
+            size='sm'
+            form='knowledge-setting-form'
+            type='submit'
+            disabled={loading}
+          >
+            {loading && <Loader2 className='mr-2 h-4 w-4 animate-spin' />}
+            Save & Process
+          </Button>
         </div>
       </div>
     </div>

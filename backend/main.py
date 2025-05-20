@@ -16,6 +16,8 @@ from backend.server.cost import router as cost_router
 from backend.server.v1.thread import router as thread_router
 from backend.server.v1.message import router as message_router
 from backend.server.qa import router as qa_router
+from backend.server.graph import router as graph_router
+from backend.server.graph_schema import router as graph_schema_router
 from backend.server.types import R
 
 app = FastAPI()
@@ -32,6 +34,8 @@ app.include_router(cost_router)
 app.include_router(thread_router)
 app.include_router(message_router)
 app.include_router(qa_router)
+app.include_router(graph_router)
+app.include_router(graph_schema_router)
 
 
 @app.get("/health")

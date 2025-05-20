@@ -1,0 +1,86 @@
+'use client';
+
+import { DataTable } from './components/data-table';
+import React, { useEffect } from 'react';
+import useColumns from './components/columns';
+import useSchemaStore from './store';
+import { toast } from '@/hooks/use-toast';
+import useSchemaApi from '@/services/schema';
+import { Filter } from '@/services/type';
+import SchemaPrimaryButtons from './components/schema-primary-buttons';
+import SchemaDialogs from './components/schema-dialogs';
+
+type SchemaTableProps = {
+  knowledge_id?: string;
+};
+
+export default function SchemaTable({ knowledge_id }: SchemaTableProps) {
+  const columns = useColumns();
+
+  const schemaApi = useSchemaApi();
+
+  const pagination = useSchemaStore((state) => state.pagination);
+  const columnFilters = useSchemaStore((state) => state.columnFilters);
+  const sorting = useSchemaStore((state) => state.sorting);
+  const data = useSchemaStore((state) => state.data);
+
+  const setData = useSchemaStore((state) => state.setData);
+  const setTotal = useSchemaStore((state) => state.setTotal);
+  const setLoading = useSchemaStore((state) => state.setLoading);
+
+  const total = useSchemaStore((state) => state.total);
+
+  const setKnowledgeId = useSchemaStore((state) => state.setKnowledgeId);
+
+  useEffect(() => {
+    setKnowledgeId(knowledge_id);
+  }, [knowledge_id]);
+
+  useEffect(() => {
+    setLoading(true);
+    const filters: Filter[] = [...columnFilters];
+    if (knowledge_id) {
+      filters.push({ id: 'knowledge_id', value: knowledge_id!, op: '=' });
+    }
+    schemaApi
+      .page(pagination.pageIndex, pagination.pageSize, filters, sorting)
+      .then((res) => {
+        if (res.code === 200) {
+          setData(res.data.data);
+          setTotal(res.data.total);
+        } else {
+          toast({
+            variant: 'destructive',
+            title: 'Error',
+            description: res.msg,
+          });
+        }
+      })
+      .catch((err) =>
+        toast({
+          variant: 'destructive',
+          title: 'Error',
+          description: err,
+        })
+      )
+      .finally(() => setLoading(false));
+  }, [pagination.pageIndex, pagination.pageSize, sorting, columnFilters]);
+
+  return (
+    <>
+      <div className='mb-2 flex flex-wrap items-center justify-between space-y-2'>
+        <div>
+          <h2 className='text-2xl font-bold tracking-tight'>Schema</h2>
+          <p className='text-muted-foreground'>
+            Here&apos;s record all the schema entries
+          </p>
+        </div>
+        <SchemaPrimaryButtons />
+      </div>
+      <div className='-mx-4 flex-1 overflow-auto py-1 lg:flex-row lg:space-x-12 lg:space-y-0'>
+        <DataTable data={data} total={total} columns={columns} />
+      </div>
+      <SchemaDialogs />
+    </>
+  );
+}

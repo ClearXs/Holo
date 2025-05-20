@@ -14,9 +14,12 @@ type SchemaDialogType =
   | 'import'
   | 'multi-delete';
 
+type SchemaMode = 'table' | 'builder';
+
 type State = {
   knowledgeId?: string;
   open: SchemaDialogType | null;
+  mode: SchemaMode;
   currentRow?: GraphSchema;
   selectRows: GraphSchema[];
   loading: boolean;
@@ -38,6 +41,7 @@ type Action = {
   setCurrentRow: (row?: GraphSchema) => void;
   setSelectRows: (rows: GraphSchema[]) => void;
   setKnowledgeId: (id?: string) => void;
+  setMode: (mode: SchemaMode) => void;
 };
 
 const useSchemaStore = create<State & Action>((set) => ({
@@ -52,6 +56,8 @@ const useSchemaStore = create<State & Action>((set) => ({
   currentRow: undefined,
   selectRows: [],
   knowledgeId: undefined,
+  mode: 'table',
+  setMode: (mode) => set({ mode }),
   setLoading: (loading) => set({ loading }),
   setTotal: (total) => set({ total }),
   setData: (data) => set({ data }),

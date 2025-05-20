@@ -1,6 +1,6 @@
 'use client';
 
-import SchemaTable from '@/features/schema/Schema';
+import Schema from '@/features/schema/Schema';
 import useKnowledgeStore from '@/store/knowledge';
 
 export default function SchemaPage() {
@@ -8,7 +8,7 @@ export default function SchemaPage() {
 
   return (
     <div className='w-full p-2'>
-      <SchemaTable knowledge_id={knowledge?.id} />
+      <Schema knowledge_id={knowledge?.id} />
     </div>
   );
 }

@@ -8,7 +8,6 @@ import {
   ChevronRight,
   RotateCw,
   DoorClosedIcon,
-  SidebarCloseIcon,
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
@@ -55,7 +54,6 @@ export function TabNavigation() {
   };
 
   const reloadTab = (tabId: string) => {
-    console.log('Reload tab:', tabId);
     closeContextMenu();
   };
 
@@ -176,9 +174,6 @@ export function TabNavigation() {
           }}
           onClick={(e) => e.stopPropagation()}
         >
-          <div className='px-2 py-1.5 text-xs text-gray-500 border-b mb-1'>
-            Tab Options
-          </div>
           <button
             className='flex items-center w-full px-3 py-1.5 text-sm hover:bg-gray-100 text-left'
             onClick={() => reloadTab(contextTab.id)}
@@ -226,7 +221,7 @@ export function TabNavigation() {
             className='flex items-center w-full px-3 py-1.5 text-sm hover:bg-gray-100 text-left'
             onClick={() => tabStore.reduceStartAt(contextTab.id)}
           >
-            <SidebarCloseIcon />
+            <X />
             Close tabs to the right
           </button>
         </div>

@@ -22,6 +22,7 @@ import SettingsDatabase from '@/features/settings/database';
 import SettingsOther from '@/features/settings/other';
 import SettingsPrompts from '@/features/settings/prompts';
 import { Link1Icon } from '@radix-ui/react-icons';
+import { ScrollArea } from '@/components/ui/scroll-area';
 
 const sidebarNavItems = [
   {
@@ -75,7 +76,7 @@ export default function Settings() {
   const [selectKey, setSelectKey] = useState('profile');
 
   return (
-    <div className='flex flex-1 flex-col space-y-2 overflow-hidden md:space-y-2 lg:flex-row lg:space-x-12 lg:space-y-0'>
+    <div className='flex flex-row space-y-2 overflow-hidden md:space-y-2 lg:flex-row lg:space-x-12 lg:space-y-0'>
       <aside className='top-0 lg:sticky lg:w-1/5'>
         <SidebarNav
           items={sidebarNavItems}
@@ -83,16 +84,18 @@ export default function Settings() {
           onSelectKey={setSelectKey}
         />
       </aside>
-      <div className='flex overflow-y-hidden p-1 pr-4 w-full'>
-        {selectKey === 'profile' && <SettingsProfile />}
-        {selectKey === 'account' && <SettingsAccount />}
-        {selectKey === 'appearance' && <SettingsAppearance />}
-        {selectKey === 'server' && <SettingsServer />}
-        {selectKey === 'ApiKey' && <SettingsApiKey />}
-        {selectKey === 'database' && <SettingsDatabase />}
-        {selectKey === 'prompts' && <SettingsPrompts />}
-        {selectKey === 'other' && <SettingsOther />}
-      </div>
+      <ScrollArea className='w-full h-full'>
+        <div className='w-full h-full p-4'>
+          {selectKey === 'profile' && <SettingsProfile />}
+          {selectKey === 'account' && <SettingsAccount />}
+          {selectKey === 'appearance' && <SettingsAppearance />}
+          {selectKey === 'server' && <SettingsServer />}
+          {selectKey === 'ApiKey' && <SettingsApiKey />}
+          {selectKey === 'database' && <SettingsDatabase />}
+          {selectKey === 'prompts' && <SettingsPrompts />}
+          {selectKey === 'other' && <SettingsOther />}
+        </div>
+      </ScrollArea>
     </div>
   );
 }

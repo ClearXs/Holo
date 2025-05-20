@@ -10,7 +10,7 @@ import {
   DropdownMenuShortcut,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import useQAStore from '../store';
+import useSchemaStore from '../store';
 
 interface DataTableRowActionsProps<TData> {
   row: Row<TData>;
@@ -19,7 +19,7 @@ interface DataTableRowActionsProps<TData> {
 export function DataTableRowActions<TData>({
   row,
 }: DataTableRowActionsProps<TData>) {
-  const { setCurrentRow, setOpen } = useQAStore();
+  const { setCurrentRow, setOpen, setMode } = useSchemaStore();
 
   return (
     <DropdownMenu modal={false}>
@@ -36,8 +36,8 @@ export function DataTableRowActions<TData>({
         <DropdownMenuItem
           className='cursor-pointer bg-red-50'
           onClick={() => {
+            setMode('builder');
             setCurrentRow(row.original);
-            setOpen('update');
           }}
         >
           Update

@@ -91,7 +91,6 @@ export default function Apps() {
               setOpen('creation');
               setCurrentRow(undefined);
             }}
-            variant='outline'
           >
             <IconPlus /> <span>Create</span>
           </Button>

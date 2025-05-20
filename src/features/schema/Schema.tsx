@@ -1,86 +1,26 @@
 'use client';
 
-import { DataTable } from './components/data-table';
-import React, { useEffect } from 'react';
-import useColumns from './components/columns';
+import { useEffect } from 'react';
+import SchemaBuilder from './schema-builder';
+import SchemaTable from './schema-table';
 import useSchemaStore from './store';
-import { toast } from '@/hooks/use-toast';
-import useQaApi from '@/services/qa';
-import { Filter } from '@/services/type';
-import QAPrimaryButtons from './components/qa-primary-buttons';
-import QADialogs from './components/qa-dialogs';
 
-type SchemaTableProps = {
+type SchemaProps = {
   knowledge_id?: string;
 };
 
-export default function QATable({ knowledge_id }: SchemaTableProps) {
-  const columns = useColumns();
-
-  const qaApi = useQaApi();
-
-  const pagination = useSchemaStore((state) => state.pagination);
-  const columnFilters = useSchemaStore((state) => state.columnFilters);
-  const sorting = useSchemaStore((state) => state.sorting);
-  const data = useSchemaStore((state) => state.data);
-
-  const setData = useSchemaStore((state) => state.setData);
-  const setTotal = useSchemaStore((state) => state.setTotal);
-  const setLoading = useSchemaStore((state) => state.setLoading);
-
-  const total = useSchemaStore((state) => state.total);
-
-  const setKnowledgeId = useSchemaStore((state) => state.setKnowledgeId);
+export default function Schema({ knowledge_id }: SchemaProps) {
+  const schemaStore = useSchemaStore();
 
   useEffect(() => {
-    setKnowledgeId(knowledge_id);
-  }, [knowledge_id]);
+    return () => {
+      schemaStore.setMode('table');
+    };
+  }, []);
 
-  useEffect(() => {
-    setLoading(true);
-    const filters: Filter[] = [...columnFilters];
-    if (knowledge_id) {
-      filters.push({ id: 'knowledge_id', value: knowledge_id!, op: '=' });
-    }
-    qaApi
-      .page(pagination.pageIndex, pagination.pageSize, filters, sorting)
-      .then((res) => {
-        if (res.code === 200) {
-          setData(res.data.data);
-          setTotal(res.data.total);
-        } else {
-          toast({
-            variant: 'destructive',
-            title: 'Error',
-            description: res.msg,
-          });
-        }
-      })
-      .catch((err) =>
-        toast({
-          variant: 'destructive',
-          title: 'Error',
-          description: err,
-        })
-      )
-      .finally(() => setLoading(false));
-  }, [pagination.pageIndex, pagination.pageSize, sorting, columnFilters]);
-
-  return (
-    <>
-      <div className='mb-2 flex flex-wrap items-center justify-between space-y-2'>
-        <div>
-          <h2 className='text-2xl font-bold tracking-tight'>Q&A</h2>
-          <p className='text-muted-foreground'>
-            Here&apos;s record all the Q&A entries
-          </p>
-        </div>
-        <QAPrimaryButtons />
-      </div>
-      <div className='-mx-4 flex-1 overflow-auto py-1 lg:flex-row lg:space-x-12 lg:space-y-0'>
-        <DataTable data={data} total={total} columns={columns} />
-      </div>
-      <QADialogs />
-    </>
+  return schemaStore.mode === 'table' ? (
+    <SchemaTable knowledge_id={knowledge_id} />
+  ) : (
+    <SchemaBuilder />
   );
 }
