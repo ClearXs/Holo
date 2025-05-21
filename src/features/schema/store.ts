@@ -1,4 +1,4 @@
-import { GraphSchema } from '@/services/schema';
+import { GraphSchema } from '@/services/graph-schema';
 import {
   ColumnFiltersState,
   OnChangeFn,

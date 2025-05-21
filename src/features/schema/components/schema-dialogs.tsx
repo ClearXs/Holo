@@ -2,17 +2,69 @@ import { toast } from '@/hooks/use-toast';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { useState } from 'react';
 import useSchemaStore from '../store';
-import useSchemaApi from '@/services/schema';
+import useGraphSchemaApi from '@/services/graph-schema';
 
 export default function SchemaDialogs() {
-  const { open, setOpen, selectRows, setSelectRows } = useSchemaStore();
+  const {
+    open,
+    setOpen,
+    currentRow,
+    setCurrentRow,
+    selectRows,
+    setSelectRows,
+  } = useSchemaStore();
 
   const [loading, setLoading] = useState(false);
 
-  const schemaApi = useSchemaApi();
+  const graphSchemaApi = useGraphSchemaApi();
 
   return (
     <>
+      {currentRow && (
+        <>
+          <ConfirmDialog
+            key='documents-delete'
+            destructive
+            open={open === 'delete'}
+            isLoading={loading}
+            onOpenChange={() => {
+              setOpen(null);
+              setTimeout(() => {
+                setCurrentRow(undefined);
+              }, 500);
+            }}
+            handleConfirm={() => {
+              setLoading(true);
+              graphSchemaApi
+                .deleted(currentRow.id)
+                .then((res) => {
+                  if (res.code === 200 && res.data) {
+                    setOpen(null);
+                    setTimeout(() => {
+                      setCurrentRow(undefined);
+                    }, 500);
+                    toast({
+                      title: 'QA deleted successfully',
+                      description: res.msg,
+                    });
+                  } else {
+                    toast({ variant: 'destructive', content: res.msg });
+                  }
+                })
+                .finally(() => setLoading(false));
+            }}
+            title={`Delete this Schema: ${currentRow.graph_schema?.model_name} ?`}
+            desc={
+              <>
+                You are about to delete a Schema with the name{' '}
+                <strong>{currentRow.graph_schema?.model_name}</strong>. <br />
+                This action cannot be undone.
+              </>
+            }
+            confirmText='Delete'
+          />
+        </>
+      )}
       {selectRows.length > 0 && (
         <ConfirmDialog
           key='documents-deletes'
@@ -24,7 +76,7 @@ export default function SchemaDialogs() {
           }}
           handleConfirm={() => {
             setLoading(true);
-            schemaApi
+            graphSchemaApi
               .multiDeleted(selectRows.map((row) => row.id))
               .then((res) => {
                 if (res.code === 200 && res.data) {

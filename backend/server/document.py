@@ -82,7 +82,7 @@ async def add_and_process(doc_add: DocumentAddPublic, background_tasks: Backgrou
 
     if _validate_chunk_params(doc.chunk_params) == False:
         raise ValueError("model or embeddings_model is None")
-    
+
     background_tasks.add_task(extract_and_save, doc)
     return R(code=200, msg="success", data=True)
 
@@ -244,10 +244,12 @@ def _get_chunk_method(filename: str):
     else:
         return 'text'
 
-def _validate_chunk_params(chunk_params:ChunkParams) -> bool:
+
+def _validate_chunk_params(chunk_params: ChunkParams) -> bool:
     if chunk_params.model is None or chunk_params.embeddings_model is None:
         return False
     return True
+
 
 def _get_default_chunk_params() -> ChunkParams:
     prompts = Configure.config.prompts

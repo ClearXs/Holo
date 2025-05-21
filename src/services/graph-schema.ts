@@ -21,21 +21,27 @@ export type GraphSchema = {
   create_by?: string | null;
 };
 
+export type GraphSchemaSave = {
+  graph_schema?: EntitySchema | null;
+  knowledge_id: string; // UUID as string in TypeScript
+};
+
 export type GraphSchemaUpdate = {
+  id: string;
   graph_schema?: EntitySchema | null;
 };
 
-const useQaApi = () => {
-  const save = (schema: GraphSchema): Promise<R<boolean>> => {
-    return fetch('/backend/schema/save', {
+const useGraphSchemaApi = () => {
+  const save = (graph_schema: GraphSchemaSave): Promise<R<boolean>> => {
+    return fetch('/backend/graph_schema/save', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify(schema),
+      body: JSON.stringify(graph_schema),
     }).then((res) => res.json());
   };
 
   const update = (schemaUpdate: GraphSchemaUpdate): Promise<R<boolean>> => {
-    return fetch('/backend/schema/update', {
+    return fetch('/backend/graph_schema/update', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(schemaUpdate),
@@ -48,7 +54,7 @@ const useQaApi = () => {
     filters: Filter[] = [],
     sorts: Sort[] = []
   ): Promise<R<Page<GraphSchema>>> => {
-    const url = `/backend/schema/page?page=${page}&page_size=${page_size}`;
+    const url = `/backend/graph_schema/page?page=${page}&page_size=${page_size}`;
 
     return fetch(url, {
       method: 'POST',
@@ -66,21 +72,21 @@ const useQaApi = () => {
       ...(question ? { question } : {}),
     });
 
-    return fetch(`/backend/schema/list?${params.toString()}`, {
+    return fetch(`/backend/graph_schema/list?${params.toString()}`, {
       method: 'GET',
       headers: { 'content-type': 'application/json' },
     }).then((res) => res.json());
   };
 
   const deleted = (id: string): Promise<R<boolean>> => {
-    return fetch(`/backend/schema/delete?id=${id}`, {
+    return fetch(`/backend/graph_schema/delete?id=${id}`, {
       method: 'GET',
       headers: { 'content-type': 'application/json' },
     }).then((res) => res.json());
   };
 
-  const multiDeleted = (schema_ids: string): Promise<R<boolean>> => {
-    return fetch(`/backend/schema/multi_delete`, {
+  const multiDeleted = (schema_ids: string[]): Promise<R<boolean>> => {
+    return fetch(`/backend/graph_schema/multi_delete`, {
       method: 'DELETE',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(schema_ids),
@@ -97,4 +103,4 @@ const useQaApi = () => {
   };
 };
 
-export default useQaApi;
+export default useGraphSchemaApi;

@@ -5,7 +5,7 @@ import React, { useEffect } from 'react';
 import useColumns from './components/columns';
 import useSchemaStore from './store';
 import { toast } from '@/hooks/use-toast';
-import useSchemaApi from '@/services/schema';
+import useSchemaApi from '@/services/graph-schema';
 import { Filter } from '@/services/type';
 import SchemaPrimaryButtons from './components/schema-primary-buttons';
 import SchemaDialogs from './components/schema-dialogs';

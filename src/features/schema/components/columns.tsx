@@ -1,7 +1,7 @@
 import { ColumnDef } from '@tanstack/react-table';
 import { DataTableColumnHeader } from './data-table-column-header';
 import dayjs from 'dayjs';
-import { GraphSchema } from '@/services/schema';
+import { GraphSchema } from '@/services/graph-schema';
 import { DataTableRowActions } from './data-table-row-actions';
 import { Checkbox } from '@/components/ui/checkbox';
 
@@ -30,6 +30,16 @@ const useColumns = () => {
       ),
       enableSorting: false,
       enableHiding: false,
+    },
+    {
+      accessorKey: 'model_name',
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} title='model_name' />
+      ),
+      cell: ({ row }) => {
+        const graph_schema = row.original.graph_schema;
+        return <>{graph_schema?.model_name}</>;
+      },
     },
     {
       accessorKey: 'create_at',

@@ -16,7 +16,7 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { useState } from 'react';
-import { ChevronDown, Loader2 } from 'lucide-react';
+import { ChevronDown, Loader2, Save } from 'lucide-react';
 import {
   Select,
   SelectContent,
@@ -291,7 +291,11 @@ const ChunkSettingPanel: React.FC<KnowledgeSettingsPanelProps> = ({
             type='submit'
             disabled={loading}
           >
-            {loading && <Loader2 className='mr-2 h-4 w-4 animate-spin' />}
+            {loading ? (
+              <Loader2 className='mr-2 h-4 w-4 animate-spin' />
+            ) : (
+              <Save />
+            )}
             Save & Process
           </Button>
         </div>

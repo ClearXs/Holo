@@ -14,7 +14,7 @@ import { Input } from '@/components/ui/input';
 import { IconPlus, IconX } from '@tabler/icons-react';
 import { Separator } from '@/components/ui/separator';
 import { useMemo, useState } from 'react';
-import { Loader2 } from 'lucide-react';
+import { Loader2, Save } from 'lucide-react';
 
 export type ChunkSheetProps = {
   open: boolean;
@@ -174,7 +174,11 @@ const ChunkSheet: React.FC<ChunkSheetProps> = ({
                   setLoading(false);
                 }}
               >
-                {loading && <Loader2 className='mr-2 h-4 w-4 animate-spin' />}
+                {loading ? (
+                  <Loader2 className='mr-2 h-4 w-4 animate-spin' />
+                ) : (
+                  <Save />
+                )}
                 Save Change
               </Button>
               <Button
