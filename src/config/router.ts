@@ -1,14 +1,15 @@
 import { SidebarData } from '@/components/layout/types';
 import {
+  IconBook2,
   IconBulbFilled,
   IconFile,
-  IconHome,
   IconMoneybag,
   IconMoodSmile,
   IconSearch,
 } from '@tabler/icons-react';
 import { AudioWaveform, Command, GalleryVerticalEnd } from 'lucide-react';
 import { Anthropic } from 'developer-icons';
+import { MagicWandIcon } from '@radix-ui/react-icons';
 
 export const sidebarData: SidebarData = {
   teams: [
@@ -30,19 +31,25 @@ export const sidebarData: SidebarData = {
   ],
   navGroups: [
     {
-      title: 'General',
+      title: 'Apps',
       items: [
         {
-          id: 'home',
-          title: 'Home',
-          url: '/home',
-          icon: IconHome,
+          id: 'all',
+          title: 'All',
+          url: '/',
+          icon: IconBook2,
         },
         {
           id: 'idea',
           title: 'Idea',
           url: '/idea',
           icon: IconBulbFilled,
+        },
+        {
+          id: 'creative',
+          title: 'Creative',
+          url: '/creative',
+          icon: MagicWandIcon,
         },
         {
           id: 'ask',
@@ -53,7 +60,7 @@ export const sidebarData: SidebarData = {
       ],
     },
     {
-      title: 'Admin',
+      title: 'Administration',
       items: [
         {
           id: 'retrieval',
@@ -70,7 +77,7 @@ export const sidebarData: SidebarData = {
       ],
     },
     {
-      title: 'Configuration',
+      title: 'Other',
       items: [
         {
           id: 'models',

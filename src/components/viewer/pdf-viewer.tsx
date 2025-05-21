@@ -1,54 +1,29 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
-import { useResizeObserver } from '@wojtekmaj/react-hooks';
-import { pdfjs, Document, Page } from 'react-pdf';
-import 'react-pdf/dist/esm/Page/AnnotationLayer.css';
-import 'react-pdf/dist/esm/Page/TextLayer.css';
+import { useEffect, useState } from 'react';
 
-pdfjs.GlobalWorkerOptions.workerSrc = `//unpkg.com/pdfjs-dist@${pdfjs.version}/build/pdf.worker.min.mjs`;
+import { Viewer, Worker } from '@react-pdf-viewer/core';
+import { defaultLayoutPlugin } from '@react-pdf-viewer/default-layout';
 
-import type { PDFDocumentProxy } from 'pdfjs-dist';
-import { Button } from '../ui/button';
-import { IconDownload } from '@tabler/icons-react';
+import '@react-pdf-viewer/core/lib/styles/index.css';
+import '@react-pdf-viewer/default-layout/lib/styles/index.css';
+import { fileToUint8Array } from '@/lib/utils';
 import { ScrollArea } from '../ui/scroll-area';
 
-const options = {
-  cMapUrl: '/cmaps/',
-  standardFontDataUrl: '/standard_fonts/',
-};
-
-const resizeObserverOptions = {};
-
 export type PdfViewerProps = {
+  //
   file: File | string;
 };
 
 export default function PdfViewer({ file }: PdfViewerProps) {
-  const [numPages, setNumPages] = useState<number>();
-  const [containerRef, setContainerRef] = useState<HTMLElement | null>(null);
-  const [containerWidth, setContainerWidth] = useState<number>();
-
-  const onResize = useCallback<ResizeObserverCallback>((entries) => {
-    const [entry] = entries;
-
-    if (entry) {
-      setContainerWidth(entry.contentRect.width);
-    }
-  }, []);
-
-  // useResizeObserver(containerRef, resizeObserverOptions, onResize);
-
-  function onDocumentLoadSuccess({
-    numPages: nextNumPages,
-  }: PDFDocumentProxy): void {
-    setNumPages(nextNumPages);
-  }
-
   const [popupState, setPopupState] = useState<{
     text: string;
     rect: DOMRect;
   } | null>(null);
+
+  const defaultLayoutPluginInstance = defaultLayoutPlugin();
+
+  const [fileData, setFileData] = useState<Uint8Array | string>();
 
   useEffect(() => {
     const handleMouseUp = () => {
@@ -85,40 +60,38 @@ export default function PdfViewer({ file }: PdfViewerProps) {
     };
   }, []);
 
+  useEffect(() => {
+    const loadFile = async () => {
+      if (file instanceof File) {
+        const data = await fileToUint8Array(file);
+        setFileData(data);
+      } else {
+        setFileData(file);
+      }
+    };
+    loadFile();
+  }, [file]);
+
   return (
-    <div className='flex flex-col items-center bg-[hsl(var(--sidebar-background))] text-white'>
-      <header className='pt-2 flex flex-row items-center'>
-        <div></div>
-        <Button size='sm'>
-          <span className='text-sm'>下载</span>
-          <IconDownload />
-        </Button>
-      </header>
-      <div className='flex flex-col items-center my-2'>
-        <div className='w-full' ref={setContainerRef}>
-          <Document
-            file={file}
-            onLoadSuccess={onDocumentLoadSuccess}
-            options={options}
-          >
-            {Array.from(new Array(numPages), (_el, index) => (
-              <Page
-                key={`page_${index + 1}`}
-                pageNumber={index + 1}
-                className='my-2 shadow-md'
-              />
-            ))}
-          </Document>
-        </div>
+    <ScrollArea>
+      <div className='flex flex-col items-center bg-[hsl(var(--sidebar-background))] text-white'>
+        <Worker workerUrl='https://unpkg.com/pdfjs-dist@3.4.120/build/pdf.worker.js'>
+          {fileData && (
+            <Viewer
+              fileUrl={fileData}
+              plugins={[defaultLayoutPluginInstance]}
+            />
+          )}
+        </Worker>
+        {popupState && (
+          <PopupMenu
+            text={popupState.text}
+            rect={popupState.rect}
+            onClose={() => window.getSelection()?.removeAllRanges()}
+          />
+        )}
       </div>
-      {popupState && (
-        <PopupMenu
-          text={popupState.text}
-          rect={popupState.rect}
-          onClose={() => window.getSelection()?.removeAllRanges()}
-        />
-      )}
-    </div>
+    </ScrollArea>
   );
 }
 

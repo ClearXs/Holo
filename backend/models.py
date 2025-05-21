@@ -312,3 +312,17 @@ class GraphSchema(GraphSchemaBase, table=True):
 class GraphSchemaUpdate(TypedDict):
     id: uuid.UUID
     graph_schema: Optional[EntitySchema] = None
+
+
+class DirectoryBase(SQLModel):
+    name: str = Field(nullable=False)
+    create_at: int = Field(
+        default_factory=generate_datetime_now)
+    create_by: str = Field(nullable=True)
+
+class Directory(DirectoryBase, table=True):
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+
+
+class DirectoryPublic(DirectoryBase):
+    id: str

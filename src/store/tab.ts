@@ -1,11 +1,11 @@
 import { create } from 'zustand';
 
-const PERMANENT_FIRST_TAB = 'home';
+const PERMANENT_FIRST_TAB = 'all';
 
 const HOME_TAB: TabItem = {
   id: PERMANENT_FIRST_TAB,
-  path: '/home',
-  title: 'Home',
+  path: '/',
+  title: 'All',
 };
 
 export type TabItem = {

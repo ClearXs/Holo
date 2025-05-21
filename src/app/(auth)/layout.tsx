@@ -187,7 +187,7 @@ const Layout: React.FC<
               <ThemeSwitch />
             </div>
           </Header>
-          <div className='p-2 w-full h-full'>{children}</div>
+          <div className='w-full h-full'>{children}</div>
         </main>
         <SettingsDialog />
       </SidebarProvider>

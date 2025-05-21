@@ -173,9 +173,7 @@ const ChunkPanel: React.FC<ChunkPanelProps> = ({
         <ResizablePanel>
           {chunkMethod === 'docs' && file !== undefined ? (
             <>
-              <ScrollArea className='p-2 h-[32rem]'>
-                <PdfViewer file={file}></PdfViewer>
-              </ScrollArea>
+              <PdfViewer file={file}></PdfViewer>
             </>
           ) : (
             <SimplePDFViewerSkeleton />

@@ -29,7 +29,7 @@ export default function LoginPage() {
             if (code === 200) {
               Cookies.set(auth.Authentication, JSON.stringify(data));
               Cookies.set(auth.Token, data.tokenValue);
-              router.push('/home');
+              router.push('/');
               setLoading(false);
             } else {
               toast({
