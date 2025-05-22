@@ -7,14 +7,14 @@ import useSchemaStore from './store';
 import { toast } from '@/hooks/use-toast';
 import useSchemaApi from '@/services/graph-schema';
 import { Filter } from '@/services/type';
-import SchemaPrimaryButtons from './components/schema-primary-buttons';
-import SchemaDialogs from './components/schema-dialogs';
+import SchemaPrimaryButtons from './components/graph-schema-primary-buttons';
+import SchemaDialogs from './components/graph-schema-dialogs';
 
 type SchemaTableProps = {
   knowledge_id?: string;
 };
 
-export default function SchemaTable({ knowledge_id }: SchemaTableProps) {
+export default function GraphSchemaTable({ knowledge_id }: SchemaTableProps) {
   const columns = useColumns();
 
   const schemaApi = useSchemaApi();
@@ -30,6 +30,8 @@ export default function SchemaTable({ knowledge_id }: SchemaTableProps) {
 
   const total = useSchemaStore((state) => state.total);
 
+  const refreshCount = useSchemaStore((state) => state.refreshCount);
+
   const setKnowledgeId = useSchemaStore((state) => state.setKnowledgeId);
 
   useEffect(() => {
@@ -37,6 +39,16 @@ export default function SchemaTable({ knowledge_id }: SchemaTableProps) {
   }, [knowledge_id]);
 
   useEffect(() => {
+    loadData();
+  }, [
+    pagination.pageIndex,
+    pagination.pageSize,
+    sorting,
+    columnFilters,
+    refreshCount,
+  ]);
+
+  const loadData = () => {
     setLoading(true);
     const filters: Filter[] = [...columnFilters];
     if (knowledge_id) {
@@ -64,7 +76,7 @@ export default function SchemaTable({ knowledge_id }: SchemaTableProps) {
         })
       )
       .finally(() => setLoading(false));
-  }, [pagination.pageIndex, pagination.pageSize, sorting, columnFilters]);
+  };
 
   return (
     <>

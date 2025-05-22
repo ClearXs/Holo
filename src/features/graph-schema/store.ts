@@ -28,6 +28,8 @@ type State = {
   sorting: SortingState;
   columnFilters: ColumnFiltersState;
   pagination: PaginationState;
+  // identity refresh
+  refreshCount: number;
 };
 
 type Action = {
@@ -42,6 +44,7 @@ type Action = {
   setSelectRows: (rows: GraphSchema[]) => void;
   setKnowledgeId: (id?: string) => void;
   setMode: (mode: SchemaMode) => void;
+  refresh: () => void;
 };
 
 const useSchemaStore = create<State & Action>((set) => ({
@@ -57,6 +60,7 @@ const useSchemaStore = create<State & Action>((set) => ({
   selectRows: [],
   knowledgeId: undefined,
   mode: 'table',
+  refreshCount: 0,
   setMode: (mode) => set({ mode }),
   setLoading: (loading) => set({ loading }),
   setTotal: (total) => set({ total }),
@@ -70,6 +74,7 @@ const useSchemaStore = create<State & Action>((set) => ({
   setCurrentRow: (row) => set({ currentRow: row }),
   setSelectRows: (rows) => set({ selectRows: rows }),
   setKnowledgeId: (id) => set({ knowledgeId: id }),
+  refresh: () => set((state) => ({ refreshCount: state.refreshCount + 1 })),
 }));
 
 export default useSchemaStore;

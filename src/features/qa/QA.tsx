@@ -29,6 +29,7 @@ export default function QATable({ knowledge_id }: QATableProps) {
   const setLoading = useQAStore((state) => state.setLoading);
 
   const total = useQAStore((state) => state.total);
+  const refreshCount = useQAStore((state) => state.refreshCount);
 
   const setKnowledgeId = useQAStore((state) => state.setKnowledgeId);
 
@@ -64,7 +65,13 @@ export default function QATable({ knowledge_id }: QATableProps) {
         })
       )
       .finally(() => setLoading(false));
-  }, [pagination.pageIndex, pagination.pageSize, sorting, columnFilters]);
+  }, [
+    pagination.pageIndex,
+    pagination.pageSize,
+    sorting,
+    columnFilters,
+    refreshCount,
+  ]);
 
   return (
     <>

@@ -20,6 +20,7 @@ type State = {
   sorting: SortingState;
   columnFilters: ColumnFiltersState;
   pagination: PaginationState;
+  refreshCount: number;
 };
 
 type Action = {
@@ -33,6 +34,7 @@ type Action = {
   setCurrentRow: (row?: QA) => void;
   setSelectRows: (rows: QA[]) => void;
   setKnowledgeId: (id?: string) => void;
+  refresh: () => void;
 };
 
 const useQAStore = create<State & Action>((set) => ({
@@ -47,6 +49,7 @@ const useQAStore = create<State & Action>((set) => ({
   currentRow: undefined,
   selectRows: [],
   knowledgeId: undefined,
+  refreshCount: 0,
   setLoading: (loading) => set({ loading }),
   setTotal: (total) => set({ total }),
   setData: (data) => set({ data }),
@@ -59,6 +62,7 @@ const useQAStore = create<State & Action>((set) => ({
   setCurrentRow: (row) => set({ currentRow: row }),
   setSelectRows: (rows) => set({ selectRows: rows }),
   setKnowledgeId: (id) => set({ knowledgeId: id }),
+  refresh: () => set((state) => ({ refreshCount: state.refreshCount + 1 })),
 }));
 
 export default useQAStore;

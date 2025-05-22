@@ -51,7 +51,7 @@ const PYTHON_TYPES = [
   'Union[str, int]',
 ];
 
-export default function SchemaBuilder() {
+export default function GraphSchemaBuilder() {
   const { setMode, currentRow } = useSchemaStore();
   const knowledgeStore = useKnowledgeStore();
 

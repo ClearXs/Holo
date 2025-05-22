@@ -1,6 +1,6 @@
 'use client';
 
-import Schema from '@/features/schema/Schema';
+import Schema from '@/features/graph-schema/graph-schema';
 import useKnowledgeStore from '@/store/knowledge';
 
 export default function SchemaPage() {

@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { DataTableViewOptions } from '../components/data-table-view-options';
 import { debounce } from 'lodash';
-import { IconTrash } from '@tabler/icons-react';
+import { IconRefresh, IconTrash } from '@tabler/icons-react';
 import useQAStore from '../store';
 
 interface DataTableToolbarProps<TData> {
@@ -16,7 +16,7 @@ export function DataTableToolbar<TData>({
 }: DataTableToolbarProps<TData>) {
   const isFiltered = table.getState().columnFilters.length > 0;
 
-  const { setOpen, setSelectRows } = useQAStore();
+  const { setOpen, setSelectRows, refresh } = useQAStore();
 
   return (
     <div className='flex items-center justify-between'>
@@ -60,6 +60,10 @@ export function DataTableToolbar<TData>({
         >
           <IconTrash />
           Delete
+        </Button>
+        <Button size='sm' variant='outline' onClick={refresh}>
+          <IconRefresh />
+          Refresh
         </Button>
       </div>
       <DataTableViewOptions table={table} />

@@ -13,6 +13,7 @@ export default function QADialogs() {
     setCurrentRow,
     selectRows,
     setSelectRows,
+    refresh,
   } = useQAStore();
 
   const [loading, setLoading] = useState(false);
@@ -66,6 +67,7 @@ export default function QADialogs() {
                       title: 'QA deleted successfully',
                       description: res.msg,
                     });
+                    refresh();
                   } else {
                     toast({ variant: 'destructive', content: res.msg });
                   }
@@ -108,6 +110,7 @@ export default function QADialogs() {
                     title: 'qa deleted successfully',
                     description: res.msg,
                   });
+                  refresh();
                 } else {
                   toast({ variant: 'destructive', content: res.msg });
                 }

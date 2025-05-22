@@ -12,6 +12,7 @@ export default function SchemaDialogs() {
     setCurrentRow,
     selectRows,
     setSelectRows,
+    refresh,
   } = useSchemaStore();
 
   const [loading, setLoading] = useState(false);
@@ -44,9 +45,10 @@ export default function SchemaDialogs() {
                       setCurrentRow(undefined);
                     }, 500);
                     toast({
-                      title: 'QA deleted successfully',
+                      title: 'schema deleted successfully',
                       description: res.msg,
                     });
+                    refresh();
                   } else {
                     toast({ variant: 'destructive', content: res.msg });
                   }
@@ -88,6 +90,7 @@ export default function SchemaDialogs() {
                     title: 'qa deleted successfully',
                     description: res.msg,
                   });
+                  refresh();
                 } else {
                   toast({ variant: 'destructive', content: res.msg });
                 }

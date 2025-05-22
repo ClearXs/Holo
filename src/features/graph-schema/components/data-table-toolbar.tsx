@@ -2,10 +2,10 @@ import { Cross2Icon } from '@radix-ui/react-icons';
 import { Table } from '@tanstack/react-table';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { DataTableViewOptions } from '../components/data-table-view-options';
+import { DataTableViewOptions } from './data-table-view-options';
 import { debounce } from 'lodash';
-import { IconTrash } from '@tabler/icons-react';
-import useQAStore from '../store';
+import { IconRefresh, IconTrash } from '@tabler/icons-react';
+import useGraphSchemaStore from '../store';
 
 interface DataTableToolbarProps<TData> {
   table: Table<TData>;
@@ -16,7 +16,7 @@ export function DataTableToolbar<TData>({
 }: DataTableToolbarProps<TData>) {
   const isFiltered = table.getState().columnFilters.length > 0;
 
-  const { setOpen, setSelectRows } = useQAStore();
+  const { setOpen, setSelectRows, refresh } = useGraphSchemaStore();
 
   return (
     <div className='flex items-center justify-between'>
@@ -24,7 +24,7 @@ export function DataTableToolbar<TData>({
         <Input
           className='h-8 w-[150px] lg:w-[250px]'
           value={
-            (table.getColumn('question')?.getFilterValue() as string) ?? ''
+            (table.getColumn('model_name')?.getFilterValue() as string) ?? ''
           }
           onVolumeChange={(value) =>
             debounce(() => {
@@ -60,6 +60,10 @@ export function DataTableToolbar<TData>({
         >
           <IconTrash />
           Delete
+        </Button>
+        <Button size='sm' variant='outline' onClick={refresh}>
+          <IconRefresh />
+          Refresh
         </Button>
       </div>
       <DataTableViewOptions table={table} />
