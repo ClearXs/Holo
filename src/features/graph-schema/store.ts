@@ -47,7 +47,7 @@ type Action = {
   refresh: () => void;
 };
 
-const useSchemaStore = create<State & Action>((set) => ({
+const useGraphSchemaStore = create<State & Action>((set) => ({
   loading: false,
   data: [],
   total: 0,
@@ -77,4 +77,4 @@ const useSchemaStore = create<State & Action>((set) => ({
   refresh: () => set((state) => ({ refreshCount: state.refreshCount + 1 })),
 }));
 
-export default useSchemaStore;
+export default useGraphSchemaStore;

@@ -22,7 +22,7 @@ interface Props {
   onChoose?: (type: 'graph' | 'default') => void;
 }
 
-export default function KnowledgeCreation({
+export default function KnowledgeCreationDialog({
   open,
   onOpenChange,
   onChoose,

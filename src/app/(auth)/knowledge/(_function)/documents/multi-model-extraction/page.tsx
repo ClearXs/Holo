@@ -67,7 +67,7 @@ const MultiModelExtractionPanel = () => {
       </div>
       <Separator />
 
-      <Tabs value={target} className='w-full' onValueChange={setTarget}>
+      <Tabs value={target} className='w-full h-full' onValueChange={setTarget}>
         <TabsList className='grid w-full grid-cols-4'>
           <TabsTrigger value='text' className='text-sm'>
             Text Information Extraction
@@ -80,25 +80,25 @@ const MultiModelExtractionPanel = () => {
             Multi-Modal Information Extraction
           </TabsTrigger>
         </TabsList>
-        <TabsContent value='text'>
+        <TabsContent value='text' className='h-full'>
           <TextInformationExtraction
             settings={knowledge!.settings}
             getExtractionApi={(api) => (extractionApiRef.current = api)}
           />
         </TabsContent>
-        <TabsContent value='doc'>
+        <TabsContent value='doc' className='h-full'>
           <DocInformationExtraction
             settings={knowledge!.settings}
             getExtractionApi={(api) => (extractionApiRef.current = api)}
           />
         </TabsContent>
-        <TabsContent value='picture'>
+        <TabsContent value='picture' className='h-full'>
           <PictureInformationExtraction
             settings={knowledge!.settings}
             getExtractionApi={(api) => (extractionApiRef.current = api)}
           />
         </TabsContent>
-        <TabsContent value='multi-modal'>
+        <TabsContent value='multi-modal' className='h-full'>
           <MultiModalInformationExtraction
             settings={knowledge!.settings}
             getExtractionApi={(api) => (extractionApiRef.current = api)}

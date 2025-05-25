@@ -2,6 +2,7 @@ import R from './type';
 
 export interface Database {
   host: string;
+  port: number;
   username: string;
   password: string;
   database: string;
@@ -10,6 +11,12 @@ export interface Database {
 export interface VectorStore {
   host: string;
   port: number;
+}
+
+export interface Neo4j {
+  url: string;
+  username: string;
+  password: string;
 }
 
 export interface Langfuse {
@@ -25,6 +32,7 @@ export interface Prompts {
   recognition_picture_prompt: string;
   recognition_audio_prompt: string;
   qa_text_prompt: string;
+  extraction_json_schema_prompt: string;
 }
 
 export interface Config {
@@ -32,6 +40,7 @@ export interface Config {
   langfuse: Langfuse;
   database: Database;
   vector_store: VectorStore;
+  neo4j: Neo4j;
   prompts: Prompts;
 }
 

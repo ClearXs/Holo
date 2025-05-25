@@ -1,11 +1,11 @@
 import { Button } from '@/components/ui/button';
 import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
+  Drawer,
+  DrawerContent,
+  DrawerFooter,
+  DrawerHeader,
+  DrawerTitle,
+} from '@/components/ui/Drawer';
 import { Input } from '@/components/ui/input';
 import { ChunkParams } from '@/services/doc';
 import { useForm } from 'react-hook-form';
@@ -30,10 +30,17 @@ import {
 import { Popover } from '@radix-ui/react-popover';
 import { useState } from 'react';
 import { PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown, Save } from 'lucide-react';
 import ModelsCommand from '@/features/models/components/model-command';
 import { Textarea } from '@/components/ui/textarea';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import {
+  Sheet,
+  SheetContent,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
+} from '@/components/ui/sheet';
 
 const formSchema = z.object({
   chunk_method: z.enum(['picture', 'text', 'audio', 'video', 'docs']),
@@ -48,19 +55,19 @@ const formSchema = z.object({
 
 type ChunkParamsForm = z.infer<typeof formSchema>;
 
-type ChunkSettingDialogProps = {
+type ChunkSettingDrawerProps = {
   open: boolean;
   params: ChunkParams;
   onOpenChange: (open: boolean) => void;
   onChange?: (params: ChunkParams) => void;
 };
 
-export default function ChunkSettingDialog({
+export default function ChunkSettingDrawer({
   open,
   onOpenChange,
   params,
   onChange,
-}: ChunkSettingDialogProps) {
+}: ChunkSettingDrawerProps) {
   const [chatModelPopoverOpen, setChatModelPopoverOpen] =
     useState<boolean>(false);
   const [embeddingsModelPopoverOpen, setEmbeddingsModelPopoverOpen] =
@@ -77,12 +84,12 @@ export default function ChunkSettingDialog({
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className='sm:max-w-3xl'>
-        <DialogHeader>
-          <DialogTitle>Chunk Settings</DialogTitle>
-        </DialogHeader>
-        <ScrollArea className='-mx-1 p-4 faded-bottom scroll-smooth h-[28rem]'>
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      <SheetContent className='sm:max-w-xl'>
+        <SheetHeader>
+          <SheetTitle>Chunk Settings</SheetTitle>
+        </SheetHeader>
+        <ScrollArea className='-mx-1 p-4 faded-bottom scroll-smooth'>
           <Form {...form}>
             <form
               id='chunk-setting-form'
@@ -314,12 +321,13 @@ export default function ChunkSettingDialog({
             </form>
           </Form>
         </ScrollArea>
-        <DialogFooter>
+        <SheetFooter>
           <Button form='chunk-setting-form' type='submit' size='sm'>
-            Save changes
+            <Save />
+            Save Changes
           </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        </SheetFooter>
+      </SheetContent>
+    </Sheet>
   );
 }

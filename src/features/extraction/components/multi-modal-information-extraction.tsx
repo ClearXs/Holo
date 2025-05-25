@@ -24,7 +24,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import Empty from '@/components/error/empty-data';
 import { IconPresentation, IconSettings } from '@tabler/icons-react';
-import ChunkSettingDialog from './chunk-setting-dialog';
+import ChunkSettingDrawer from './chunk-setting-drawer';
 import useDocApi, { ChunkParams, PreviewResult } from '@/services/doc';
 import {
   Dropzone,
@@ -187,8 +187,8 @@ const MultiModalInformationExtraction = ({
   return (
     <ResizablePanelGroup direction='horizontal' className='h-full'>
       <ResizablePanel defaultSize={40}>
-        <div className='flex flex-col gap-2 p-2 h-full'>
-          <ScrollArea className='-mx-1 p-4 faded-bottom scroll-smooth'>
+        <div className='flex flex-col gap-2 px-2 h-full w-full'>
+          <ScrollArea className='-mx-1 px-2 faded-bottom scroll-smooth'>
             <Form {...form}>
               <form
                 id='picture-form'
@@ -200,7 +200,7 @@ const MultiModalInformationExtraction = ({
                   name='medias'
                   render={({ field }) => (
                     <FormItem className='space-y-1'>
-                      <FormLabel>medias</FormLabel>
+                      <FormLabel>Medias</FormLabel>
                       <FormControl>
                         <div className='not-prose flex flex-col gap-4'>
                           <Dropzone {...dropzone}>
@@ -293,6 +293,7 @@ const MultiModalInformationExtraction = ({
                           placeholder='Enter a prompt'
                           onChange={(e) => field.onChange(e.target.value)}
                           value={field.value}
+                          style={{ height: '200px' }}
                         />
                       </FormControl>
                       <FormDescription>
@@ -363,6 +364,7 @@ const MultiModalInformationExtraction = ({
                             placeholder='Enter a prompt'
                             onChange={(e) => field.onChange(e.target.value)}
                             value={field.value}
+                            style={{ height: '200px' }}
                           />
                         </FormControl>
                         <FormDescription>
@@ -376,24 +378,28 @@ const MultiModalInformationExtraction = ({
               </form>
             </Form>
           </ScrollArea>
-          <Button
-            size='sm'
-            variant='outline'
-            onClick={() => setOpenChunkSetting(true)}
-          >
-            <IconSettings />
-            Chunks Setting
-          </Button>
-          <Button
-            size='sm'
-            form='picture-form'
-            type='submit'
-            disabled={loading}
-          >
-            {loading && <Loader2 className='mr-2 h-4 w-4 animate-spin' />}
-            <IconPresentation />
-            Preview
-          </Button>
+          <div className='flex flex-col items-center justify-between w-full gap-2'>
+            <Button
+              size='sm'
+              variant='outline'
+              className='w-full'
+              onClick={() => setOpenChunkSetting(true)}
+            >
+              <IconSettings />
+              Chunks Setting
+            </Button>
+            <Button
+              className='w-full'
+              size='sm'
+              form='text-form'
+              type='submit'
+              disabled={loading}
+            >
+              {loading && <Loader2 className='mr-2 h-4 w-4 animate-spin' />}
+              <IconPresentation />
+              Preview
+            </Button>
+          </div>
         </div>
       </ResizablePanel>
       <ResizableHandle withHandle />
@@ -419,7 +425,7 @@ const MultiModalInformationExtraction = ({
         </div>
       </ResizablePanel>
 
-      <ChunkSettingDialog
+      <ChunkSettingDrawer
         params={data}
         open={openChunkSetting}
         onOpenChange={setOpenChunkSetting}

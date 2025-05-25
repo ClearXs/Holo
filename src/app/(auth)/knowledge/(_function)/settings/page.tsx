@@ -50,6 +50,7 @@ const formSchema = z.object({
   separator: z.string().optional(),
   model: z.string(),
   embeddings_model: z.string(),
+  rerank_model: z.string().optional(),
 });
 
 type KnowledgeSettingsForm = z.infer<typeof formSchema>;
@@ -64,6 +65,8 @@ const ChunkSettingPanel: React.FC<KnowledgeSettingsPanelProps> = ({
     useState<boolean>(false);
   const [embeddingsModelPopoverOpen, setEmbeddingsModelPopoverOpen] =
     useState<boolean>(false);
+  const [rerankModelPopoverOpen, setRerankModelPopoverOpen] =
+    useState<boolean>(false);
 
   const form = useForm<KnowledgeSettingsForm>({
     resolver: zodResolver(formSchema),
@@ -74,6 +77,7 @@ const ChunkSettingPanel: React.FC<KnowledgeSettingsPanelProps> = ({
       separator: knowledge?.settings.separator || '\n',
       model: knowledge?.settings.model || '',
       embeddings_model: knowledge?.settings.embeddings_model || '',
+      rerank_model: knowledge?.settings.rerank_model || '',
     },
   });
 
@@ -108,8 +112,22 @@ const ChunkSettingPanel: React.FC<KnowledgeSettingsPanelProps> = ({
         <h5 className='scroll-m-20 font-semibold tracking-tight'>
           Settings Knowledge
         </h5>
-        <p className='leading-3 [&:not(:first-child)]:mt-2 text-sm'>
+        <p className='leading-3 [&:not(:first-child)]:mt-2 text-sm flex flex-row items-center'>
           Update the document chunks params Click save when you&apos;re done.
+          <Button
+            size='sm'
+            form='knowledge-setting-form'
+            type='submit'
+            disabled={loading}
+            className='ml-auto'
+          >
+            {loading ? (
+              <Loader2 className='mr-2 h-4 w-4 animate-spin' />
+            ) : (
+              <Save />
+            )}
+            Save & Process
+          </Button>
         </p>
         <ScrollArea className='-mx-1 p-4 faded-bottom scroll-smooth'>
           <Form {...form}>
@@ -280,25 +298,47 @@ const ChunkSettingPanel: React.FC<KnowledgeSettingsPanelProps> = ({
                   </FormItem>
                 )}
               />
+              <FormField
+                control={form.control}
+                name='rerank_model'
+                render={({ field }) => (
+                  <FormItem className='space-y-1'>
+                    <FormLabel>Rerank Model</FormLabel>
+                    <Popover
+                      open={rerankModelPopoverOpen}
+                      onOpenChange={setRerankModelPopoverOpen}
+                    >
+                      <PopoverTrigger asChild>
+                        <Button
+                          variant='outline'
+                          role='combobox'
+                          className='w-full justify-between'
+                        >
+                          {field.value ? field.value : 'Select model...'}
+                          <ChevronDown className='ml-2 h-4 w-4 shrink-0 opacity-50' />
+                        </Button>
+                      </PopoverTrigger>
+                      <PopoverContent>
+                        <ModelsCommand
+                          tags={['rerank']}
+                          value={field.value}
+                          onSelect={(v) => {
+                            setRerankModelPopoverOpen(false);
+                            field.onChange(v);
+                          }}
+                        />
+                      </PopoverContent>
+                    </Popover>
+                    <FormDescription>
+                      Reranks the documents based on relevance.
+                    </FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
             </form>
           </Form>
         </ScrollArea>
-
-        <div className='flex flex-col gap-2 mt-2'>
-          <Button
-            size='sm'
-            form='knowledge-setting-form'
-            type='submit'
-            disabled={loading}
-          >
-            {loading ? (
-              <Loader2 className='mr-2 h-4 w-4 animate-spin' />
-            ) : (
-              <Save />
-            )}
-            Save & Process
-          </Button>
-        </div>
       </div>
     </div>
   );

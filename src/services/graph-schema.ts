@@ -1,34 +1,21 @@
 import R, { Filter, Page, Sort } from './type';
 
-export type EntityColumnSchema = {
-  name: string;
-  column_type: string;
-  is_required?: boolean;
-  default_value?: string | null;
-  description?: string | null;
-};
-
-export type EntitySchema = {
-  model_name: string;
-  columns?: EntityColumnSchema[] | null;
-};
-
 export type GraphSchema = {
   id: string;
-  graph_schema?: EntitySchema | null;
+  graph_schema?: Record<string, any> | null;
   knowledge_id: string; // UUID as string in TypeScript
   create_at: number;
   create_by?: string | null;
 };
 
 export type GraphSchemaSave = {
-  graph_schema?: EntitySchema | null;
+  graph_schema?: Record<string, any> | null;
   knowledge_id: string; // UUID as string in TypeScript
 };
 
 export type GraphSchemaUpdate = {
   id: string;
-  graph_schema?: EntitySchema | null;
+  graph_schema?: Record<string, any> | null;
 };
 
 const useGraphSchemaApi = () => {
@@ -93,6 +80,25 @@ const useGraphSchemaApi = () => {
     }).then((res) => res.json());
   };
 
+  const to_json_schema = (
+    knowledge_id: string,
+    extraction_prompt: string,
+    files: File[]
+  ): Promise<R<Record<string, any>>> => {
+    const formData = new FormData();
+    files.forEach((file) => {
+      formData.append('files', file);
+    });
+
+    return fetch(
+      `/backend/graph_schema/to_json_schema?knowledge_id=${knowledge_id}&extraction_prompt=${extraction_prompt}`,
+      {
+        method: 'POST',
+        body: formData,
+      }
+    ).then((res) => res.json());
+  };
+
   return {
     save,
     update,
@@ -100,6 +106,7 @@ const useGraphSchemaApi = () => {
     list,
     deleted,
     multiDeleted,
+    to_json_schema,
   };
 };
 

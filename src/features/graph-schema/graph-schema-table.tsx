@@ -3,7 +3,7 @@
 import { DataTable } from './components/data-table';
 import React, { useEffect } from 'react';
 import useColumns from './components/columns';
-import useSchemaStore from './store';
+import useGraphSchemaStore from './store';
 import { toast } from '@/hooks/use-toast';
 import useSchemaApi from '@/services/graph-schema';
 import { Filter } from '@/services/type';
@@ -16,23 +16,19 @@ type SchemaTableProps = {
 
 export default function GraphSchemaTable({ knowledge_id }: SchemaTableProps) {
   const columns = useColumns();
-
   const schemaApi = useSchemaApi();
 
-  const pagination = useSchemaStore((state) => state.pagination);
-  const columnFilters = useSchemaStore((state) => state.columnFilters);
-  const sorting = useSchemaStore((state) => state.sorting);
-  const data = useSchemaStore((state) => state.data);
-
-  const setData = useSchemaStore((state) => state.setData);
-  const setTotal = useSchemaStore((state) => state.setTotal);
-  const setLoading = useSchemaStore((state) => state.setLoading);
-
-  const total = useSchemaStore((state) => state.total);
-
-  const refreshCount = useSchemaStore((state) => state.refreshCount);
-
-  const setKnowledgeId = useSchemaStore((state) => state.setKnowledgeId);
+  // schema store
+  const pagination = useGraphSchemaStore((state) => state.pagination);
+  const columnFilters = useGraphSchemaStore((state) => state.columnFilters);
+  const sorting = useGraphSchemaStore((state) => state.sorting);
+  const data = useGraphSchemaStore((state) => state.data);
+  const setData = useGraphSchemaStore((state) => state.setData);
+  const setTotal = useGraphSchemaStore((state) => state.setTotal);
+  const setLoading = useGraphSchemaStore((state) => state.setLoading);
+  const total = useGraphSchemaStore((state) => state.total);
+  const refreshCount = useGraphSchemaStore((state) => state.refreshCount);
+  const setKnowledgeId = useGraphSchemaStore((state) => state.setKnowledgeId);
 
   useEffect(() => {
     setKnowledgeId(knowledge_id);
@@ -84,7 +80,7 @@ export default function GraphSchemaTable({ knowledge_id }: SchemaTableProps) {
         <div>
           <h2 className='text-2xl font-bold tracking-tight'>Schema</h2>
           <p className='text-muted-foreground'>
-            Here&apos;s record all the schema entries
+            Here&apos;s record all the graph json schema entries
           </p>
         </div>
         <SchemaPrimaryButtons />

@@ -45,6 +45,13 @@ class VectorStore:
 
 
 @dataclass
+class Neo4j:
+    url: str
+    username: str
+    password: str
+
+
+@dataclass
 class Langfuse:
     public_key: str
     secret_key: str
@@ -58,7 +65,8 @@ class Prompts:
     recognition_docs_prompt: str
     recognition_picture_prompt: str
     recognition_audio_prompt: str
-    qa_text_prompt:str
+    qa_text_prompt: str
+    extraction_json_schema_prompt: str
 
 
 @dataclass
@@ -69,6 +77,7 @@ class Config:
     embedding: LLM
     database: Database
     vector_store: VectorStore
+    neo4j: Neo4j
     prompts: Prompts
 
 

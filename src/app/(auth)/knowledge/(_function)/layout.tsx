@@ -23,6 +23,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import {
   IconBrandDatabricks,
   IconChartBubbleFilled,
+  IconFileDescriptionFilled,
   IconSchema,
 } from '@tabler/icons-react';
 import dayjs from 'dayjs';
@@ -33,6 +34,11 @@ const documentSideNavItems: SidebarNavProps['items'] = [
     key: 'documents',
     title: 'Documents',
     icon: <ReaderIcon />,
+  },
+  {
+    key: 'episode',
+    title: 'Episode',
+    icon: <IconFileDescriptionFilled />,
   },
   {
     key: 'schema',
@@ -76,9 +82,12 @@ export default function KnowledgeLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const [selectNavKey, setSelectNavKey] = useState('Documents');
-
   const knowledge = useKnowledgeStore((state) => state.knowledge);
+
+  const [selectNavKey, setSelectNavKey] = useState(
+    knowledge!.category === 'graph' ? 'episode' : 'documents'
+  );
+
   const doc = useDocStore((state) => state.doc);
   const pathname = usePathname();
   const router = useRouter();
@@ -89,8 +98,19 @@ export default function KnowledgeLayout({
 
   const sideNav = useMemo(() => {
     return documentSideNavItems.filter((item) => {
-      if (item.key === 'visualization' || item.key === 'schema') {
-        if (knowledge?.category === 'graph') {
+      if (
+        item.key === 'visualization' ||
+        item.key === 'schema' ||
+        item.key === 'episode'
+      ) {
+        if (knowledge!.category === 'graph') {
+          return true;
+        }
+        return false;
+      }
+
+      if (item.key === 'documents') {
+        if (knowledge!.category === 'default') {
           return true;
         }
         return false;

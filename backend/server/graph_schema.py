@@ -1,10 +1,11 @@
 from typing import List, Optional
 import uuid
-from fastapi import APIRouter
+from fastapi import APIRouter, UploadFile
 from sqlmodel import Session, col, func, select
 
 from backend.configure import Configure
-from backend.models import GraphSchema, GraphSchemaUpdate
+from backend.llm.graphify import extraction_json_schema
+from backend.models import GraphSchema, GraphSchemaUpdate, Knowledge
 from backend.server.types import R, Filter, Page, Sort
 
 
@@ -107,3 +108,9 @@ def multi_delete(graph_schema_ids: List[str]):
             session.commit()
 
     return R(code=200, msg="success", data=True)
+
+
+@router.post('/to_json_schema', response_model=R[dict])
+async def to_json_schema(knowledge_id: str, extraction_prompt: str, files: List[UploadFile]):
+    json_schema = await extraction_json_schema(knowledge_id, extraction_prompt, files)
+    return R(code=200, msg="success", data=json_schema)

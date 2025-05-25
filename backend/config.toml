@@ -26,6 +26,11 @@ database = "holo"
 host = "74.48.78.226"
 port = 6000
 
+[neo4j]
+url = "neo4j://74.48.78.226:7687"
+username = "neo4j"
+password = "allio@123"
+
 [prompts]
 keyword_extract_prompt = "Some text is provided below. Given the text, extract up to {max_keywords} keywords from the text. Avoid stopwords.---------------------\\n{text}\\n---------------------\\nProvide keywords in the following comma-separated format: 'KEYWORDS: <keywords>'\\n"
 rewrite_query_prompt = ""
@@ -33,3 +38,4 @@ recognition_docs_prompt = "你是一个有着大量提取数据经验的专家�
 recognition_picture_prompt = ""
 recognition_audio_prompt = ""
 qa_text_prompt = "Extract exactly {nums} question-answer pairs from the following text. Each pair should be concise, factual, and directly derived from the content. Return the result in the following JSON format:\n\n[\n  { \"question\": \"\", \"answer\": \"\" }\n]\n"
+extraction_json_schema_prompt = "Analyze the following file content and extract a complete JSON Schema that represents its data structure.\nRequirements:\n\t•\tFollow JSON Schema Draft 07 standards;\n\t•\tIdentify and preserve all fields and their names;\n\t•\tAccurately infer data types (string, number, integer, boolean, object, array);\n\t•\tMark required fields if clearly implied;\n\t•\tUse \"enum\" where applicable for fixed sets of values;\n\t•\tIf the structure is an array, include a detailed \"items\" schema;\n\t•\tInclude \"description\" fields to explain each property when the context allows;\n\t•\tIgnore actual data values — focus only on structure;\n\t•\tIf the schema cannot be precisely inferred, make best-effort assumptions and annotate accordingly;"

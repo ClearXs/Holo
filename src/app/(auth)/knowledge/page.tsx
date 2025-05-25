@@ -36,7 +36,7 @@ import useKnowledgeStore from '@/store/knowledge';
 import dayjs from 'dayjs';
 import CardSkeleton from '@/components/card-skeleton';
 import { Badge } from '@/components/ui/badge';
-import KnowledgeCreation from '@/features/knowledge/components/knowledge-creation';
+import KnowledgeCreationDialog from '@/features/knowledge/components/knowledge-creation-dialog';
 
 export default function Apps() {
   const [sort, setSort] = useState('ascending');
@@ -149,7 +149,11 @@ export default function Apps() {
                 key={knowledge.name}
                 className='rounded-lg border p-4 hover:shadow-md cursor-pointer'
                 onClick={() => {
-                  router.push(`/knowledge/documents`);
+                  if (knowledge.category === 'default') {
+                    router.push(`/knowledge/documents`);
+                  } else if (knowledge.category === 'graph') {
+                    router.push(`/knowledge/episode`);
+                  }
                   setKnowledge(knowledge);
                 }}
               >
@@ -243,7 +247,7 @@ export default function Apps() {
         }}
       />
 
-      <KnowledgeCreation
+      <KnowledgeCreationDialog
         open={open === 'creation'}
         onOpenChange={closeDialog}
         onChoose={(type) => {

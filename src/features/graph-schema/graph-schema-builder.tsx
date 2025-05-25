@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -13,7 +13,14 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Trash2, Plus, Save, Loader2 } from 'lucide-react';
+import {
+  Trash2,
+  Plus,
+  ChevronRight,
+  ChevronDown,
+  Loader2,
+  Save,
+} from 'lucide-react';
 import {
   Table,
   TableBody,
@@ -23,325 +30,395 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { IconArrowLeft } from '@tabler/icons-react';
-import useGraphSchemaApi, { EntityColumnSchema } from '@/services/graph-schema';
-import useSchemaStore from './store';
+import useGraphSchemaStore from './store';
+import {
+  FieldType,
+  generateId,
+  generateJsonSchema,
+  JSON_SCHEMA_TYPES,
+  parseJsonToDescription,
+  parseJsonToFields,
+  parseJsonToTitle,
+  STRING_FORMATS,
+} from './json-schema';
+import PreviewJsonSchemaDialog from './components/preview-json-scheam-dialog';
+import ExtractionJsonSchemaDialog from './components/extraction-json-schema-dialog';
+import ImportJsonSchemaDialog from './components/import-json-schema-dialog';
 import { toast } from '@/hooks/use-toast';
-import useKnowledgeStore from '@/store/knowledge';
+import useGraphSchemaApi from '@/services/graph-schema';
 
-const PYTHON_TYPES = [
-  'str',
-  'int',
-  'float',
-  'bool',
-  'list',
-  'dict',
-  'tuple',
-  'datetime',
-  'date',
-  'time',
-  'UUID',
-  'Any',
-  'Optional[str]',
-  'Optional[int]',
-  'Optional[float]',
-  'Optional[bool]',
-  'List[str]',
-  'List[int]',
-  'Dict[str, Any]',
-  'Union[str, int]',
-];
+export type Props = {
+  knowledgeId: string;
+};
 
-export default function GraphSchemaBuilder() {
-  const { setMode, currentRow } = useSchemaStore();
-  const knowledgeStore = useKnowledgeStore();
-
-  const [modelName, setModelName] = useState(
-    currentRow?.graph_schema?.model_name || ''
-  );
-  const [fields, setColumns] = useState<EntityColumnSchema[]>(
-    currentRow?.graph_schema?.columns || []
-  );
-  const [errors, setErrors] = useState({
-    modelName: false,
-    columns: {} as Record<number, { name: boolean; column_type: boolean }>,
-  });
-
+export default function GraphSchemaBuilder({ knowledgeId }: Props) {
+  const graphSchemaStore = useGraphSchemaStore();
+  const graphSchema = useGraphSchemaStore((state) => state.currentRow);
   const graphSchemaApi = useGraphSchemaApi();
 
-  const [loading, setLoading] = useState<boolean>(false);
+  const [schemaTitle, setSchemaTitle] = useState('');
+  const [schemaDescription, setSchemaDescription] = useState('');
+  const [fields, setFields] = useState<FieldType[]>([]);
+  const [loading, setLoading] = useState(false);
 
-  const addColumn = () => {
-    setColumns([
-      ...fields,
-      { name: '', column_type: 'str', is_required: true },
-    ]);
-  };
-
-  const removeColumn = (index: number) => {
-    const newColumns = [...fields];
-    newColumns.splice(index, 1);
-    setColumns(newColumns);
-
-    // Remove errors for this column
-    const newErrors = { ...errors };
-    delete newErrors.columns[index];
-    setErrors(newErrors);
-  };
-
-  const updateColumn = (index: number, field: Partial<EntityColumnSchema>) => {
-    const newColumns = [...fields];
-    newColumns[index] = { ...newColumns[index], ...field };
-    setColumns(newColumns);
-
-    // Reset field-specific errors when updating
-    if (field.name !== undefined || field.column_type !== undefined) {
-      const newErrors = { ...errors };
-      if (!newErrors.columns[index]) {
-        newErrors.columns[index] = { name: false, column_type: false };
-      }
-
-      if (field.name !== undefined) {
-        newErrors.columns[index].name = false;
-      }
-      if (field.column_type !== undefined) {
-        newErrors.columns[index].column_type = false;
-      }
-
-      setErrors(newErrors);
+  useEffect(() => {
+    if (graphSchema !== undefined) {
+      handleJsonSchemaImport(graphSchema.graph_schema || {});
     }
-  };
+  }, []);
 
-  const validateForm = () => {
-    let isValid = true;
-    const newErrors = {
-      modelName: false,
-      columns: {} as Record<number, { name: boolean; column_type: boolean }>,
+  const addField = (parentId?: string, level = 0) => {
+    const newField: FieldType = {
+      id: generateId(),
+      name: '',
+      type: 'string',
+      required: true,
+      parentId,
+      level,
     };
 
-    // Validate model name
-    if (!modelName.trim()) {
-      newErrors.modelName = true;
-      isValid = false;
+    if (parentId) {
+      setFields((prev) => {
+        const updated = [...prev];
+        const addToParent = (items: FieldType[]): FieldType[] => {
+          return items.map((item) => {
+            if (item.id === parentId) {
+              return {
+                ...item,
+                children: [...(item.children || []), newField],
+                isExpanded: true,
+              };
+            }
+            if (item.children) {
+              return {
+                ...item,
+                children: addToParent(item.children),
+              };
+            }
+            return item;
+          });
+        };
+        return addToParent(updated);
+      });
+    } else {
+      setFields((prev) => [...prev, newField]);
     }
-
-    // Validate columns
-    fields.forEach((field, index) => {
-      newErrors.columns[index] = {
-        name: false,
-        column_type: false,
-      };
-
-      if (!field.name.trim()) {
-        newErrors.columns[index].name = true;
-        isValid = false;
-      }
-
-      if (!field.column_type) {
-        newErrors.columns[index].column_type = true;
-        isValid = false;
-      }
-    });
-
-    setErrors(newErrors);
-    return isValid;
   };
 
-  const handleSave = () => {
-    if (validateForm()) {
-      setLoading(true);
+  const removeField = (fieldId: string) => {
+    setFields((prev) => {
+      const removeFromTree = (items: FieldType[]): FieldType[] => {
+        return items
+          .filter((item) => item.id !== fieldId)
+          .map((item) => ({
+            ...item,
+            children: item.children ? removeFromTree(item.children) : undefined,
+          }));
+      };
+      return removeFromTree(prev);
+    });
+  };
 
-      if (currentRow != undefined) {
-        graphSchemaApi
-          .update({
-            id: currentRow.id,
-            graph_schema: { model_name: modelName, columns: fields },
-          })
-          .then((res) => {
-            if (res.code === 200) {
-              setMode('table');
-            } else {
-              toast({
-                title: 'Update error',
-                description: res.msg,
-                variant: 'destructive',
-              });
+  const updateField = (fieldId: string, updates: Partial<FieldType>) => {
+    setFields((prev) => {
+      const updateInTree = (items: FieldType[]): FieldType[] => {
+        return items.map((item) => {
+          if (item.id === fieldId) {
+            const updated = { ...item, ...updates };
+            // If type changes to object or array, add default children
+            if (updates.type === 'object' && !item.children) {
+              updated.children = [
+                {
+                  id: `${fieldId}-prop1`,
+                  name: '',
+                  type: 'string',
+                  required: false,
+                  description: '',
+                  parentId: fieldId,
+                  level: item.level + 1,
+                },
+              ];
+              updated.isExpanded = true;
+            } else if (updates.type === 'array' && !item.children) {
+              updated.children = [
+                {
+                  id: `${fieldId}-items`,
+                  name: 'items',
+                  type: 'string',
+                  required: false,
+                  description: 'Array item type',
+                  parentId: fieldId,
+                  level: item.level + 1,
+                },
+              ];
+              updated.isExpanded = true;
+            } else if (updates.type !== 'object' && updates.type !== 'array') {
+              updated.children = undefined;
+              updated.isExpanded = undefined;
             }
-          })
-          .finally(() => setLoading(false));
-      } else {
-        graphSchemaApi
-          .save({
-            knowledge_id: knowledgeStore.knowledge!.id,
-            graph_schema: { model_name: modelName, columns: fields },
-          })
-          .then((res) => {
-            if (res.code === 200) {
-              setMode('table');
-            } else {
-              toast({
-                title: 'Save error',
-                description: res.msg,
-                variant: 'destructive',
-              });
-            }
-          })
-          .finally(() => {
-            setLoading(false);
-          });
+            return updated;
+          }
+          if (item.children) {
+            return {
+              ...item,
+              children: updateInTree(item.children),
+            };
+          }
+          return item;
+        });
+      };
+      return updateInTree(prev);
+    });
+  };
+
+  const toggleExpanded = (fieldId: string) => {
+    setFields((prev) => {
+      const updateInTree = (items: FieldType[]): FieldType[] => {
+        return items.map((item) => {
+          if (item.id === fieldId) {
+            return { ...item, isExpanded: !item.isExpanded };
+          }
+          if (item.children) {
+            return {
+              ...item,
+              children: updateInTree(item.children),
+            };
+          }
+          return item;
+        });
+      };
+      return updateInTree(prev);
+    });
+  };
+
+  const flattenFields = (items: FieldType[]): FieldType[] => {
+    const result: FieldType[] = [];
+    items.forEach((item) => {
+      result.push(item);
+      if (item.children && item.isExpanded) {
+        result.push(...flattenFields(item.children));
       }
-    } else {
+    });
+    return result;
+  };
+
+  const handleJsonSchemaImport = (jsonSchema: Record<string, any>) => {
+    try {
+      const inferredTitle = parseJsonToTitle(jsonSchema);
+      const inferredDescription = parseJsonToDescription(jsonSchema);
+      setSchemaTitle(inferredTitle);
+      setSchemaDescription(inferredDescription);
+
+      const newFields = parseJsonToFields(jsonSchema);
+      setFields(newFields);
+    } catch (error) {
       toast({
-        title: 'Validation Error',
-        description: 'Please fill in all required fields',
         variant: 'destructive',
+        title: 'Error',
+        description: 'Invalid JSON schema',
       });
     }
   };
 
-  return (
-    <Card className='shadow-md h-full'>
-      <CardHeader>
-        <CardTitle className='flex flex-row gap-2 items-center'>
-          <IconArrowLeft
-            className='cursor-pointer'
-            onClick={() => setMode('table')}
-          />
-          <span>
-            {currentRow === undefined ? 'Create' : 'Update'} Model Definition
-          </span>
-          <Button className='ml-auto' onClick={handleSave} disabled={loading}>
-            {loading ? (
-              <Loader2 className='mr-2 h-4 w-4 animate-spin' />
-            ) : (
-              <Save />
-            )}
-            Save & Update
-          </Button>
-        </CardTitle>
-      </CardHeader>
-      <CardContent className='space-y-6'>
-        <div className='space-y-2'>
-          <Label htmlFor='model-name' className='flex'>
-            Model Name{' '}
-            <span className='text-[hsl(var(--destructive))] ml-1'>*</span>
-          </Label>
-          <Input
-            id='model-name'
-            value={modelName}
-            onChange={(e) => {
-              setModelName(e.target.value);
-              setErrors((prev) => ({ ...prev, modelName: false }));
-            }}
-            placeholder='Enter model name'
-            className={
-              errors.modelName
-                ? 'border-[hsl(var(--destructive))] focus:ring-[hsl(var(--destructive))]'
-                : ''
-            }
-          />
-          {errors.modelName && (
-            <p className='text-sm text-[hsl(var(--destructive))]'>
-              Model name is required
-            </p>
-          )}
-        </div>
+  const handleSaveChanges = () => {
+    const jsonSchema = generateJsonSchema(
+      schemaTitle,
+      schemaDescription,
+      fields
+    );
 
-        <div className='space-y-4'>
-          <div className='flex justify-between items-center'>
-            <Label>Column List</Label>
-            <Button variant='outline' size='sm' onClick={addColumn}>
-              <Plus className='h-4 w-4 mr-1' /> Add Column
-            </Button>
+    setLoading(true);
+
+    if (graphSchema) {
+      graphSchemaApi
+        .save({
+          graph_schema: JSON.parse(jsonSchema),
+          knowledge_id: knowledgeId,
+        })
+        .then((res) => {
+          if (res.code === 200) {
+            toast({ title: 'Graph Schema Save Successfully' });
+            graphSchemaStore.setMode('table');
+          } else {
+            toast({
+              title: 'Graph Schema Save Failed',
+              variant: 'destructive',
+              content: res.msg,
+            });
+          }
+        })
+        .finally(() => setLoading(false));
+    } else {
+      graphSchemaApi
+        .update({
+          ...graphSchema,
+          graph_schema: JSON.parse(jsonSchema),
+        })
+        .then((res) => {
+          if (res.code === 200) {
+            toast({ title: 'Graph Schema Update Successfully' });
+            graphSchemaStore.setMode('table');
+          } else {
+            toast({
+              title: 'Graph Schema Update Failed',
+              variant: 'destructive',
+              content: res.msg,
+            });
+          }
+        })
+        .finally(() => setLoading(false));
+    }
+  };
+
+  const flatFields = flattenFields(fields);
+
+  return (
+    <div className='space-y-6'>
+      <Card className='shadow-md'>
+        <CardHeader>
+          <CardTitle className='flex flex-row items-center'>
+            <span className='flex flex-row items-center gap-2'>
+              <IconArrowLeft
+                className='cursor-pointer'
+                onClick={() => graphSchemaStore.setMode('table')}
+              />
+              {graphSchemaStore.currentRow ? 'Edit' : 'Create'} Schema
+              Information
+            </span>
+            <div className='ml-auto flex flex-row items-center space-x-2'>
+              <ImportJsonSchemaDialog
+                onJsonSchemaImport={handleJsonSchemaImport}
+              />
+              <ExtractionJsonSchemaDialog knowledgeId={knowledgeId} />
+              <PreviewJsonSchemaDialog
+                schemaTitle={schemaTitle}
+                schemaDescription={schemaDescription}
+                fields={fields}
+              />
+              <Button size='sm' disabled={loading} onClick={handleSaveChanges}>
+                {loading ? (
+                  <Loader2 className='mr-2 h-4 w-4 animate-spin' />
+                ) : (
+                  <Save />
+                )}
+                Save Changes
+              </Button>
+            </div>
+          </CardTitle>
+        </CardHeader>
+        <CardContent className='space-y-4'>
+          <div className='grid grid-cols-2 gap-4'>
+            <div className='space-y-2'>
+              <Label htmlFor='schema-title'>Schema Title</Label>
+              <Input
+                id='schema-title'
+                value={schemaTitle}
+                onChange={(e) => setSchemaTitle(e.target.value)}
+                placeholder='Enter schema title'
+              />
+            </div>
+            <div className='space-y-2'>
+              <Label htmlFor='schema-description'>Schema Description</Label>
+              <Input
+                id='schema-description'
+                value={schemaDescription}
+                onChange={(e) => setSchemaDescription(e.target.value)}
+                placeholder='Enter schema description (optional)'
+              />
+            </div>
           </div>
 
-          <div className='border rounded-md'>
+          <CardTitle className='flex justify-between items-center'>
+            Field Definitions
+            <Button variant='outline' size='sm' onClick={() => addField()}>
+              <Plus className='h-4 w-4 mr-1' /> Add Field
+            </Button>
+          </CardTitle>
+          <div className='border rounded-md overflow-hidden'>
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>
-                    Column Name{' '}
-                    <span className='text-[hsl(var(--destructive))]'>*</span>
-                  </TableHead>
-                  <TableHead>
-                    Type{' '}
-                    <span className='text-[hsl(var(--destructive))]'>*</span>
-                  </TableHead>
+                  <TableHead>Field Name</TableHead>
+                  <TableHead>Type</TableHead>
                   <TableHead>Required</TableHead>
-                  <TableHead>Default Value</TableHead>
+                  <TableHead>Default</TableHead>
                   <TableHead>Description</TableHead>
-                  <TableHead className='w-[80px]'>Actions</TableHead>
+                  <TableHead>Constraints</TableHead>
+                  <TableHead className='w-[120px]'>Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {fields.map((field, index) => (
-                  <TableRow key={index}>
+                {flatFields.map((field) => (
+                  <TableRow key={field.id}>
                     <TableCell>
-                      <Input
-                        value={field.name}
-                        onChange={(e) =>
-                          updateColumn(index, { name: e.target.value })
-                        }
-                        placeholder='Column name'
-                        className={`w-full ${
-                          errors.columns[index]?.name
-                            ? 'border-[hsl(var(--destructive))] focus:ring-[hsl(var(--destructive))]'
-                            : ''
-                        }`}
-                      />
-                      {errors.columns[index]?.name && (
-                        <p className='text-xs text-[hsl(var(--destructive))] mt-1'>
-                          Required
-                        </p>
-                      )}
+                      <div
+                        className='flex items-center'
+                        style={{ paddingLeft: `${field.level * 20}px` }}
+                      >
+                        {(field.type === 'object' || field.type === 'array') &&
+                          field.children &&
+                          field.children.length > 0 && (
+                            <Button
+                              variant='ghost'
+                              size='sm'
+                              className='p-0 h-4 w-4 mr-2'
+                              onClick={() => toggleExpanded(field.id)}
+                            >
+                              {field.isExpanded ? (
+                                <ChevronDown className='h-3 w-3' />
+                              ) : (
+                                <ChevronRight className='h-3 w-3' />
+                              )}
+                            </Button>
+                          )}
+                        <Input
+                          value={field.name}
+                          onChange={(e) =>
+                            updateField(field.id, { name: e.target.value })
+                          }
+                          placeholder={
+                            field.name === 'items'
+                              ? 'items (array type)'
+                              : 'Field name'
+                          }
+                          className='w-full'
+                          disabled={field.name === 'items'}
+                        />
+                      </div>
                     </TableCell>
                     <TableCell>
                       <Select
-                        value={field.column_type}
+                        value={field.type}
                         onValueChange={(value) =>
-                          updateColumn(index, { column_type: value })
+                          updateField(field.id, { type: value })
                         }
                       >
-                        <SelectTrigger
-                          className={`w-full ${
-                            errors.columns[index]?.column_type
-                              ? 'border-[hsl(var(--destructive))] focus:ring-[hsl(var(--destructive))]'
-                              : ''
-                          }`}
-                        >
-                          <SelectValue placeholder='Select column_type' />
+                        <SelectTrigger className='w-full'>
+                          <SelectValue placeholder='Select type' />
                         </SelectTrigger>
                         <SelectContent>
-                          {PYTHON_TYPES.map((column_type) => (
-                            <SelectItem key={column_type} value={column_type}>
-                              {column_type}
+                          {JSON_SCHEMA_TYPES.map((type) => (
+                            <SelectItem key={type} value={type}>
+                              {type}
                             </SelectItem>
                           ))}
                         </SelectContent>
                       </Select>
-                      {errors.columns[index]?.column_type && (
-                        <p className='text-xs text-[hsl(var(--destructive))] mt-1'>
-                          Required
-                        </p>
-                      )}
                     </TableCell>
                     <TableCell className='text-center'>
                       <Checkbox
-                        checked={field.is_required}
+                        checked={field.required}
                         onCheckedChange={(checked) =>
-                          updateColumn(index, {
-                            is_required: checked === true,
-                          })
+                          updateField(field.id, { required: checked === true })
                         }
                         className='mx-auto'
                       />
                     </TableCell>
                     <TableCell>
                       <Input
-                        value={field.default_value || ''}
+                        value={field.default || ''}
                         onChange={(e) =>
-                          updateColumn(index, {
-                            default_value: e.target.value,
-                          })
+                          updateField(field.id, { default: e.target.value })
                         }
                         placeholder='Default value'
                         className='w-full'
@@ -351,38 +428,152 @@ export default function GraphSchemaBuilder() {
                       <Input
                         value={field.description || ''}
                         onChange={(e) =>
-                          updateColumn(index, { description: e.target.value })
+                          updateField(field.id, { description: e.target.value })
                         }
-                        placeholder='Column description'
+                        placeholder='Field description'
                         className='w-full'
                       />
                     </TableCell>
                     <TableCell>
-                      <Button
-                        variant='destructive'
-                        size='sm'
-                        onClick={() => removeColumn(index)}
-                      >
-                        <Trash2 className='h-4 w-4' />
-                      </Button>
+                      <div className='space-y-1'>
+                        {field.type === 'string' && (
+                          <>
+                            <Select
+                              value={field.format || 'none'}
+                              onValueChange={(value) =>
+                                updateField(field.id, {
+                                  format: value === 'none' ? '' : value,
+                                })
+                              }
+                            >
+                              <SelectTrigger className='w-full text-xs'>
+                                <SelectValue placeholder='Format' />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {STRING_FORMATS.map((format) => (
+                                  <SelectItem
+                                    key={format.value}
+                                    value={format.value}
+                                  >
+                                    {format.label}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                            <div className='flex gap-1'>
+                              <Input
+                                value={field.minLength || ''}
+                                onChange={(e) =>
+                                  updateField(field.id, {
+                                    minLength: e.target.value,
+                                  })
+                                }
+                                placeholder='Min length'
+                                className='w-full text-xs'
+                                type='number'
+                              />
+                              <Input
+                                value={field.maxLength || ''}
+                                onChange={(e) =>
+                                  updateField(field.id, {
+                                    maxLength: e.target.value,
+                                  })
+                                }
+                                placeholder='Max length'
+                                className='w-full text-xs'
+                                type='number'
+                              />
+                            </div>
+                            <Input
+                              value={field.pattern || ''}
+                              onChange={(e) =>
+                                updateField(field.id, {
+                                  pattern: e.target.value,
+                                })
+                              }
+                              placeholder='Regex pattern'
+                              className='w-full text-xs'
+                            />
+                          </>
+                        )}
+                        {(field.type === 'number' ||
+                          field.type === 'integer') && (
+                          <div className='flex gap-1'>
+                            <Input
+                              value={field.minimum || ''}
+                              onChange={(e) =>
+                                updateField(field.id, {
+                                  minimum: e.target.value,
+                                })
+                              }
+                              placeholder='Minimum'
+                              className='w-full text-xs'
+                              type='number'
+                            />
+                            <Input
+                              value={field.maximum || ''}
+                              onChange={(e) =>
+                                updateField(field.id, {
+                                  maximum: e.target.value,
+                                })
+                              }
+                              placeholder='Maximum'
+                              className='w-full text-xs'
+                              type='number'
+                            />
+                          </div>
+                        )}
+                        <Input
+                          value={field.enum || ''}
+                          onChange={(e) =>
+                            updateField(field.id, { enum: e.target.value })
+                          }
+                          placeholder='Enum values (comma separated)'
+                          className='w-full text-xs'
+                        />
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <div className='flex gap-1'>
+                        {(field.type === 'object' ||
+                          (field.type === 'array' &&
+                            field.name !== 'items')) && (
+                          <Button
+                            variant='outline'
+                            size='sm'
+                            onClick={() => addField(field.id, field.level + 1)}
+                            className='flex-1'
+                          >
+                            <Plus className='h-3 w-3' />
+                          </Button>
+                        )}
+                        <Button
+                          variant='destructive'
+                          size='sm'
+                          onClick={() => removeField(field.id)}
+                          className='flex-1'
+                        >
+                          <Trash2 className='h-3 w-3' />
+                        </Button>
+                      </div>
                     </TableCell>
                   </TableRow>
                 ))}
-                {fields.length === 0 && (
+                {flatFields.length === 0 && (
                   <TableRow>
                     <TableCell
-                      colSpan={6}
+                      colSpan={7}
                       className='text-center py-4 text-gray-500'
                     >
-                      No fields. Please click "Add Column" button to add one.
+                      No fields defined. Click "Add Field" to get started.
                     </TableCell>
                   </TableRow>
                 )}
               </TableBody>
             </Table>
           </div>
-        </div>
-      </CardContent>
-    </Card>
+        </CardContent>
+      </Card>
+    </div>
   );
 }

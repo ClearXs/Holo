@@ -1,19 +1,8 @@
 import { IconPlus } from '@tabler/icons-react';
 import { Button } from '@/components/ui/button';
-import { useDocuments } from '../context/documents-context';
 import { usePathname, useRouter } from 'next/navigation';
-import useKnowledgeStore from '@/store/knowledge';
 
 export default function DocumentsPrimaryButtons() {
-  const knowledge = useKnowledgeStore((state) => state.knowledge);
-  return knowledge?.category === 'graph' ? (
-    <GraphDocumentPrimaryButtons />
-  ) : (
-    <DefaultDocumentPrimaryButtons />
-  );
-}
-
-const DefaultDocumentPrimaryButtons = () => {
   const router = useRouter();
   const pathname = usePathname();
   return (
@@ -30,22 +19,4 @@ const DefaultDocumentPrimaryButtons = () => {
       </Button>
     </div>
   );
-};
-
-const GraphDocumentPrimaryButtons = () => {
-  const { setOpen, setCurrentRow } = useDocuments();
-  return (
-    <div className='flex gap-2'>
-      <Button
-        size='sm'
-        className='space-x-1'
-        onClick={() => {
-          setOpen('graph-create');
-          setCurrentRow(undefined);
-        }}
-      >
-        <IconPlus size={18} /> <span>Create</span>
-      </Button>
-    </div>
-  );
-};
+}

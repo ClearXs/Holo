@@ -18,7 +18,7 @@ import {
 import { ConfirmDialog } from '../confirm-dialog';
 import { useState } from 'react';
 import { IconHelp, IconSettings } from '@tabler/icons-react';
-import useSettingsDialogStore from '@/store/settings-dialog';
+import useSettingsDialogStore from '@/store/settings';
 
 export type NavUserProps = {
   user: {

@@ -8,6 +8,7 @@ export type KnowledgeSettings = {
   separator?: string;
   model: string;
   embeddings_model: string;
+  rerank_model?: string;
 };
 
 export type Knowledge = {

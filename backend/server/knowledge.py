@@ -18,8 +18,9 @@ def create_knowledge(knowledge: Knowledge):
     with Session(Configure.database.engine) as session:
         knowledge.settings = get_default_settings()
         session.add(knowledge)
-        chroma = Configure.vector_store.chroma
-        chroma.create_collection(str(knowledge.id))
+        if knowledge.category == 'default':
+            chroma = Configure.vector_store.chroma
+            chroma.create_collection(str(knowledge.id))
         session.commit()
         session.close()
 

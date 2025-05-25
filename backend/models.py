@@ -12,6 +12,8 @@ splitter_type = Literal['sentence', 'token']
 
 qa_source = Literal['human', 'assistant']
 
+EpisodeMethod = Literal['text', 'message', 'json']
+
 
 class VectorQuery(BaseModel):
     sub_ques_nums: Optional[int] = 3
@@ -69,6 +71,20 @@ class ChunkParams(BaseModel):
     enable_qa: Optional[bool] = None
     qa_num: Optional[int] = None
     qa_text_prompt: Optional[str] = None
+
+
+class EpisodeParams(BaseModel):
+    method: EpisodeMethod
+
+    # when method = text or message
+    text: Optional[str] = None
+
+    # when method = json
+    json_schema: Optional[Dict[str, Any]] = None
+
+    model: str
+    embeddings_model: str
+    rerank_model: Optional[str] = None
 
 
 class KnowledgeSettings(BaseModel):
@@ -289,14 +305,9 @@ class EntityColumnSchema(BaseModel):
     description: str = None
 
 
-class EntitySchema(BaseModel):
-    model_name: str
-    columns: List[EntityColumnSchema] | None = None
-
-
 class GraphSchemaBase(SQLModel):
     __tablename__ = "graph_schema"
-    graph_schema: Optional[EntitySchema] = Field(
+    graph_schema: Optional[Dict[str, Any]] = Field(
         default=None, sa_column=Column(JSON)
     )
     knowledge_id: uuid.UUID = Field(foreign_key="knowledge.id")
@@ -311,7 +322,7 @@ class GraphSchema(GraphSchemaBase, table=True):
 
 class GraphSchemaUpdate(TypedDict):
     id: uuid.UUID
-    graph_schema: Optional[EntitySchema] = None
+    graph_schema: Optional[Dict[str, Any]] = None
 
 
 class DirectoryBase(SQLModel):
@@ -320,9 +331,32 @@ class DirectoryBase(SQLModel):
         default_factory=generate_datetime_now)
     create_by: str = Field(nullable=True)
 
+
 class Directory(DirectoryBase, table=True):
     id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
 
 
 class DirectoryPublic(DirectoryBase):
     id: str
+
+
+class EpisodeBase(SQLModel):
+    name: str = Field(nullable=False)
+    knowledge_id: uuid.UUID = Field(foreign_key="knowledge.id")
+    params: EpisodeParams | None = Field(
+        default=None, sa_column=Column(JSON))
+    description: str = Field(nullable=True)
+    create_at: int = Field(
+        default_factory=generate_datetime_now)
+    create_by: str = Field(nullable=True)
+
+
+class Episode(EpisodeBase, table=True):
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+
+
+class EpisodeUpdate(TypedDict):
+    id: uuid.UUID
+    name: str
+    params: EpisodeParams | None = None
+    description: str | None = None

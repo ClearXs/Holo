@@ -1,0 +1,220 @@
+'use client';
+
+import ContentSection from './components/content-section';
+import { SettingsProps } from './settings';
+import { z } from 'zod';
+import { zodResolver } from '@hookform/resolvers/zod';
+import {
+  Form,
+  FormControl,
+  FormDescription,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from '@/components/ui/form';
+import { Textarea } from '@/components/ui/textarea';
+import { useForm } from 'react-hook-form';
+import { debounce } from 'lodash';
+import { Config } from '@/services/config';
+
+export type SettingsPromptsProps = {
+  config: Config;
+  updateConfig: SettingsProps['updateConfig'];
+};
+
+const databaseFormSchema = z.object({
+  keyword_extract_prompt: z.string().optional(),
+  rewrite_query_prompt: z.string().optional(),
+  recognition_docs_prompt: z.string().optional(),
+  recognition_picture_prompt: z.string().optional(),
+  recognition_audio_prompt: z.string().optional(),
+  qa_text_prompt: z.string().optional(),
+  extraction_json_schema_prompt: z.string().optional(),
+});
+
+type DatabaseFormValues = z.infer<typeof databaseFormSchema>;
+
+export default function SettingsPrompts({
+  config,
+  updateConfig,
+}: SettingsPromptsProps) {
+  const form = useForm<DatabaseFormValues>({
+    resolver: zodResolver(databaseFormSchema),
+    defaultValues: {
+      keyword_extract_prompt: config?.prompts?.keyword_extract_prompt || '',
+      rewrite_query_prompt: config?.prompts?.rewrite_query_prompt || '',
+      recognition_docs_prompt: config?.prompts?.recognition_docs_prompt || '',
+      recognition_picture_prompt:
+        config?.prompts?.recognition_picture_prompt || '',
+      recognition_audio_prompt: config?.prompts?.recognition_audio_prompt || '',
+      qa_text_prompt: config?.prompts?.qa_text_prompt || '',
+      extraction_json_schema_prompt:
+        config?.prompts?.extraction_json_schema_prompt || '',
+    },
+    mode: 'onChange',
+  });
+
+  async function onSubmit(data: DatabaseFormValues) {
+    const newConfig: Config = {
+      ...config,
+      prompts: {
+        keyword_extract_prompt: data.keyword_extract_prompt!,
+        rewrite_query_prompt: data.rewrite_query_prompt!,
+        recognition_docs_prompt: data.recognition_docs_prompt!,
+        recognition_picture_prompt: data.recognition_picture_prompt!,
+        recognition_audio_prompt: data.recognition_audio_prompt!,
+        qa_text_prompt: data.qa_text_prompt!,
+        extraction_json_schema_prompt: data.extraction_json_schema_prompt!,
+      },
+    };
+    updateConfig(newConfig);
+  }
+
+  return (
+    <ContentSection title='Default Prompts' desc='Configures system prompts'>
+      <Form {...form}>
+        <form
+          onChange={debounce(form.handleSubmit(onSubmit), 500)}
+          className='space-y-8'
+        >
+          <FormField
+            control={form.control}
+            name='keyword_extract_prompt'
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Keyword Extract Prompt</FormLabel>
+                <FormControl>
+                  <Textarea
+                    placeholder='Enter Input keyword extract prompt'
+                    {...field}
+                  />
+                </FormControl>
+                <FormDescription>
+                  A prompt that guides the system to extract keywords from input
+                  text.
+                </FormDescription>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name='rewrite_query_prompt'
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Rewrite Query Prompt</FormLabel>
+                <FormControl>
+                  <Textarea
+                    placeholder='Enter Input rewrite query prompt'
+                    {...field}
+                  />
+                </FormControl>
+                <FormDescription>
+                  prompt used to guide the system in rewriting or improving a
+                  user query.
+                </FormDescription>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name='recognition_docs_prompt'
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Recognition docs prompt</FormLabel>
+                <FormControl>
+                  <Textarea
+                    placeholder='Enter recognition docs prompt'
+                    {...field}
+                  />
+                </FormControl>
+                <FormDescription>
+                  prompt used to help the system recognize and understand
+                  documents.
+                </FormDescription>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name='recognition_picture_prompt'
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Recognition pictures prompt</FormLabel>
+                <FormControl>
+                  <Textarea
+                    placeholder='Enter recognition pictures prompt'
+                    {...field}
+                  />
+                </FormControl>
+                <FormDescription>
+                  prompt that helps the system analyze and understand a picture.
+                </FormDescription>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name='recognition_audio_prompt'
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Recognition Audio Prompt</FormLabel>
+                <FormControl>
+                  <Textarea
+                    placeholder='Enter recognition audio prompt'
+                    {...field}
+                  />
+                </FormControl>
+                <FormDescription>
+                  prompt that helps the system analyze and understand audio
+                  input.
+                </FormDescription>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name='qa_text_prompt'
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Q&A Text Prompt</FormLabel>
+                <FormControl>
+                  <Textarea placeholder='Enter qa text prompt' {...field} />
+                </FormControl>
+                <FormDescription>
+                  Text prompt used to generate or retrieve QA pairs.
+                </FormDescription>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name='extraction_json_schema_prompt'
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Extraction JSON Schema Prompt</FormLabel>
+                <FormControl>
+                  <Textarea
+                    placeholder='Enter extraction json schema prompt'
+                    {...field}
+                  />
+                </FormControl>
+                <FormDescription>
+                  prompt that guides the system in extracting data into a JSON
+                  schema.
+                </FormDescription>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        </form>
+      </Form>
+    </ContentSection>
+  );
+}

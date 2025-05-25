@@ -1,7 +1,7 @@
 'use client';
 
 import Vendors from '@/features/vendors/Vendors';
-import ContentSection from '../components/content-section';
+import ContentSection from './components/content-section';
 import useModelStore from '@/store/model';
 
 export default function SettingsApiKey() {

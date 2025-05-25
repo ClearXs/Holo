@@ -28,7 +28,7 @@ import {
   IconPresentation,
   IconSettings,
 } from '@tabler/icons-react';
-import ChunkSettingDialog from './chunk-setting-dialog';
+import ChunkSettingDrawer from './chunk-setting-drawer';
 import useDocApi, { ChunkParams, PreviewResult } from '@/services/doc';
 import {
   Dropzone,
@@ -195,8 +195,8 @@ const PictureInformationExtraction: React.FC<Props> = ({
   return (
     <ResizablePanelGroup direction='horizontal'>
       <ResizablePanel defaultSize={40}>
-        <div className='flex flex-col gap-2 p-2'>
-          <ScrollArea className='-mx-1 p-4 faded-bottom scroll-smooth h-[28rem]'>
+        <div className='flex flex-col gap-2 px-2 h-full w-full'>
+          <ScrollArea className='-mx-1 px-2 faded-bottom scroll-smooth'>
             <Form {...form}>
               <form
                 id='picture-form'
@@ -208,7 +208,7 @@ const PictureInformationExtraction: React.FC<Props> = ({
                   name='pictures'
                   render={({ field }) => (
                     <FormItem className='space-y-1'>
-                      <FormLabel>docs</FormLabel>
+                      <FormLabel>Pictures</FormLabel>
                       <FormControl>
                         <div className='not-prose flex flex-col gap-4'>
                           <Dropzone {...dropzone}>
@@ -325,6 +325,7 @@ const PictureInformationExtraction: React.FC<Props> = ({
                           placeholder='Enter a prompt'
                           onChange={(e) => field.onChange(e.target.value)}
                           value={field.value}
+                          style={{ height: '200px' }}
                         />
                       </FormControl>
                       <FormDescription>
@@ -395,6 +396,7 @@ const PictureInformationExtraction: React.FC<Props> = ({
                             placeholder='Enter a prompt'
                             onChange={(e) => field.onChange(e.target.value)}
                             value={field.value}
+                            style={{ height: '200px' }}
                           />
                         </FormControl>
                         <FormDescription>
@@ -408,24 +410,28 @@ const PictureInformationExtraction: React.FC<Props> = ({
               </form>
             </Form>
           </ScrollArea>
-          <Button
-            size='sm'
-            variant='outline'
-            onClick={() => setOpenChunkSetting(true)}
-          >
-            <IconSettings />
-            Chunks Setting
-          </Button>
-          <Button
-            size='sm'
-            form='picture-form'
-            type='submit'
-            disabled={loading}
-          >
-            {loading && <Loader2 className='mr-2 h-4 w-4 animate-spin' />}
-            <IconPresentation />
-            Preview
-          </Button>
+          <div className='flex flex-col items-center justify-between w-full gap-2'>
+            <Button
+              size='sm'
+              variant='outline'
+              className='w-full'
+              onClick={() => setOpenChunkSetting(true)}
+            >
+              <IconSettings />
+              Chunks Setting
+            </Button>
+            <Button
+              className='w-full'
+              size='sm'
+              form='text-form'
+              type='submit'
+              disabled={loading}
+            >
+              {loading && <Loader2 className='mr-2 h-4 w-4 animate-spin' />}
+              <IconPresentation />
+              Preview
+            </Button>
+          </div>
         </div>
       </ResizablePanel>
       <ResizableHandle />
@@ -451,7 +457,7 @@ const PictureInformationExtraction: React.FC<Props> = ({
         </div>
       </ResizablePanel>
 
-      <ChunkSettingDialog
+      <ChunkSettingDrawer
         params={data}
         open={openChunkSetting}
         onOpenChange={setOpenChunkSetting}
