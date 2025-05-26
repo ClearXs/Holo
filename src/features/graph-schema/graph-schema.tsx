@@ -6,7 +6,7 @@ import SchemaTable from './graph-schema-table';
 import useSchemaStore from './store';
 
 type SchemaProps = {
-  knowledge_id?: string;
+  knowledge_id: string;
 };
 
 export default function GraphSchema({ knowledge_id }: SchemaProps) {
@@ -21,6 +21,6 @@ export default function GraphSchema({ knowledge_id }: SchemaProps) {
   return schemaStore.mode === 'table' ? (
     <SchemaTable knowledge_id={knowledge_id} />
   ) : (
-    <SchemaBuilder />
+    <SchemaBuilder knowledgeId={knowledge_id} />
   );
 }

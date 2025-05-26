@@ -257,7 +257,7 @@ export const parseJsonToFields = (
 };
 
 export const parseJsonToTitle = (jsonSchema: Record<string, any>) => {
-  let inferredTitle = 'MySchema';
+  let inferredTitle = '';
   if (
     typeof jsonSchema === 'object' &&
     jsonSchema !== null &&
@@ -267,29 +267,8 @@ export const parseJsonToTitle = (jsonSchema: Record<string, any>) => {
       inferredTitle = jsonSchema.title;
     } else if (jsonSchema.name && typeof jsonSchema.name === 'string') {
       inferredTitle = `${jsonSchema.name}Schema`;
-    } else if (jsonSchema.type && typeof jsonSchema.type === 'string') {
-      inferredTitle = `${
-        jsonSchema.type.charAt(0).toUpperCase() + jsonSchema.type.slice(1)
-      }Schema`;
-    } else {
-      const keys = Object.keys(jsonSchema);
-      if (keys.includes('id') && keys.includes('name')) {
-        inferredTitle = 'EntitySchema';
-      } else if (keys.includes('email')) {
-        inferredTitle = 'UserSchema';
-      } else if (keys.includes('product') || keys.includes('price')) {
-        inferredTitle = 'ProductSchema';
-      } else if (keys.length > 0) {
-        // 使用第一个字段名作为基础
-        const firstKey = keys[0];
-        inferredTitle = `${
-          firstKey.charAt(0).toUpperCase() + firstKey.slice(1)
-        }Schema`;
-      }
     }
     return inferredTitle;
-  } else if (Array.isArray(jsonSchema)) {
-    return 'ArraySchema';
   }
   return '';
 };
@@ -304,19 +283,10 @@ export const parseJsonToDescription = (jsonSchema: Record<string, any>) => {
   ) {
     if (jsonSchema.description && typeof jsonSchema.description === 'string') {
       inferredDescription = jsonSchema.description;
-    } else {
-      const keys = Object.keys(jsonSchema);
-      const keyCount = keys.length;
-      inferredDescription = `Schema with ${keyCount} properties: ${keys
-        .slice(0, 3)
-        .join(', ')}${keyCount > 3 ? '...' : ''}`;
     }
     return inferredDescription;
-  } else if (Array.isArray(jsonSchema)) {
-    return `Schema for array with ${jsonSchema.length} items`;
-  } else {
-    return '';
   }
+  return '';
 };
 
 // Detect string format

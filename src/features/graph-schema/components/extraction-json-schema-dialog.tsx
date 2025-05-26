@@ -78,6 +78,7 @@ export default function ExtractionJsonSchemaDialog({
           });
           setOpen(false);
           onJsonSchemaExtracted?.(res.data);
+          form.setValue('file', null);
         } else {
           toast({ variant: 'destructive', content: res.msg });
         }

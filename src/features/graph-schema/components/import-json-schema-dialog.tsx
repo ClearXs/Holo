@@ -25,7 +25,11 @@ import {
 } from '@/components/ui/form';
 import { useState } from 'react';
 import { Loader2 } from 'lucide-react';
-import { IconBackspace, IconPlayerEject, IconPlus } from '@tabler/icons-react';
+import {
+  IconBackspace,
+  IconPlayerEject,
+  IconTableImport,
+} from '@tabler/icons-react';
 import { Textarea } from '@/components/ui/textarea';
 
 const formSchema = z.object({
@@ -54,13 +58,14 @@ export default function ImportJsonSchemaDialog({ onJsonSchemaImport }: Props) {
     onJsonSchemaImport?.(JSON.parse(json_schema));
     setOpen(false);
     setLoading(false);
+    form.setValue('json_schema', '');
   };
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         <Button size='sm' variant='outline'>
-          <IconPlus className='h-4 w-4' /> Quick Generate Json Schema
+          <IconTableImport className='h-4 w-4' /> Import Json Schema
         </Button>
       </DialogTrigger>
       <DialogContent>
@@ -118,7 +123,7 @@ export default function ImportJsonSchemaDialog({ onJsonSchemaImport }: Props) {
             ) : (
               <IconPlayerEject />
             )}
-            Extraction
+            Import
           </Button>
         </DialogFooter>
       </DialogContent>
