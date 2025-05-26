@@ -34,8 +34,8 @@ export const sidebarData: SidebarData = {
       title: 'Apps',
       items: [
         {
-          id: 'all',
-          title: 'All',
+          id: 'notebook',
+          title: 'Notebook',
           url: '/',
           icon: IconBook2,
         },
