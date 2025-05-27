@@ -30,7 +30,7 @@ async def extraction_json_schema(knowledge_id: str, extraction_prompt: str, file
 
     with Session(Configure.database.engine) as session:
         stmt = select(Knowledge).where(Knowledge.id == uuid.UUID(knowledge_id))
-        knowledge = session.exec(stmt).one()[0]
+        knowledge = session.exec(stmt).one()
         settings = knowledge.settings
         model = settings.get(
             'model', 'gpt-4o') if settings else Configure.config.llm.model
@@ -38,9 +38,12 @@ async def extraction_json_schema(knowledge_id: str, extraction_prompt: str, file
         llm = get_model(model=model)
 
         res = llm.chat([ChatMessage(role=MessageRole.SYSTEM, content=extraction_prompt),
-                        ChatMessage(role=MessageRole.HUMAN, content=file_content)])
-        result = res.message[0]
-        return json.loads(result)
+                        ChatMessage(role=MessageRole.USER, content=file_content)])
+        content = res.message.content
+        content = content.replace('```json', '')
+        content = content.replace('```', '')
+
+        return json.loads(content)
 
 
 async def _write_temp_file(file: UploadFile):

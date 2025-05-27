@@ -55,3 +55,9 @@ class ThreadUpdate(BaseModel):
     last_message_at: Optional[str] = None
     metadata: Optional[Dict[str, Any]] = None
     is_archived: Optional[bool] = None
+
+# 添加请求体模型
+
+
+class GraphSchemaExtractionRequest(BaseModel):
+    extraction_prompt: str

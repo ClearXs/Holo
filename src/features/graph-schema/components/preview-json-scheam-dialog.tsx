@@ -10,6 +10,7 @@ import { cn } from '@/lib/utils';
 import { Check, Copy, Eye } from 'lucide-react';
 import { useState } from 'react';
 import { FieldType, generateJsonSchema } from '../json-schema';
+import { ScrollArea } from '@/components/ui/scroll-area';
 
 export type PreviewJsonSchemaDialogProps = {
   schemaTitle: string;
@@ -38,7 +39,7 @@ export default function PreviewJsonSchemaDialog({
     <Dialog>
       <DialogTrigger asChild>
         <Button variant='outline' size='sm'>
-          <Eye className='h-4 w-4' /> Preview Json Schema
+          <Eye className='h-4 w-4' /> Preview
         </Button>
       </DialogTrigger>
       <DialogContent className='max-w-4xl max-h-[80vh] overflow-auto'>
@@ -64,9 +65,13 @@ export default function PreviewJsonSchemaDialog({
               )}
             </Button>
           </div>
-          <pre className='bg-slate-950 text-slate-50 p-4 rounded-md overflow-auto text-sm'>
-            <code>{doGenerateJsonSchema()}</code>
-          </pre>
+          <div className='bg-slate-950 rounded-md overflow-hidden'>
+            <ScrollArea className='h-[50vh]'>
+              <pre className='text-slate-50 p-4 text-sm'>
+                {doGenerateJsonSchema()}
+              </pre>
+            </ScrollArea>
+          </div>
         </div>
       </DialogContent>
     </Dialog>

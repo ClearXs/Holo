@@ -8,7 +8,7 @@ export default function SchemaPage() {
 
   return (
     <div className='w-full p-2'>
-      <Schema knowledge_id={knowledge?.id} />
+      <Schema knowledge_id={knowledge!.id} />
     </div>
   );
 }

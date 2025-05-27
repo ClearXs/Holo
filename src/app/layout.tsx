@@ -3,7 +3,7 @@
 import { FontProvider } from '@/context/font-context';
 import './globals.css';
 import { Toaster } from '@/components/ui/toaster';
-import '@/index.css';
+// import '@/index.css';
 
 export default function RootLayout({
   children,
@@ -12,7 +12,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang='en'>
-      <body className='antialiased'>
+      <body className='antialiased h-svh'>
         <FontProvider>{children}</FontProvider>
         <Toaster />
       </body>

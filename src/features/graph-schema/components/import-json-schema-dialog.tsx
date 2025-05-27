@@ -37,35 +37,41 @@ const formSchema = z.object({
 });
 
 interface Props {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  jsonSchema?: Record<string, any>;
   onJsonSchemaImport?: (jsonSchema: Record<string, any>) => void;
 }
 
-export default function ImportJsonSchemaDialog({ onJsonSchemaImport }: Props) {
+export default function ImportJsonSchemaDialog({
+  open,
+  onOpenChange,
+  jsonSchema,
+  onJsonSchemaImport,
+}: Props) {
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
-    defaultValues: {
-      json_schema: '',
+    values: {
+      json_schema: (jsonSchema && JSON.stringify(jsonSchema)) || '',
     },
   });
 
   const [loading, setLoading] = useState(false);
 
-  const [open, setOpen] = useState(false);
-
   const onSubmit = () => {
     setLoading(true);
     const json_schema = form.getValues('json_schema');
     onJsonSchemaImport?.(JSON.parse(json_schema));
-    setOpen(false);
+    onOpenChange(false);
     setLoading(false);
     form.setValue('json_schema', '');
   };
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogTrigger asChild>
         <Button size='sm' variant='outline'>
-          <IconTableImport className='h-4 w-4' /> Import Json Schema
+          <IconTableImport className='h-4 w-4' /> Import
         </Button>
       </DialogTrigger>
       <DialogContent>

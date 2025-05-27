@@ -179,7 +179,7 @@ const Layout: React.FC<
             avatar: user?.avatar,
           }}
         />
-        <main className='w-full h-full'>
+        <main className='flex flex-col w-full h-full'>
           <Header>
             <TabNavigation />
             <div className='ml-auto flex items-center space-x-4'>

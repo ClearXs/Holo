@@ -1,6 +1,6 @@
 from typing import List, Optional
 import uuid
-from fastapi import APIRouter, UploadFile
+from fastapi import APIRouter, Form, UploadFile
 from sqlmodel import Session, col, func, select
 
 from backend.configure import Configure
@@ -111,6 +111,6 @@ def multi_delete(graph_schema_ids: List[str]):
 
 
 @router.post('/to_json_schema', response_model=R[dict])
-async def to_json_schema(knowledge_id: str, extraction_prompt: str, files: List[UploadFile]):
+async def to_json_schema(knowledge_id: str, extraction_prompt: str = Form(...), files: List[UploadFile] = []):
     json_schema = await extraction_json_schema(knowledge_id, extraction_prompt, files)
     return R(code=200, msg="success", data=json_schema)

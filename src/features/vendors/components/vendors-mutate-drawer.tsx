@@ -22,7 +22,7 @@ import {
 import { useForm } from 'react-hook-form';
 import { toast } from '@/hooks/use-toast';
 import { useState } from 'react';
-import { Loader2 } from 'lucide-react';
+import { Loader2, Save } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import useModelStore from '@/store/model';
@@ -164,7 +164,11 @@ export default function VendorsMutateDrawer({
             <Button variant='outline'>Close</Button>
           </SheetClose>
           <Button form='vendors-form' type='submit' disabled={loading}>
-            {loading && <Loader2 className='mr-2 h-4 w-4 animate-spin' />}
+            {loading ? (
+              <Loader2 className='mr-2 h-4 w-4 animate-spin' />
+            ) : (
+              <Save />
+            )}
             Save changes
           </Button>
         </SheetFooter>

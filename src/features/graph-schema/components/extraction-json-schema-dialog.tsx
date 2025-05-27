@@ -90,7 +90,7 @@ export default function ExtractionJsonSchemaDialog({
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         <Button size='sm' variant='outline'>
-          <IconPlus className='h-4 w-4' /> Quick Generate Json Schema
+          <IconPlus className='h-4 w-4' /> Quick Generate
         </Button>
       </DialogTrigger>
       <DialogContent>

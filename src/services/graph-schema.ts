@@ -86,12 +86,13 @@ const useGraphSchemaApi = () => {
     files: File[]
   ): Promise<R<Record<string, any>>> => {
     const formData = new FormData();
+    formData.append('extraction_prompt', extraction_prompt);
     files.forEach((file) => {
       formData.append('files', file);
     });
 
     return fetch(
-      `/backend/graph_schema/to_json_schema?knowledge_id=${knowledge_id}&extraction_prompt=${extraction_prompt}`,
+      `/backend/graph_schema/to_json_schema?knowledge_id=${knowledge_id}`,
       {
         method: 'POST',
         body: formData,
