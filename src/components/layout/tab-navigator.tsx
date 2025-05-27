@@ -106,10 +106,7 @@ export function TabNavigation() {
   }, [contextTab.show]);
 
   return (
-    <div
-      className='
-    relative'
-    >
+    <div className='relative'>
       <div className='flex items-center h-10'>
         {showLeftScroll && (
           <button

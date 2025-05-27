@@ -5,25 +5,33 @@ import {
   Card,
   CardContent,
   CardDescription,
+  CardFooter,
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
+import { IconPlus } from '@tabler/icons-react';
+import { useRouter } from 'next/navigation';
 
 export default function Idea() {
+  const router = useRouter();
+
   return (
     <div className='flex flex-col h-full'>
       <header className='p-2 bg-sidebar flex flex-row items-center justify-between'>
-        <Button size='sm' variant='ghost'>
-          notes
-        </Button>
-        <Button size='sm' variant='ghost'>
+        <span></span>
+        <Button size='sm'>
+          <IconPlus />
           new idea
         </Button>
       </header>
-      <div className='bg-sidebar grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 p-4 auto-rows-min h-full'>
+      <div className='bg-sidebar grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-4 p-4 auto-rows-min h-full'>
         {[...Array(6)].map((i) => {
           return (
-            <Card key={i} className='m-2'>
+            <Card
+              key={i}
+              className='m-2'
+              onClick={() => router.push('/idea/plane')}
+            >
               <CardHeader>
                 <CardTitle>Create project</CardTitle>
                 <CardDescription>
@@ -31,6 +39,7 @@ export default function Idea() {
                 </CardDescription>
               </CardHeader>
               <CardContent></CardContent>
+              <CardFooter></CardFooter>
             </Card>
           );
         })}

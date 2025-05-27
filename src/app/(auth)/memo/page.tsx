@@ -9,7 +9,7 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 
-export default function Notebook() {
+export default function Memo() {
   return (
     <div className='flex flex-col h-full'>
       <header className='p-2 bg-sidebar flex flex-row items-center justify-between'>
