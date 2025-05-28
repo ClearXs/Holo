@@ -63,8 +63,8 @@ export function DataTableToolbar<TData>({
           <IconRefresh />
           Refresh
         </Button>
+        <DataTableViewOptions table={table} />
       </div>
-      <DataTableViewOptions table={table} />
     </div>
   );
 }

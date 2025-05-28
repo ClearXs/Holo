@@ -100,7 +100,7 @@ export default function ExtractionJsonSchemaDialog({
             Import quickly from a file.
             <p>
               You can upload documents (pdf, docx etc.) system will be
-              extracting documents to json schema
+              extracting documents to json schema.
             </p>
           </DialogDescription>
         </DialogHeader>
@@ -149,7 +149,9 @@ export default function ExtractionJsonSchemaDialog({
                     />
                   </FormControl>
                   <FormMessage />
-                  <FormDescription>Extraction json schema.</FormDescription>
+                  <FormDescription>
+                    Extraction json schema prompt.
+                  </FormDescription>
                 </FormItem>
               )}
             />

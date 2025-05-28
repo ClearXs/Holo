@@ -31,6 +31,13 @@ import {
   IconTableImport,
 } from '@tabler/icons-react';
 import { Textarea } from '@/components/ui/textarea';
+import {
+  BundledLanguage,
+  CodeBlock,
+  CodeBlockBody,
+  CodeBlockContent,
+  CodeBlockItem,
+} from '@/components/ui/kibo-ui/code-block';
 
 const formSchema = z.object({
   json_schema: z.string(),
@@ -52,7 +59,7 @@ export default function ImportJsonSchemaDialog({
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     values: {
-      json_schema: (jsonSchema && JSON.stringify(jsonSchema)) || '',
+      json_schema: (jsonSchema && JSON.stringify(jsonSchema, null, 2)) || '',
     },
   });
 
@@ -97,13 +104,38 @@ export default function ImportJsonSchemaDialog({
                 <FormItem className='mb-2 space-y-1'>
                   <FormLabel>JSON Schema</FormLabel>
                   <FormControl>
-                    <Textarea
+                    {/* <Textarea
                       {...field}
                       placeholder='Enter a prompt'
                       onChange={(e) => field.onChange(e.target.value)}
                       value={field.value}
                       style={{ height: '200px' }}
-                    />
+                    /> */}
+                    <CodeBlock
+                      data={[
+                        { language: 'json', code: field.value, filename: '' },
+                      ]}
+                      defaultValue={'json'}
+                    >
+                      <CodeBlockBody>
+                        {(item) => (
+                          <CodeBlockItem
+                            key={item.language}
+                            value={item.language}
+                          >
+                            <CodeBlockContent
+                              contentEditable
+                              onChange={(v) => {
+                                field.onChange(v);
+                              }}
+                              language={item.language as BundledLanguage}
+                            >
+                              {item.code}
+                            </CodeBlockContent>
+                          </CodeBlockItem>
+                        )}
+                      </CodeBlockBody>
+                    </CodeBlock>
                   </FormControl>
                   <FormMessage />
                   <FormDescription>Extraction json schema.</FormDescription>

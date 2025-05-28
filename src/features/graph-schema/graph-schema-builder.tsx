@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useMemo, useCallback, memo } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -53,6 +53,231 @@ export type Props = {
   knowledgeId: string;
 };
 
+const FieldTableRow = memo(
+  ({
+    field,
+    onUpdateField,
+    onToggleExpanded,
+    onAddField,
+    onRemoveField,
+  }: {
+    field: FieldType;
+    onUpdateField: (fieldId: string, updates: Partial<FieldType>) => void;
+    onToggleExpanded: (fieldId: string) => void;
+    onAddField: (parentId: string, level: number) => void;
+    onRemoveField: (fieldId: string) => void;
+  }) => {
+    return (
+      <TableRow key={field.id}>
+        <TableCell>
+          <div
+            className='flex items-center'
+            style={{ paddingLeft: `${field.level * 20}px` }}
+          >
+            {(field.type === 'object' || field.type === 'array') &&
+              field.children &&
+              field.children.length > 0 && (
+                <Button
+                  variant='ghost'
+                  size='sm'
+                  className='p-0 h-4 w-4 mr-2'
+                  onClick={() => onToggleExpanded(field.id)}
+                >
+                  {field.isExpanded ? (
+                    <ChevronDown className='h-3 w-3' />
+                  ) : (
+                    <ChevronRight className='h-3 w-3' />
+                  )}
+                </Button>
+              )}
+            <Input
+              value={field.name}
+              onChange={(e) =>
+                onUpdateField(field.id, { name: e.target.value })
+              }
+              placeholder={
+                field.name === 'items' ? 'items (array type)' : 'Field name'
+              }
+              className='w-full'
+              disabled={field.name === 'items'}
+            />
+          </div>
+        </TableCell>
+        <TableCell>
+          <Select
+            value={field.type}
+            onValueChange={(value) => onUpdateField(field.id, { type: value })}
+          >
+            <SelectTrigger className='w-full'>
+              <SelectValue placeholder='Select type' />
+            </SelectTrigger>
+            <SelectContent>
+              {JSON_SCHEMA_TYPES.map((type) => (
+                <SelectItem key={type} value={type}>
+                  {type}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </TableCell>
+        <TableCell className='text-center'>
+          <Checkbox
+            checked={field.required}
+            onCheckedChange={(checked) =>
+              onUpdateField(field.id, {
+                required: checked === true,
+              })
+            }
+            className='mx-auto'
+          />
+        </TableCell>
+        <TableCell>
+          <Input
+            value={field.default || ''}
+            onChange={(e) =>
+              onUpdateField(field.id, { default: e.target.value })
+            }
+            placeholder='Default value'
+            className='w-full'
+          />
+        </TableCell>
+        <TableCell>
+          <Input
+            value={field.description || ''}
+            onChange={(e) =>
+              onUpdateField(field.id, {
+                description: e.target.value,
+              })
+            }
+            placeholder='Field description'
+            className='w-full'
+          />
+        </TableCell>
+        <TableCell>
+          <div className='space-y-1'>
+            {field.type === 'string' && (
+              <>
+                <Select
+                  value={field.format || 'none'}
+                  onValueChange={(value) =>
+                    onUpdateField(field.id, {
+                      format: value === 'none' ? '' : value,
+                    })
+                  }
+                >
+                  <SelectTrigger className='w-full text-xs'>
+                    <SelectValue placeholder='Format' />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {STRING_FORMATS.map((format) => (
+                      <SelectItem key={format.value} value={format.value}>
+                        {format.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <div className='flex gap-1'>
+                  <Input
+                    value={field.minLength || ''}
+                    onChange={(e) =>
+                      onUpdateField(field.id, {
+                        minLength: e.target.value,
+                      })
+                    }
+                    placeholder='Min length'
+                    className='w-full text-xs'
+                    type='number'
+                  />
+                  <Input
+                    value={field.maxLength || ''}
+                    onChange={(e) =>
+                      onUpdateField(field.id, {
+                        maxLength: e.target.value,
+                      })
+                    }
+                    placeholder='Max length'
+                    className='w-full text-xs'
+                    type='number'
+                  />
+                </div>
+                <Input
+                  value={field.pattern || ''}
+                  onChange={(e) =>
+                    onUpdateField(field.id, {
+                      pattern: e.target.value,
+                    })
+                  }
+                  placeholder='Regex pattern'
+                  className='w-full text-xs'
+                />
+              </>
+            )}
+            {(field.type === 'number' || field.type === 'integer') && (
+              <div className='flex gap-1'>
+                <Input
+                  value={field.minimum || ''}
+                  onChange={(e) =>
+                    onUpdateField(field.id, {
+                      minimum: e.target.value,
+                    })
+                  }
+                  placeholder='Minimum'
+                  className='w-full text-xs'
+                  type='number'
+                />
+                <Input
+                  value={field.maximum || ''}
+                  onChange={(e) =>
+                    onUpdateField(field.id, {
+                      maximum: e.target.value,
+                    })
+                  }
+                  placeholder='Maximum'
+                  className='w-full text-xs'
+                  type='number'
+                />
+              </div>
+            )}
+            <Input
+              value={field.enum || ''}
+              onChange={(e) =>
+                onUpdateField(field.id, { enum: e.target.value })
+              }
+              placeholder='Enum values (comma separated)'
+              className='w-full text-xs'
+            />
+          </div>
+        </TableCell>
+        <TableCell>
+          <div className='flex gap-1'>
+            {(field.type === 'object' ||
+              (field.type === 'array' && field.name !== 'items')) && (
+              <Button
+                variant='outline'
+                size='sm'
+                onClick={() => onAddField(field.id, field.level + 1)}
+                className='flex-1'
+              >
+                <Plus className='h-3 w-3' />
+              </Button>
+            )}
+            <Button
+              variant='destructive'
+              size='sm'
+              onClick={() => onRemoveField(field.id)}
+              className='flex-1'
+            >
+              <Trash2 className='h-3 w-3' />
+            </Button>
+          </div>
+        </TableCell>
+      </TableRow>
+    );
+  }
+);
+
+FieldTableRow.displayName = 'FieldTableRow';
+
 export default function GraphSchemaBuilder({ knowledgeId }: Props) {
   const graphSchemaStore = useGraphSchemaStore();
   const graphSchema = useGraphSchemaStore((state) => state.currentRow);
@@ -74,7 +299,8 @@ export default function GraphSchemaBuilder({ knowledgeId }: Props) {
     }
   }, []);
 
-  const addField = (parentId?: string, level = 0) => {
+  // 优化：使用 useCallback 缓存回调函数
+  const addField = useCallback((parentId?: string, level = 0) => {
     const newField: FieldType = {
       id: generateId(),
       name: '',
@@ -110,9 +336,9 @@ export default function GraphSchemaBuilder({ knowledgeId }: Props) {
     } else {
       setFields((prev) => [...prev, newField]);
     }
-  };
+  }, []);
 
-  const removeField = (fieldId: string) => {
+  const removeField = useCallback((fieldId: string) => {
     setFields((prev) => {
       const removeFromTree = (items: FieldType[]): FieldType[] => {
         return items
@@ -124,61 +350,67 @@ export default function GraphSchemaBuilder({ knowledgeId }: Props) {
       };
       return removeFromTree(prev);
     });
-  };
+  }, []);
 
-  const updateField = (fieldId: string, updates: Partial<FieldType>) => {
-    setFields((prev) => {
-      const updateInTree = (items: FieldType[]): FieldType[] => {
-        return items.map((item) => {
-          if (item.id === fieldId) {
-            const updated = { ...item, ...updates };
-            // If type changes to object or array, add default children
-            if (updates.type === 'object' && !item.children) {
-              updated.children = [
-                {
-                  id: `${fieldId}-prop1`,
-                  name: '',
-                  type: 'string',
-                  required: false,
-                  description: '',
-                  parentId: fieldId,
-                  level: item.level + 1,
-                },
-              ];
-              updated.isExpanded = true;
-            } else if (updates.type === 'array' && !item.children) {
-              updated.children = [
-                {
-                  id: `${fieldId}-items`,
-                  name: 'items',
-                  type: 'string',
-                  required: false,
-                  description: 'Array item type',
-                  parentId: fieldId,
-                  level: item.level + 1,
-                },
-              ];
-              updated.isExpanded = true;
-            } else if (updates.type !== 'object' && updates.type !== 'array') {
-              updated.children = undefined;
-              updated.isExpanded = undefined;
+  const updateField = useCallback(
+    (fieldId: string, updates: Partial<FieldType>) => {
+      setFields((prev) => {
+        const updateInTree = (items: FieldType[]): FieldType[] => {
+          return items.map((item) => {
+            if (item.id === fieldId) {
+              const updated = { ...item, ...updates };
+              // If type changes to object or array, add default children
+              if (updates.type === 'object' && !item.children) {
+                updated.children = [
+                  {
+                    id: `${fieldId}-prop1`,
+                    name: '',
+                    type: 'string',
+                    required: false,
+                    description: '',
+                    parentId: fieldId,
+                    level: item.level + 1,
+                  },
+                ];
+                updated.isExpanded = true;
+              } else if (updates.type === 'array' && !item.children) {
+                updated.children = [
+                  {
+                    id: `${fieldId}-items`,
+                    name: 'items',
+                    type: 'string',
+                    required: false,
+                    description: 'Array item type',
+                    parentId: fieldId,
+                    level: item.level + 1,
+                  },
+                ];
+                updated.isExpanded = true;
+              } else if (
+                updates.type !== 'object' &&
+                updates.type !== 'array'
+              ) {
+                updated.children = undefined;
+                updated.isExpanded = undefined;
+              }
+              return updated;
             }
-            return updated;
-          }
-          if (item.children) {
-            return {
-              ...item,
-              children: updateInTree(item.children),
-            };
-          }
-          return item;
-        });
-      };
-      return updateInTree(prev);
-    });
-  };
+            if (item.children) {
+              return {
+                ...item,
+                children: updateInTree(item.children),
+              };
+            }
+            return item;
+          });
+        };
+        return updateInTree(prev);
+      });
+    },
+    []
+  );
 
-  const toggleExpanded = (fieldId: string) => {
+  const toggleExpanded = useCallback((fieldId: string) => {
     setFields((prev) => {
       const updateInTree = (items: FieldType[]): FieldType[] => {
         return items.map((item) => {
@@ -196,53 +428,59 @@ export default function GraphSchemaBuilder({ knowledgeId }: Props) {
       };
       return updateInTree(prev);
     });
-  };
+  }, []);
 
-  const flattenFields = (items: FieldType[]): FieldType[] => {
-    const result: FieldType[] = [];
-    items.forEach((item) => {
-      result.push(item);
-      if (item.children && item.isExpanded) {
-        result.push(...flattenFields(item.children));
-      }
-    });
-    return result;
-  };
-
-  const handleJsonSchemaImport = (jsonSchema: Record<string, any>) => {
-    try {
-      const inferredTitle = parseJsonToTitle(jsonSchema);
-      const inferredDescription = parseJsonToDescription(jsonSchema);
-      setSchemaTitle(inferredTitle);
-      setSchemaDescription(inferredDescription);
-
-      if (
-        typeof jsonSchema === 'object' &&
-        jsonSchema !== null &&
-        !Array.isArray(jsonSchema)
-      ) {
-        if (
-          jsonSchema.properties &&
-          typeof jsonSchema.properties === 'object'
-        ) {
-          const newFields = parseJsonToFields(jsonSchema.properties);
-          setFields(newFields);
+  const flatFields = useMemo(() => {
+    const flattenFields = (items: FieldType[]): FieldType[] => {
+      const result: FieldType[] = [];
+      items.forEach((item) => {
+        result.push(item);
+        if (item.children && item.isExpanded) {
+          result.push(...flattenFields(item.children));
         }
-      }
-
-      if (!isEmpty(tempJsonSchema)) {
-        setTempJsonSchema(undefined);
-      }
-    } catch (error) {
-      toast({
-        variant: 'destructive',
-        title: 'Error',
-        description: 'Invalid JSON schema',
       });
-    }
-  };
+      return result;
+    };
+    return flattenFields(fields);
+  }, [fields]);
 
-  const handleSaveChanges = () => {
+  const handleJsonSchemaImport = useCallback(
+    (jsonSchema: Record<string, any>) => {
+      try {
+        const inferredTitle = parseJsonToTitle(jsonSchema);
+        const inferredDescription = parseJsonToDescription(jsonSchema);
+        setSchemaTitle(inferredTitle);
+        setSchemaDescription(inferredDescription);
+
+        if (
+          typeof jsonSchema === 'object' &&
+          jsonSchema !== null &&
+          !Array.isArray(jsonSchema)
+        ) {
+          if (
+            jsonSchema.properties &&
+            typeof jsonSchema.properties === 'object'
+          ) {
+            const newFields = parseJsonToFields(jsonSchema.properties);
+            setFields(newFields);
+          }
+        }
+
+        if (!isEmpty(tempJsonSchema)) {
+          setTempJsonSchema(undefined);
+        }
+      } catch (error) {
+        toast({
+          variant: 'destructive',
+          title: 'Error',
+          description: 'Invalid JSON schema',
+        });
+      }
+    },
+    [tempJsonSchema]
+  );
+
+  const handleSaveChanges = useCallback(() => {
     const jsonSchema = generateJsonSchema(
       schemaTitle,
       schemaDescription,
@@ -273,7 +511,7 @@ export default function GraphSchemaBuilder({ knowledgeId }: Props) {
     } else {
       graphSchemaApi
         .update({
-          ...graphSchema,
+          id: graphSchema.id,
           graph_schema: JSON.parse(jsonSchema),
         })
         .then((res) => {
@@ -290,9 +528,15 @@ export default function GraphSchemaBuilder({ knowledgeId }: Props) {
         })
         .finally(() => setLoading(false));
     }
-  };
-
-  const flatFields = flattenFields(fields);
+  }, [
+    schemaTitle,
+    schemaDescription,
+    fields,
+    graphSchema,
+    knowledgeId,
+    graphSchemaApi,
+    graphSchemaStore,
+  ]);
 
   return (
     <Card className='shadow-md h-full flex flex-col'>
@@ -378,218 +622,14 @@ export default function GraphSchemaBuilder({ knowledgeId }: Props) {
             </TableHeader>
             <TableBody>
               {flatFields.map((field) => (
-                <TableRow key={field.id}>
-                  <TableCell>
-                    <div
-                      className='flex items-center'
-                      style={{ paddingLeft: `${field.level * 20}px` }}
-                    >
-                      {(field.type === 'object' || field.type === 'array') &&
-                        field.children &&
-                        field.children.length > 0 && (
-                          <Button
-                            variant='ghost'
-                            size='sm'
-                            className='p-0 h-4 w-4 mr-2'
-                            onClick={() => toggleExpanded(field.id)}
-                          >
-                            {field.isExpanded ? (
-                              <ChevronDown className='h-3 w-3' />
-                            ) : (
-                              <ChevronRight className='h-3 w-3' />
-                            )}
-                          </Button>
-                        )}
-                      <Input
-                        value={field.name}
-                        onChange={(e) =>
-                          updateField(field.id, { name: e.target.value })
-                        }
-                        placeholder={
-                          field.name === 'items'
-                            ? 'items (array type)'
-                            : 'Field name'
-                        }
-                        className='w-full'
-                        disabled={field.name === 'items'}
-                      />
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <Select
-                      value={field.type}
-                      onValueChange={(value) =>
-                        updateField(field.id, { type: value })
-                      }
-                    >
-                      <SelectTrigger className='w-full'>
-                        <SelectValue placeholder='Select type' />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {JSON_SCHEMA_TYPES.map((type) => (
-                          <SelectItem key={type} value={type}>
-                            {type}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </TableCell>
-                  <TableCell className='text-center'>
-                    <Checkbox
-                      checked={field.required}
-                      onCheckedChange={(checked) =>
-                        updateField(field.id, {
-                          required: checked === true,
-                        })
-                      }
-                      className='mx-auto'
-                    />
-                  </TableCell>
-                  <TableCell>
-                    <Input
-                      value={field.default || ''}
-                      onChange={(e) =>
-                        updateField(field.id, { default: e.target.value })
-                      }
-                      placeholder='Default value'
-                      className='w-full'
-                    />
-                  </TableCell>
-                  <TableCell>
-                    <Input
-                      value={field.description || ''}
-                      onChange={(e) =>
-                        updateField(field.id, {
-                          description: e.target.value,
-                        })
-                      }
-                      placeholder='Field description'
-                      className='w-full'
-                    />
-                  </TableCell>
-                  <TableCell>
-                    <div className='space-y-1'>
-                      {field.type === 'string' && (
-                        <>
-                          <Select
-                            value={field.format || 'none'}
-                            onValueChange={(value) =>
-                              updateField(field.id, {
-                                format: value === 'none' ? '' : value,
-                              })
-                            }
-                          >
-                            <SelectTrigger className='w-full text-xs'>
-                              <SelectValue placeholder='Format' />
-                            </SelectTrigger>
-                            <SelectContent>
-                              {STRING_FORMATS.map((format) => (
-                                <SelectItem
-                                  key={format.value}
-                                  value={format.value}
-                                >
-                                  {format.label}
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                          <div className='flex gap-1'>
-                            <Input
-                              value={field.minLength || ''}
-                              onChange={(e) =>
-                                updateField(field.id, {
-                                  minLength: e.target.value,
-                                })
-                              }
-                              placeholder='Min length'
-                              className='w-full text-xs'
-                              type='number'
-                            />
-                            <Input
-                              value={field.maxLength || ''}
-                              onChange={(e) =>
-                                updateField(field.id, {
-                                  maxLength: e.target.value,
-                                })
-                              }
-                              placeholder='Max length'
-                              className='w-full text-xs'
-                              type='number'
-                            />
-                          </div>
-                          <Input
-                            value={field.pattern || ''}
-                            onChange={(e) =>
-                              updateField(field.id, {
-                                pattern: e.target.value,
-                              })
-                            }
-                            placeholder='Regex pattern'
-                            className='w-full text-xs'
-                          />
-                        </>
-                      )}
-                      {(field.type === 'number' ||
-                        field.type === 'integer') && (
-                        <div className='flex gap-1'>
-                          <Input
-                            value={field.minimum || ''}
-                            onChange={(e) =>
-                              updateField(field.id, {
-                                minimum: e.target.value,
-                              })
-                            }
-                            placeholder='Minimum'
-                            className='w-full text-xs'
-                            type='number'
-                          />
-                          <Input
-                            value={field.maximum || ''}
-                            onChange={(e) =>
-                              updateField(field.id, {
-                                maximum: e.target.value,
-                              })
-                            }
-                            placeholder='Maximum'
-                            className='w-full text-xs'
-                            type='number'
-                          />
-                        </div>
-                      )}
-                      <Input
-                        value={field.enum || ''}
-                        onChange={(e) =>
-                          updateField(field.id, { enum: e.target.value })
-                        }
-                        placeholder='Enum values (comma separated)'
-                        className='w-full text-xs'
-                      />
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <div className='flex gap-1'>
-                      {(field.type === 'object' ||
-                        (field.type === 'array' && field.name !== 'items')) && (
-                        <Button
-                          variant='outline'
-                          size='sm'
-                          onClick={() => addField(field.id, field.level + 1)}
-                          className='flex-1'
-                        >
-                          <Plus className='h-3 w-3' />
-                        </Button>
-                      )}
-                      <Button
-                        variant='destructive'
-                        size='sm'
-                        onClick={() => removeField(field.id)}
-                        className='flex-1'
-                      >
-                        <Trash2 className='h-3 w-3' />
-                      </Button>
-                    </div>
-                  </TableCell>
-                </TableRow>
+                <FieldTableRow
+                  key={field.id}
+                  field={field}
+                  onUpdateField={updateField}
+                  onToggleExpanded={toggleExpanded}
+                  onAddField={addField}
+                  onRemoveField={removeField}
+                />
               ))}
               {flatFields.length === 0 && (
                 <TableRow>

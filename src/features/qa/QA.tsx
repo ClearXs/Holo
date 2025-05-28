@@ -84,7 +84,7 @@ export default function QATable({ knowledge_id }: QATableProps) {
         </div>
         <QAPrimaryButtons />
       </div>
-      <div className='-mx-4 flex-1 overflow-auto py-1 lg:flex-row lg:space-x-12 lg:space-y-0'>
+      <div className='flex-1 overflow-auto py-1 lg:flex-row lg:space-x-12 lg:space-y-0'>
         <DataTable data={data} total={total} columns={columns} />
       </div>
       <QADialogs />

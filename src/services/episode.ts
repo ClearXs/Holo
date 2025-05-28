@@ -4,13 +4,12 @@ export type EpisodeMethod = 'text' | 'json' | 'message';
 
 export type EpisodeParams = {
   method: EpisodeMethod;
-
+  schema_id?: string;
+  schema_prompt?: string;
   // when method = text or message
   text?: string;
-
   // when method = json
-  json_schema?: Record<string, any>;
-
+  json?: string;
   model: string;
   embeddings_model: string;
   rerank_model?: string | null;

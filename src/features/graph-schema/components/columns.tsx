@@ -4,6 +4,7 @@ import dayjs from 'dayjs';
 import { GraphSchema } from '@/services/graph-schema';
 import { DataTableRowActions } from './data-table-row-actions';
 import { Checkbox } from '@/components/ui/checkbox';
+import { parseJsonToTitle } from '../json-schema';
 
 const useColumns = () => {
   const columns: ColumnDef<GraphSchema>[] = [
@@ -32,13 +33,13 @@ const useColumns = () => {
       enableHiding: false,
     },
     {
-      accessorKey: 'model_name',
+      accessorKey: 'schema_title',
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title='model_name' />
+        <DataTableColumnHeader column={column} title='schema_title' />
       ),
       cell: ({ row }) => {
         const graph_schema = row.original.graph_schema;
-        return <>{graph_schema?.model_name}</>;
+        return graph_schema && parseJsonToTitle(graph_schema);
       },
     },
     {

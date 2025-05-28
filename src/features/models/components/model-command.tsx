@@ -33,7 +33,7 @@ const ModelsCommand: React.FC<ModelsCommandProps> = ({
         {vendors.map((vendor, index) => {
           return (
             <CommandGroup
-              key={vendor.name}
+              key={vendor.id}
               heading={
                 <div className='flex flex-row items-center gap-2'>
                   <vendor.icon /> <span>{vendor.name}</span>
@@ -43,7 +43,7 @@ const ModelsCommand: React.FC<ModelsCommandProps> = ({
               {vendor.models.map((model) => {
                 return (
                   <CommandItem
-                    key={model.name}
+                    key={model.id}
                     value={model.name}
                     className='cursor-pointer'
                     onSelect={(value) => {

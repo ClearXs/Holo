@@ -75,13 +75,12 @@ class ChunkParams(BaseModel):
 
 class EpisodeParams(BaseModel):
     method: EpisodeMethod
-
     # when method = text or message
     text: Optional[str] = None
-
     # when method = json
-    json_schema: Optional[Dict[str, Any]] = None
-
+    json: Optional[str] = None
+    schema_id: Optional[str] = None
+    schema_prompt: Optional[str] = None
     model: str
     embeddings_model: str
     rerank_model: Optional[str] = None

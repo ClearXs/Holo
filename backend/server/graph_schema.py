@@ -25,9 +25,9 @@ async def save_graph_schema(schema: GraphSchema):
 @router.post("/update", response_model=R[bool])
 async def update_graph_schema(schema: GraphSchemaUpdate):
     with Session(Configure.database.engine) as session:
-        stmt = select(GraphSchema).where(GraphSchema.id == schema.id)
+        stmt = select(GraphSchema).where(GraphSchema.id == schema['id'])
         db_schema = session.exec(stmt).one()
-        db_schema.graph_schema = schema.graph_schema
+        db_schema.graph_schema = schema["graph_schema"]
         session.add(db_schema)
         session.commit()
     return R(code=200, msg="success", data=True)

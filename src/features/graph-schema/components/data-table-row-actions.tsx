@@ -34,7 +34,7 @@ export function DataTableRowActions<TData>({
       </DropdownMenuTrigger>
       <DropdownMenuContent align='end' className='w-[160px]'>
         <DropdownMenuItem
-          className='cursor-pointer bg-red-50'
+          className='cursor-pointer'
           onClick={() => {
             setMode('builder');
             setCurrentRow(row.original);

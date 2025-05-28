@@ -23,12 +23,30 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet';
 import useEpisodeApi, { Episode } from '@/services/episode';
-import { useState } from 'react';
-import { Loader2, Save } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { ChevronDown, Loader2, Save } from 'lucide-react';
 import R from '@/services/type';
 import useEpisodeStore from '../store';
 import { Textarea } from '@/components/ui/textarea';
 import { Separator } from '@/components/ui/separator';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import useGraphSchemaApi, { GraphSchema } from '@/services/graph-schema';
+import useKnowledgeStore from '@/store/knowledge';
+import { parseJsonToTitle } from '@/features/graph-schema/json-schema';
+import useConfigStore from '@/store/config';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '@/components/ui/popover';
+import ModelsCommand from '@/features/models/components/model-command';
 
 interface Props {
   open: boolean;
@@ -39,6 +57,14 @@ interface Props {
 const formSchema = z.object({
   name: z.string().min(1, 'Name is required.'),
   description: z.string().optional(),
+  method: z.enum(['text', 'message', 'json']),
+  schema_id: z.string().optional(),
+  schema_prompt: z.string().optional(),
+  text: z.string().optional(),
+  json: z.string().optional(),
+  model: z.string(),
+  embeddings_model: z.string(),
+  rerank_model: z.string(),
 });
 type EpisodeForm = z.infer<typeof formSchema>;
 
@@ -47,18 +73,37 @@ export default function EpisodeMutateDrawer({
   onOpenChange,
   currentRow,
 }: Props) {
+  const [chatModelPopoverOpen, setChatModelPopoverOpen] =
+    useState<boolean>(false);
+  const [embeddingsModelPopoverOpen, setEmbeddingsModelPopoverOpen] =
+    useState<boolean>(false);
+  const [rerankModelPopoverOpen, setRerankModelPopoverOpen] =
+    useState<boolean>(false);
+  const knowledge = useKnowledgeStore((state) => state.knowledge);
+  const graphSchemaApi = useGraphSchemaApi();
   const episodeApi = useEpisodeApi();
   const [loading, setLoading] = useState(false);
+  const [schemas, setSchemas] = useState<GraphSchema[]>([]);
 
+  const config = useConfigStore((state) => state.config);
   const isUpdate = !!currentRow;
-
   const { knowledgeId } = useEpisodeStore();
 
   const form = useForm<EpisodeForm>({
     resolver: zodResolver(formSchema),
-    values: currentRow ?? {
-      name: '',
-      description: '',
+    values: {
+      name: currentRow?.name || '',
+      description: currentRow?.description || '',
+      method: currentRow?.params.method || 'text',
+      text: currentRow?.params.text || '',
+      json: currentRow?.params.json || '',
+      model: currentRow?.params.model || 'gpt-4o',
+      embeddings_model: currentRow?.params.embeddings_model || '',
+      rerank_model: currentRow?.params.rerank_model || '',
+      schema_id: currentRow?.params.schema_id,
+      schema_prompt:
+        currentRow?.params.schema_prompt ||
+        config?.prompts.extraction_json_schema_prompt,
     },
   });
 
@@ -98,6 +143,14 @@ export default function EpisodeMutateDrawer({
       .finally(() => setLoading(false));
   };
 
+  useEffect(() => {
+    graphSchemaApi.list(knowledge?.id).then((res) => {
+      if (res.code === 200) {
+        setSchemas(res.data);
+      }
+    });
+  }, []);
+
   return (
     <Sheet
       open={open}
@@ -106,7 +159,10 @@ export default function EpisodeMutateDrawer({
         form.reset();
       }}
     >
-      <SheetContent className='flex flex-col'>
+      <SheetContent
+        className='flex flex-col w-[36rem] '
+        style={{ maxWidth: '100% !important' }}
+      >
         <SheetHeader className='text-left'>
           <SheetTitle>{isUpdate ? 'Update' : 'Create'} Episode</SheetTitle>
           <SheetDescription>
@@ -116,51 +172,302 @@ export default function EpisodeMutateDrawer({
             Click save when you&apos;re done.
           </SheetDescription>
         </SheetHeader>
-        <Form {...form}>
-          <form
-            id='Episodes-form'
-            onSubmit={form.handleSubmit(onSubmit)}
-            className='flex-1 space-y-5'
-          >
-            <FormField
-              control={form.control}
-              name='name'
-              render={({ field }) => (
-                <FormItem className='space-y-1'>
-                  <FormLabel>Name</FormLabel>
-                  <FormControl>
-                    <Input {...field} placeholder='Enter a name' />
-                  </FormControl>
-                  <FormMessage />
-                  <FormDescription>
-                    This is the name of the episode. It will be used to identify
-                    the episode in the list.
-                  </FormDescription>
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name='description'
-              render={({ field }) => (
-                <FormItem className='space-y-1'>
-                  <FormLabel>Description</FormLabel>
-                  <FormControl>
-                    <Textarea {...field} placeholder='Enter a description' />
-                  </FormControl>
-                  <FormMessage />
-                  <FormDescription>
-                    This is the description of the episode.
-                  </FormDescription>
-                </FormItem>
-              )}
-            />
+        <ScrollArea>
+          <Form {...form}>
+            <form
+              id='Episodes-form'
+              onSubmit={form.handleSubmit(onSubmit)}
+              className='flex-1 space-y-5 px-3'
+            >
+              <FormField
+                control={form.control}
+                name='name'
+                render={({ field }) => (
+                  <FormItem className='space-y-1'>
+                    <FormLabel>Name</FormLabel>
+                    <FormControl>
+                      <Input {...field} placeholder='Enter a name' />
+                    </FormControl>
+                    <FormMessage />
+                    <FormDescription>
+                      This is the name of the episode. It will be used to
+                      identify the episode in the list.
+                    </FormDescription>
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name='description'
+                render={({ field }) => (
+                  <FormItem className='space-y-1'>
+                    <FormLabel>Description</FormLabel>
+                    <FormControl>
+                      <Textarea {...field} placeholder='Enter a description' />
+                    </FormControl>
+                    <FormMessage />
+                    <FormDescription>
+                      This is the description of the episode.
+                    </FormDescription>
+                  </FormItem>
+                )}
+              />
+              <Separator />
+              <SheetTitle>Episode Params</SheetTitle>
+              <FormField
+                control={form.control}
+                name='method'
+                render={({ field }) => (
+                  <FormItem className='space-y-1'>
+                    <FormLabel>Method</FormLabel>
+                    <Select
+                      onValueChange={field.onChange}
+                      defaultValue={field.value}
+                      disabled
+                    >
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder='Select a episode method' />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value='text'>text</SelectItem>
+                        <SelectItem value='json'>json</SelectItem>
+                        <SelectItem value='message'>message</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <FormDescription>
+                      {field.value === 'text' &&
+                        'represents a plain text episode..'}
+                      {field.value === 'json' &&
+                        'Represents an episode containing a JSON string object with structured data.'}
+                      {field.value === 'message' &&
+                        'Represents a standard message-type episode. The content for this type should be formatted as "actor: content". For example, "user: Hello, how are you?" or "assistant: I\'m doing well, thank you for asking."'}
+                    </FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
 
-            <Separator />
+              {form.getValues('method') === 'message' ||
+                (form.getValues('method') === 'text' && (
+                  <FormField
+                    control={form.control}
+                    name='text'
+                    render={({ field }) => (
+                      <FormItem className='space-y-1'>
+                        <FormLabel>Text</FormLabel>
+                        <FormControl>
+                          <Textarea
+                            {...field}
+                            placeholder='Enter a description'
+                            value={field.value}
+                            onChange={field.onChange}
+                            style={{ height: '200px' }}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                        <FormDescription>Input Text to episode</FormDescription>
+                      </FormItem>
+                    )}
+                  />
+                ))}
 
-            <SheetTitle>Episode Params</SheetTitle>
-          </form>
-        </Form>
+              {form.getValues('method') === 'json' && (
+                <FormField
+                  control={form.control}
+                  name='json'
+                  render={({ field }) => (
+                    <FormItem className='space-y-1'>
+                      <FormLabel>Json</FormLabel>
+                      <FormControl>
+                        <Textarea
+                          {...field}
+                          placeholder='Enter a description'
+                          value={field.value}
+                          onChange={field.onChange}
+                          style={{ height: '200px' }}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                      <FormDescription>Input Json to episode</FormDescription>
+                    </FormItem>
+                  )}
+                />
+              )}
+
+              <FormField
+                control={form.control}
+                name='schema_id'
+                render={({ field }) => (
+                  <FormItem className='space-y-1'>
+                    <FormLabel>Graph Schema</FormLabel>
+                    <Select
+                      onValueChange={field.onChange}
+                      defaultValue={field.value}
+                    >
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder='Select a graph schema' />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {schemas.map((schema) => {
+                          return (
+                            <SelectItem key={schema.id} value={schema.id}>
+                              {parseJsonToTitle(schema.graph_schema || {})}
+                            </SelectItem>
+                          );
+                        })}
+                      </SelectContent>
+                    </Select>
+                    <FormDescription>
+                      choose an schema enables more precise and domain-specific
+                      knowledge representation.
+                    </FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name='schema_prompt'
+                render={({ field }) => (
+                  <FormItem className='space-y-1'>
+                    <FormLabel>Graph Schema Prompt</FormLabel>
+                    <FormControl>
+                      <Textarea
+                        {...field}
+                        placeholder='Enter a description'
+                        value={field.value}
+                        onChange={field.onChange}
+                        style={{ height: '200px' }}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                    <FormDescription>
+                      This is the prompt for the graph schema. It will be used
+                      to identify the schema in the list.
+                    </FormDescription>
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name='model'
+                render={({ field }) => (
+                  <FormItem className='space-y-1'>
+                    <FormLabel>Model</FormLabel>
+                    <Popover
+                      open={chatModelPopoverOpen}
+                      onOpenChange={setChatModelPopoverOpen}
+                    >
+                      <PopoverTrigger asChild>
+                        <Button
+                          variant='outline'
+                          role='combobox'
+                          className='w-full justify-between'
+                        >
+                          {field.value ? field.value : 'Select model...'}
+                          <ChevronDown className='ml-2 h-4 w-4 shrink-0 opacity-50' />
+                        </Button>
+                      </PopoverTrigger>
+                      <PopoverContent>
+                        <ModelsCommand
+                          value={field.value}
+                          onSelect={(v) => {
+                            setChatModelPopoverOpen(false);
+                            field.onChange(v);
+                          }}
+                        />
+                      </PopoverContent>
+                    </Popover>
+                    <FormDescription>
+                      Language model used for generation or embedding.
+                    </FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name='embeddings_model'
+                render={({ field }) => (
+                  <FormItem className='space-y-1'>
+                    <FormLabel>Embeddings Model</FormLabel>
+                    <Popover
+                      open={embeddingsModelPopoverOpen}
+                      onOpenChange={setEmbeddingsModelPopoverOpen}
+                    >
+                      <PopoverTrigger asChild>
+                        <Button
+                          variant='outline'
+                          role='combobox'
+                          className='w-full justify-between'
+                        >
+                          {field.value ? field.value : 'Select model...'}
+                          <ChevronDown className='ml-2 h-4 w-4 shrink-0 opacity-50' />
+                        </Button>
+                      </PopoverTrigger>
+                      <PopoverContent>
+                        <ModelsCommand
+                          tags={['embeddings']}
+                          value={field.value}
+                          onSelect={(v) => {
+                            setEmbeddingsModelPopoverOpen(false);
+                            field.onChange(v);
+                          }}
+                        />
+                      </PopoverContent>
+                    </Popover>
+                    <FormDescription>
+                      Converts text into vectors for similarity-based retrieval.
+                    </FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name='embeddings_model'
+                render={({ field }) => (
+                  <FormItem className='space-y-1'>
+                    <FormLabel>Rerank Model</FormLabel>
+                    <Popover
+                      open={rerankModelPopoverOpen}
+                      onOpenChange={setRerankModelPopoverOpen}
+                    >
+                      <PopoverTrigger asChild>
+                        <Button
+                          variant='outline'
+                          role='combobox'
+                          className='w-full justify-between'
+                        >
+                          {field.value ? field.value : 'Select model...'}
+                          <ChevronDown className='ml-2 h-4 w-4 shrink-0 opacity-50' />
+                        </Button>
+                      </PopoverTrigger>
+                      <PopoverContent>
+                        <ModelsCommand
+                          tags={['rerank']}
+                          value={field.value}
+                          onSelect={(v) => {
+                            setRerankModelPopoverOpen(false);
+                            field.onChange(v);
+                          }}
+                        />
+                      </PopoverContent>
+                    </Popover>
+                    <FormDescription>
+                      Converts text into vectors for similarity-based retrieval.
+                    </FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </form>
+          </Form>
+        </ScrollArea>
         <SheetFooter className='gap-2'>
           <SheetClose asChild>
             <Button variant='outline'>Close</Button>
