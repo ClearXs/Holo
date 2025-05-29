@@ -15,7 +15,7 @@ const EditorContainer = () => {
     }
   }, [editor]);
 
-  return <div className='editor-container' ref={editorContainerRef}></div>;
+  return <div ref={editorContainerRef}></div>;
 };
 
 export default EditorContainer;

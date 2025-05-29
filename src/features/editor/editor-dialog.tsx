@@ -1,4 +1,4 @@
-import { Dialog, DialogClose, DialogContent } from '@/components/ui/dialog';
+import { Dialog, DialogContent } from '@/components/ui/dialog';
 import Editor from './editor';
 
 export type Props = {
@@ -12,7 +12,6 @@ export default function EditorDialog({ open, onOpenChange }: Props) {
       <DialogContent className='w-full h-full p-0'>
         <Editor onClose={() => onOpenChange(false)} />
       </DialogContent>
-      <DialogClose>123</DialogClose>
     </Dialog>
   );
 }
