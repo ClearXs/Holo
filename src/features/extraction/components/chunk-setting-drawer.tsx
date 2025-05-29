@@ -85,16 +85,16 @@ export default function ChunkSettingDrawer({
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent className='sm:max-w-xl'>
+      <SheetContent className='flex flex-col w-[36rem]'>
         <SheetHeader>
           <SheetTitle>Chunk Settings</SheetTitle>
         </SheetHeader>
-        <ScrollArea className='-mx-1 p-4 faded-bottom scroll-smooth'>
+        <ScrollArea>
           <Form {...form}>
             <form
               id='chunk-setting-form'
               onSubmit={form.handleSubmit(onSubmit)}
-              className='flex-1 space-y-5'
+              className='flex-1 space-y-5 px-3'
             >
               <FormField
                 control={form.control}
@@ -229,6 +229,7 @@ export default function ChunkSettingDrawer({
                   <FormItem className='space-y-1'>
                     <FormLabel>Model</FormLabel>
                     <Popover
+                      modal
                       open={chatModelPopoverOpen}
                       onOpenChange={setChatModelPopoverOpen}
                     >
@@ -266,6 +267,7 @@ export default function ChunkSettingDrawer({
                   <FormItem className='space-y-1'>
                     <FormLabel>Embeddings Model</FormLabel>
                     <Popover
+                      modal
                       open={embeddingsModelPopoverOpen}
                       onOpenChange={setEmbeddingsModelPopoverOpen}
                     >

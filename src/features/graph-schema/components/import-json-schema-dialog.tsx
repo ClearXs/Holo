@@ -30,7 +30,6 @@ import {
   IconPlayerEject,
   IconTableImport,
 } from '@tabler/icons-react';
-import { Textarea } from '@/components/ui/textarea';
 import {
   BundledLanguage,
   CodeBlock,

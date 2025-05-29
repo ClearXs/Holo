@@ -58,7 +58,10 @@ export default function EpisodeCreationDialog({
               </div>
             </CardContent>
             <CardFooter className='mt-auto'>
-              <Button className='w-full' onClick={() => onChoose?.('text')}>
+              <Button
+                className='w-full transition-all duration-200 hover:scale-105'
+                onClick={() => onChoose?.('text')}
+              >
                 Select Text-Based
               </Button>
             </CardFooter>
@@ -85,7 +88,10 @@ export default function EpisodeCreationDialog({
               </div>
             </CardContent>
             <CardFooter className='mt-auto'>
-              <Button className='w-full' onClick={() => onChoose?.('json')}>
+              <Button
+                className='w-full transition-all duration-200 hover:scale-105'
+                onClick={() => onChoose?.('json')}
+              >
                 Select Json-Based
               </Button>
             </CardFooter>
@@ -114,7 +120,10 @@ export default function EpisodeCreationDialog({
               </div>
             </CardContent>
             <CardFooter className='mt-auto'>
-              <Button className='w-full' onClick={() => onChoose?.('message')}>
+              <Button
+                className='w-full transition-all duration-200 hover:scale-105'
+                onClick={() => onChoose?.('message')}
+              >
                 Select Message-Based
               </Button>
             </CardFooter>

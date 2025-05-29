@@ -8,7 +8,7 @@ export default function QAPrimaryButtons() {
     <div className='flex gap-2'>
       <Button
         size='sm'
-        className='space-x-1'
+        className='space-x-1 transition-all duration-200 hover:scale-105'
         onClick={() => {
           setOpen('creation');
           setCurrentRow(undefined);

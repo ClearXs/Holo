@@ -22,7 +22,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from '@/components/ui/sheet';
-import useEpisodeApi, { Episode } from '@/services/episode';
+import useEpisodeApi, { Episode, EpisodeParams } from '@/services/episode';
 import { useEffect, useState } from 'react';
 import { ChevronDown, Loader2, Save } from 'lucide-react';
 import R from '@/services/type';
@@ -73,6 +73,7 @@ export default function EpisodeMutateDrawer({
   onOpenChange,
   currentRow,
 }: Props) {
+  const episodeStore = useEpisodeStore();
   const [chatModelPopoverOpen, setChatModelPopoverOpen] =
     useState<boolean>(false);
   const [embeddingsModelPopoverOpen, setEmbeddingsModelPopoverOpen] =
@@ -109,25 +110,38 @@ export default function EpisodeMutateDrawer({
 
   const onSubmit = (data: EpisodeForm) => {
     setLoading(true);
-
     let promise: Promise<R<boolean>>;
+
+    const params: EpisodeParams = {
+      method: data.method,
+      schema_id: data.schema_id,
+      schema_prompt: data.schema_prompt,
+      model: data.model,
+      embeddings_model: data.embeddings_model,
+      rerank_model: data.rerank_model || null,
+      text: data.text,
+      json: data.json,
+    };
+
     if (isUpdate) {
       promise = episodeApi.update({
-        ...currentRow!,
+        id: currentRow!.id,
+        knowledge_id: knowledgeId!,
         description: data.description,
         name: data.name,
+        params,
       });
     } else {
       promise = episodeApi.save({
         knowledge_id: knowledgeId!,
         description: data.description,
         name: data.name,
+        params,
       });
     }
     promise
       .then((res) => {
         if (res.code === 200 && res.data) {
-          // do something with the form data
           onOpenChange(false);
           form.reset();
           toast({
@@ -136,6 +150,7 @@ export default function EpisodeMutateDrawer({
               : 'Episode created successfully',
             description: res.msg,
           });
+          episodeStore.refresh();
         } else {
           toast({ variant: 'destructive', content: res.msg });
         }
@@ -160,7 +175,7 @@ export default function EpisodeMutateDrawer({
       }}
     >
       <SheetContent
-        className='flex flex-col w-[36rem] '
+        className='flex flex-col w-[36rem]'
         style={{ maxWidth: '100% !important' }}
       >
         <SheetHeader className='text-left'>
@@ -220,11 +235,7 @@ export default function EpisodeMutateDrawer({
                 render={({ field }) => (
                   <FormItem className='space-y-1'>
                     <FormLabel>Method</FormLabel>
-                    <Select
-                      onValueChange={field.onChange}
-                      defaultValue={field.value}
-                      disabled
-                    >
+                    <Select {...field} disabled>
                       <FormControl>
                         <SelectTrigger>
                           <SelectValue placeholder='Select a episode method' />
@@ -361,6 +372,7 @@ export default function EpisodeMutateDrawer({
                     <Popover
                       open={chatModelPopoverOpen}
                       onOpenChange={setChatModelPopoverOpen}
+                      modal
                     >
                       <PopoverTrigger asChild>
                         <Button
@@ -396,6 +408,7 @@ export default function EpisodeMutateDrawer({
                   <FormItem className='space-y-1'>
                     <FormLabel>Embeddings Model</FormLabel>
                     <Popover
+                      modal
                       open={embeddingsModelPopoverOpen}
                       onOpenChange={setEmbeddingsModelPopoverOpen}
                     >
@@ -429,11 +442,12 @@ export default function EpisodeMutateDrawer({
               />
               <FormField
                 control={form.control}
-                name='embeddings_model'
+                name='rerank_model'
                 render={({ field }) => (
                   <FormItem className='space-y-1'>
                     <FormLabel>Rerank Model</FormLabel>
                     <Popover
+                      modal
                       open={rerankModelPopoverOpen}
                       onOpenChange={setRerankModelPopoverOpen}
                     >

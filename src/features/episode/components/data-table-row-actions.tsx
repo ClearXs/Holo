@@ -34,7 +34,7 @@ export function DataTableRowActions<TData>({
       </DropdownMenuTrigger>
       <DropdownMenuContent align='end' className='w-[160px]'>
         <DropdownMenuItem
-          className='cursor-pointer bg-red-50'
+          className='cursor-pointer'
           onClick={() => {
             setCurrentRow(row.original);
             setOpen('update');
@@ -47,7 +47,7 @@ export function DataTableRowActions<TData>({
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem
-          className='cursor-pointer bg-red-50'
+          className='cursor-pointer bg-[hsl(var(--destructive))]'
           onClick={() => {
             setCurrentRow(row.original);
             setOpen('delete');

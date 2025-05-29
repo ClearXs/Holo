@@ -24,9 +24,11 @@ async def save_episode(episode: Episode):
 @router.post("/update", response_model=R[bool])
 async def update_episode(schema: EpisodeUpdate):
     with Session(Configure.database.engine) as session:
-        stmt = select(Episode).where(Episode.id == schema.id)
+        stmt = select(Episode).where(Episode.id == schema['id'])
         db_schema = session.exec(stmt).one()
-        db_schema.graph_schema = schema.graph_schema
+        db_schema.params = schema['params'].model_dump()
+        db_schema.name = schema['name']
+        db_schema.description = schema['description']
         session.add(db_schema)
         session.commit()
     return R(code=200, msg="success", data=True)

@@ -60,3 +60,11 @@ async def _write_temp_file(file: UploadFile):
     with open(file_path, "wb") as f:
         f.write(data)
     return file_path.absolute()
+
+
+async def do_graphify(episode_id: str):
+    """
+    Placeholder function for graphify operation.
+    This function is intended to be implemented later.
+    """
+    pass

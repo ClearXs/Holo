@@ -120,15 +120,15 @@ const TextInformationExtraction: React.FC<Props> = ({
   };
 
   return (
-    <ResizablePanelGroup direction='horizontal'>
+    <ResizablePanelGroup direction='horizontal' className='h-full'>
       <ResizablePanel defaultSize={40}>
-        <div className='flex flex-col gap-2 px-2 h-full'>
-          <ScrollArea className='-mx-1 px-2 faded-bottom scroll-smooth'>
+        <div className='p-2 flex flex-col gap-2 px-2 h-full'>
+          <ScrollArea className='flex-1'>
             <Form {...form}>
               <form
                 id='text-form'
                 onSubmit={form.handleSubmit(onSubmit)}
-                className='flex-1 space-y-5'
+                className='flex-1 px-3'
               >
                 <FormField
                   control={form.control}
@@ -225,7 +225,7 @@ const TextInformationExtraction: React.FC<Props> = ({
               </form>
             </Form>
           </ScrollArea>
-          <div className='flex flex-col items-center justify-between w-full gap-2'>
+          <div className='flex flex-col items-center w-full gap-2 py-2 space-y-2'>
             <Button
               size='sm'
               variant='outline'
