@@ -14,10 +14,12 @@ export default function BlockedEditor({ mode }: Props) {
   return (
     <div className='flex flex-row gap-2 w-full h-full'>
       <PanelProvider>
+        <Panel side='left' className='h-full'>
+          asdasd
+        </Panel>
         <PanelRail />
-        <Panel className='w-32 h-full'>asdasd</Panel>
       </PanelProvider>
-      <ScrollArea className='flex-1 w-full h-full'>
+      <ScrollArea className='flex-1'>
         {mode === 'page' && (
           <EditorProvider>
             <EditorContainer />

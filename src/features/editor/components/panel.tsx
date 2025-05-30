@@ -5,17 +5,18 @@ import React from 'react';
 import usePanelResize from '../hook/use-panel-resize';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { useIsMobile } from '@/hooks/use-mobile';
+import { Button } from '@/components/ui/button';
+import { PanelLeft } from 'lucide-react';
 
 const PANEL_COOKIE_NAME = 'sidebar:state';
 const PANEL_COOKIE_MAX_AGE = 60 * 60 * 24 * 7;
 const PANEL_WIDTH = '16rem';
-const PANEL_WIDTH_MOBILE = '18rem';
 const PANEL_WIDTH_ICON = '3rem';
 const PANEL_KEYBOARD_SHORTCUT = 'b';
 
 //* new constants for sidebar resizing
-const MIN_PANEL_WIDTH = '14rem';
-const MAX_PANEL_WIDTH = '22rem';
+const MIN_PANEL_WIDTH = '8rem';
+const MAX_PANEL_WIDTH = '32rem';
 
 type PanelContext = {
   state: 'expanded' | 'collapsed';
@@ -161,6 +162,14 @@ const PanelProvider = React.forwardRef<
       <PanelContext.Provider value={contextValue}>
         <TooltipProvider delayDuration={0}>
           <div
+            style={
+              {
+                // * update '--sidebar-width' to use the new width state
+                '--sidebar-width': width,
+                '--sidebar-width-icon': PANEL_WIDTH_ICON,
+                ...style,
+              } as React.CSSProperties
+            }
             className={cn(
               'group/sidebar-wrapper flex has-data-[variant=inset]:bg-sidebar',
               className
@@ -249,26 +258,26 @@ const Panel = React.forwardRef<
         {/* This is what handles the sidebar gap on desktop */}
         <div
           className={cn(
-            'duration-200  bg-transparent transition-[width] ease-linear',
+            'duration-200 w-[var(--sidebar-width)] bg-transparent transition-[width] ease-linear',
             'group-data-[collapsible=offcanvas]:w-0',
             'group-data-[side=right]:rotate-180',
             variant === 'floating' || variant === 'inset'
               ? 'group-data-[collapsible=icon]:w-[calc(var(--sidebar-width-icon)+(--spacing(4)))]'
-              : 'group-data-[collapsible=icon]:w-(--sidebar-width-icon)',
+              : 'group-data-[collapsible=icon]:w-[var(--sidebar-width-icon)]',
             //* set duration to 0 for all elements when dragging
             'group-data-[dragging=true]:duration-0! group-data-[dragging=true]_*:!duration-0'
           )}
         />
         <div
           className={cn(
-            'duration-200 inset-y-0 z-10 hidden transition-[left,right,width] ease-linear md:flex',
+            'duration-200 w-[var(--sidebar-width)] inset-y-0 z-10 hidden transition-[left,right,width] ease-linear md:flex',
             side === 'left'
               ? 'left-0 group-data-[collapsible=offcanvas]:left-[calc(var(--sidebar-width)*-1)]'
               : 'right-0 group-data-[collapsible=offcanvas]:right-[calc(var(--sidebar-width)*-1)]',
             // Adjust the padding for floating and inset variants.
             variant === 'floating' || variant === 'inset'
               ? 'p-2 group-data-[collapsible=icon]:w-[calc(var(--sidebar-width-icon)+(--spacing(4))+2px)]'
-              : 'group-data-[collapsible=icon]:w-(--sidebar-width-icon) group-data-[side=left]:border-r group-data-[side=right]:border-l',
+              : 'group-data-[collapsible=icon]:w-[var(--sidebar-width-icon)] group-data-[side=left]:border-r group-data-[side=right]:border-l',
             //* set duration to 0 for all elements when dragging
             'group-data-[dragging=true]:duration-0! group-data-[dragging=true]_*:!duration-0',
             className
@@ -277,7 +286,7 @@ const Panel = React.forwardRef<
         >
           <div
             data-sidebar='sidebar'
-            className='flex flex-col bg-sidebar group-data-[variant=floating]:rounded-lg group-data-[variant=floating]:border group-data-[variant=floating]:border-sidebar-border group-data-[variant=floating]:shadow-sm'
+            className='w-full flex flex-col bg-sidebar group-data-[variant=floating]:rounded-lg group-data-[variant=floating]:border group-data-[variant=floating]:border-sidebar-border group-data-[variant=floating]:shadow-sm'
           >
             {children}
           </div>
@@ -287,6 +296,32 @@ const Panel = React.forwardRef<
   }
 );
 Panel.displayName = 'Panel';
+
+const PanelTrigger = React.forwardRef<
+  React.ElementRef<typeof Button>,
+  React.ComponentProps<typeof Button>
+>(({ className, onClick, ...props }, ref) => {
+  const { togglePanel } = usePanel();
+
+  return (
+    <Button
+      ref={ref}
+      data-sidebar='trigger'
+      variant='ghost'
+      size='icon'
+      className={cn('h-7 w-7', className)}
+      onClick={(event) => {
+        onClick?.(event);
+        togglePanel();
+      }}
+      {...props}
+    >
+      <PanelLeft />
+      <span className='sr-only'>Toggle Sidebar</span>
+    </Button>
+  );
+});
+PanelTrigger.displayName = 'PanelTrigger';
 
 const PanelRail = React.forwardRef<
   HTMLButtonElement,
@@ -329,9 +364,9 @@ const PanelRail = React.forwardRef<
       onMouseDown={handleMouseDown}
       title='Toggle Panel'
       className={cn(
-        'absolute inset-y-0 z-20 hidden w-4 -translate-x-1/2 transition-all ease-linear after:absolute after:inset-y-0 after:left-1/2 after:w-[2px] hover:after:bg-sidebar-border group-data-[side=left]:-right-4 group-data-[side=right]:left-0 sm:flex',
-        'in-data-[side=left]:cursor-w-resize in-data-[side=right]:cursor-e-resize',
-        '[[data-side=left][data-state=collapsed]_&]:cursor-e-resize [[data-side=right][data-state=collapsed]_&]:cursor-w-resize',
+        'inset-y-0 z-20 hidden -translate-x-1/2 transition-all ease-linear after:absolute after:inset-y-0 after:left-1/2 after:w-[2px] hover:after:bg-sidebar-border group-data-[side=left]:-right-4 group-data-[side=right]:left-0 sm:flex',
+        'cursor-ew-resize',
+        'group-data-[side=left]:group-data-[state=collapsed]:cursor-e-resize group-data-[side=right]:group-data-[state=collapsed]:cursor-w-resize',
         'group-data-[collapsible=offcanvas]:translate-x-0 group-data-[collapsible=offcanvas]:after:left-full hover:group-data-[collapsible=offcanvas]:bg-sidebar',
         '[[data-side=left][data-collapsible=offcanvas]_&]:-right-2',
         '[[data-side=right][data-collapsible=offcanvas]_&]:-left-2',

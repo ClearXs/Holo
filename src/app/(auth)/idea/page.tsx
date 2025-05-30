@@ -11,11 +11,9 @@ import {
 } from '@/components/ui/card';
 import EditorDialog from '@/features/editor/editor-dialog';
 import { IconPlus } from '@tabler/icons-react';
-import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
 export default function Idea() {
-  const router = useRouter();
   const [open, setOpen] = useState<boolean>(false);
 
   return (
