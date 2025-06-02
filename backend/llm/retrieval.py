@@ -2,7 +2,7 @@ from typing import List
 
 from backend.configure import Configure
 from backend.llm.prompt import REWRITE_QUERY_PROMPT
-from backend.llm.util import get_embeddings_model, get_model
+from backend.llm.util import get_embeddings_model, get_llm
 from backend.models import Knowledge, VectorQuery
 from llama_index.core import PromptTemplate, VectorStoreIndex,  QueryBundle
 from llama_index.core.schema import NodeWithScore
@@ -21,7 +21,7 @@ def retrieval(knowledge_list: List[Knowledge], query: VectorQuery):
     for knowledge in knowledge_list:
         settings = knowledge.settings
         embed_model = get_embeddings_model(settings['embeddings_model'])
-        model = get_model(settings['model'])
+        model = get_llm(settings['model'])
         chroma = Configure.vector_store.chroma
         coll = chroma.get_collection(str(knowledge.id))
         vector_store = ChromaVectorStore(chroma_collection=coll)

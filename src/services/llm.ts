@@ -17,6 +17,13 @@ export type Vendor = {
   api_key: string;
 };
 
+export type VendorAdd = {
+  name?: string;
+  icon?: string;
+  base_url?: string;
+  api_key?: string;
+};
+
 export type Prompts = {
   keyword_extract_prompt: string;
 };
@@ -57,11 +64,30 @@ const useLLMApi = () => {
     });
   };
 
+  const addVendor = (vendor: VendorAdd): Promise<R<Vendor>> => {
+    return fetch('/backend/llm/add_vendor', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(vendor),
+    }).then((res) => {
+      return res.json().then();
+    });
+  };
+
   const updateVendor = (vendor: Vendor): Promise<R<boolean>> => {
     return fetch('/backend/llm/update_vendor', {
       method: 'PUT',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(vendor),
+    }).then((res) => {
+      return res.json().then();
+    });
+  };
+
+  const removeVendor = (id: string): Promise<R<boolean>> => {
+    return fetch(`/backend/llm/remove_vendor?id=${id}`, {
+      method: 'DELETE',
+      headers: { 'content-type': 'application/json' },
     }).then((res) => {
       return res.json().then();
     });
@@ -120,7 +146,9 @@ const useLLMApi = () => {
 
   return {
     availableModels,
+    addVendor,
     updateVendor,
+    removeVendor,
     listVendors,
     listModels,
     updateModelVendor,

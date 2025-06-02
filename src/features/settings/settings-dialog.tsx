@@ -13,11 +13,11 @@ import useConfigStore from '@/store/config';
 import useConfigApi, { Config } from '@/services/config';
 import { toast } from '@/hooks/use-toast';
 import { Loader2, Save } from 'lucide-react';
+import { Separator } from '@/components/ui/separator';
 
 export default function SettingsDialog() {
   const settingsStore = useSettingsStore();
   const [loading, setLoading] = useState<boolean>(false);
-
   const configApi = useConfigApi();
   const configStore = useConfigStore();
   const [tempConfig, setTempConfig] = useState<Config>(configStore.config!);
@@ -71,14 +71,7 @@ export default function SettingsDialog() {
           settingsStore.setOpen(open);
         }}
       >
-        <DialogContent
-          style={{
-            width: '60%',
-            height: '75%',
-            display: 'flex',
-            flexDirection: 'column',
-          }}
-        >
+        <DialogContent className='gap-0 flex flex-col h-[70%] w-[60%]'>
           <DialogHeader>
             <DialogTitle>Settings</DialogTitle>
             <DialogDescription className='flex flex-row items-center '>
@@ -97,6 +90,7 @@ export default function SettingsDialog() {
                 Save & Changes
               </Button>
             </DialogDescription>
+            <Separator />
           </DialogHeader>
           <Settings config={tempConfig} updateConfig={setTempConfig} />
         </DialogContent>

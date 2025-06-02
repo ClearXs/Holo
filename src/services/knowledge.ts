@@ -97,11 +97,14 @@ const useKnowledgeApi = () => {
     knowledge_id: string,
     settings: KnowledgeSettings
   ): Promise<R<Knowledge>> => {
-    return fetch(`/backend/knowledge/update-settings?id=${knowledge_id}`, {
-      method: 'PUT',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify(settings),
-    }).then((res) => {
+    return fetch(
+      `/backend/knowledge/update-settings?knowledge_id=${knowledge_id}`,
+      {
+        method: 'PUT',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(settings),
+      }
+    ).then((res) => {
       return res.json().then();
     });
   };

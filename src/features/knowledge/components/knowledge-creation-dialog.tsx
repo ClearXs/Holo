@@ -64,7 +64,10 @@ export default function KnowledgeCreationDialog({
               </div>
             </CardContent>
             <CardFooter className='mt-auto'>
-              <Button className='w-full' onClick={() => onChoose?.('graph')}>
+              <Button
+                className='w-full transition-all duration-200 hover:scale-105'
+                onClick={() => onChoose?.('graph')}
+              >
                 Select Graph-Based
               </Button>
             </CardFooter>
@@ -97,7 +100,10 @@ export default function KnowledgeCreationDialog({
               </div>
             </CardContent>
             <CardFooter className='mt-auto'>
-              <Button className='w-full' onClick={() => onChoose?.('default')}>
+              <Button
+                className='w-full transition-all duration-200 hover:scale-105'
+                onClick={() => onChoose?.('default')}
+              >
                 Select Default
               </Button>
             </CardFooter>

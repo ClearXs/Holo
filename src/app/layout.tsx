@@ -11,7 +11,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang='en'>
-      <body className='antialiased h-svh overflow-hidden'>
+      <body>
         <FontProvider>{children}</FontProvider>
         <Toaster />
       </body>

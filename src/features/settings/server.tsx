@@ -17,6 +17,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { SettingsProps } from './settings';
 import { debounce } from 'lodash';
+import { ScrollArea } from '@/components/ui/scroll-area';
 
 const serverFormSchema = z.object({
   data_dir: z.string(),
@@ -54,29 +55,31 @@ export default function SettingsServer({
       title='Server'
       desc='Configures the environment, including endpoints, authentication, and data directories for optimal operation.'
     >
-      <Form {...form}>
-        <form
-          onChange={debounce(form.handleSubmit(onSubmit), 500)}
-          className='space-y-8'
-        >
-          <FormField
-            control={form.control}
-            name='data_dir'
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>DataDir</FormLabel>
-                <FormControl>
-                  <Input placeholder='Enter data directory' {...field} />
-                </FormControl>
-                <FormDescription>
-                  Directory path for storing files or service data.
-                </FormDescription>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-        </form>
-      </Form>
+      <ScrollArea className='flex-1 -mx-1 px-3'>
+        <Form {...form}>
+          <form
+            onChange={debounce(form.handleSubmit(onSubmit), 500)}
+            className='space-y-8'
+          >
+            <FormField
+              control={form.control}
+              name='data_dir'
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>DataDir</FormLabel>
+                  <FormControl>
+                    <Input placeholder='Enter data directory' {...field} />
+                  </FormControl>
+                  <FormDescription>
+                    Directory path for storing files or service data.
+                  </FormDescription>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </form>
+        </Form>
+      </ScrollArea>
     </ContentSection>
   );
 }

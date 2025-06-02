@@ -79,7 +79,7 @@ class EpisodeParams(BaseModel):
     text: Optional[str] = None
     # when method = json
     json: Optional[str] = None
-    schema_id: Optional[str] = None
+    schema_id: Optional[List[str]] = None
     schema_prompt: Optional[str] = None
     model: str
     embeddings_model: str
@@ -161,6 +161,17 @@ class Vendor(VendorBase, table=True):
 
 class VendorPublic(VendorBase):
     id: str
+    name: str
+    icon: Optional[str] = None
+    base_url: Optional[str] = None
+    api_key: Optional[str] = None
+
+
+class VendorAdd(BaseModel):
+    name: str
+    icon: Optional[str] = None
+    base_url: Optional[str] = None
+    api_key: Optional[str] = None
 
 
 class ModelBase(SQLModel):
@@ -345,6 +356,8 @@ class EpisodeBase(SQLModel):
     params: EpisodeParams | None = Field(
         default=None, sa_column=Column(JSON))
     description: str = Field(nullable=True)
+    status: str = Field(default='pending')
+    err_message: str = Field(nullable=True)
     create_at: int = Field(
         default_factory=generate_datetime_now)
     create_by: str = Field(nullable=True)

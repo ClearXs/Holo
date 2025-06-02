@@ -1,8 +1,8 @@
 import { create } from 'zustand';
 import {
+  IconBoxModel,
   IconDatabase,
   IconFilter,
-  IconKey,
   IconPalette,
   IconServer,
   IconTemplate,
@@ -17,7 +17,7 @@ type SettingKey =
   | 'account'
   | 'appearance'
   | 'server'
-  | 'ApiKey'
+  | 'model'
   | 'database'
   | 'prompts'
   | 'mcp'
@@ -45,9 +45,9 @@ const settingItems: SidebarNavProps['items'] = [
     icon: <IconServer size={18} />,
   },
   {
-    key: 'ApiKey',
-    title: 'ApiKey',
-    icon: <IconKey size={18} />,
+    key: 'model',
+    title: 'Model',
+    icon: <IconBoxModel size={18} />,
   },
   {
     key: 'database',

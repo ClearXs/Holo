@@ -10,7 +10,7 @@ from sse_starlette import EventSourceResponse, ServerSentEvent
 
 from backend.llm.types import ChatStoreOptions, ModelOptions
 from backend.llm.util import get_agent
-from backend.models import Model, ModelPublic, Vendor, VendorPublic
+from backend.models import Model, ModelPublic, Vendor, VendorAdd, VendorPublic
 from backend.server.types import R
 from backend.configure import Configure
 from backend.llm.models_sync import retrieve_models, sync_llm_vendors
@@ -49,16 +49,38 @@ def vendors():
     return R(code=200, msg="", data=vendors)
 
 
+@router.post('/add_vendor', response_model=R[Vendor])
+def add_vendor(vendor: VendorAdd):
+    with Session(Configure.database.engine) as session:
+        vendor.id = uuid.uuid4()
+        session.add(vendor)
+        session.commit()
+        session.refresh(vendor)
+    return R(code=200, msg="", data=vendor)
+
+
 @router.put('/update_vendor', response_model=R[bool])
 def update_vendor(vendor: VendorPublic):
     with Session(Configure.database.engine) as session:
         stmt = select(Vendor).where(Vendor.id == uuid.UUID(vendor.id))
         db_vendor = session.exec(stmt).first()
-        db_vendor.base_url = vendor.base_url
-        db_vendor.api_key = vendor.api_key
+        if vendor.base_url is not None:
+            db_vendor.base_url = vendor.base_url
+        if vendor.api_key is not None:
+            db_vendor.api_key = vendor.api_key
         session.add(db_vendor)
         session.commit()
         session.refresh(db_vendor)
+    return R(code=200, msg="", data=True)
+
+
+@router.delete('/remove_vendor', response_model=R[bool])
+def remove_vendor(id: str):
+    with Session(Configure.database.engine) as session:
+        stmt = select(Vendor).where(Vendor.id == uuid.UUID(id))
+        db_vendor = session.exec(stmt).first()
+        session.delete(db_vendor)
+        session.commit()
     return R(code=200, msg="", data=True)
 
 

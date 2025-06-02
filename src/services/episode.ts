@@ -21,6 +21,8 @@ export type Episode = {
   params: EpisodeParams;
   description?: string;
   knowledge_id: string;
+  status: 'pending' | 'progress' | 'success' | 'error';
+  error_msg: string;
   create_at: number;
   create_by?: string | null;
 };

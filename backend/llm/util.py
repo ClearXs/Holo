@@ -1,4 +1,5 @@
-from typing import List, Optional
+from typing import Dict, List, Optional
+from pydantic import BaseModel
 from sqlmodel import Session, select
 from backend.configure import Configure
 from langfuse.llama_index import LlamaIndexCallbackHandler
@@ -18,8 +19,15 @@ from llama_index.agent.openai import OpenAIAgent
 from llama_index.core.tools import BaseTool
 
 
+class ModelKey(BaseModel):
+    model: str
+    vendor: str
+    api_key: str
+    base_url: str
+
+
 def setup(model: str, embeddings_model: str):
-    Settings.llm = get_model(model=model)
+    Settings.llm = get_llm(model=model)
     Settings.embed_model = get_embeddings_model(
         embeddings_model=embeddings_model)
 
@@ -34,7 +42,45 @@ def setup(model: str, embeddings_model: str):
         [langfuse_callback_handler, cost_callback_handler])
 
 
-def get_model(model: str, model_options: Optional[ModelOptions] = None) -> OpenLLM:
+def get_model(model_name: str) -> ModelKey | None:
+    with Session(Configure.database.engine) as session:
+        model_stmt = select(Model).where(Model.name == model_name)
+        db_model = session.exec(model_stmt).first()
+
+        if db_model is None:
+            return None
+
+        vendor_name = db_model.vendor
+        vendor_stmt = select(Vendor).where(Vendor.name == vendor_name)
+        vendor = session.exec(vendor_stmt).first()
+
+        if vendor is None:
+            return None
+
+        return ModelKey(model=model_name, vendor=vendor_name, api_key=vendor.api_key, base_url=vendor.base_url)
+
+
+def get_models(model_names: List[str]) -> Dict[str, ModelKey]:
+    with Session(Configure.database.engine) as session:
+        model_stmts = select(Model).where(Model.name.in_(model_names))
+        db_models = session.exec(model_stmts).all()
+
+        if len(db_models) == 0:
+            return {}
+
+        vendor_names = [model.vendor for model in db_models]
+
+        vendor_stmt = select(Vendor).where(Vendor.name.in_(vendor_names))
+        vendors = session.exec(vendor_stmt).all()
+
+        if len(vendors) == 0:
+            return {}
+
+        vendors = {vendor.name: vendor for vendor in vendors}
+        return {model.name: ModelKey(model=model.name, vendor=model.vendor, api_key=vendors[model.vendor].api_key, base_url=vendors[model.vendor].base_url) for model in db_models}
+
+
+def get_llm(model: str, model_options: Optional[ModelOptions] = None) -> OpenLLM | None:
     engine = Configure.database.engine
     with Session(engine) as session:
         model_stmt = select(Model).where(Model.name == model)
@@ -54,7 +100,7 @@ def get_model(model: str, model_options: Optional[ModelOptions] = None) -> OpenL
 
 
 def get_agent(model: str, thread_key: str, tools: Optional[List[BaseTool]] = [], store_options: Optional[ChatStoreOptions] = None, model_options: Optional[ModelOptions] = None) -> OpenAIAgent:
-    llm = get_model(model=model, model_options=model_options)
+    llm = get_llm(model=model, model_options=model_options)
     chat_store = Configure.chat_store.chat_store
     memory = ChatMemoryBuffer.from_defaults(llm=llm, chat_store=chat_store, chat_store_key=thread_key,
                                             token_limit=store_options['token_limit'] if store_options else None)

@@ -1,10 +1,10 @@
 from typing import List, Optional
 import uuid
-from fastapi import APIRouter
+from fastapi import APIRouter, UploadFile
 from sqlmodel import Session, col, func, select
 
 from backend.configure import Configure
-from backend.models import Episode, EpisodeUpdate
+from backend.models import Episode, EpisodeParams, EpisodeUpdate
 from backend.server.types import R, Filter, Page, Sort
 
 
@@ -14,6 +14,7 @@ router = APIRouter(prefix="/episode", tags=["episode"])
 @router.post('/save', response_model=R[bool])
 async def save_episode(episode: Episode):
     with Session(Configure.database.engine) as session:
+        episode.status = 'pending'
         session.add(episode)
         session.commit()
         session.close()
@@ -109,3 +110,9 @@ def multi_delete(episode_ids: List[str]):
             session.commit()
 
     return R(code=200, msg="success", data=True)
+
+
+@router.post('/extract_file_content')
+def extract_file_content(files: List[UploadFile], episode_params: EpisodeParams):
+
+    pass

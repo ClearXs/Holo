@@ -16,7 +16,7 @@ export default function Vendors({ vendors }: VendorsProps) {
   const columns = useColumns();
   return (
     <ModelsProvider>
-      <ScrollArea className='faded-bottom scroll-smooth h-[28rem]'>
+      <ScrollArea className='faded-bottom scroll-smooth'>
         <DataTable data={vendors} columns={columns} />
       </ScrollArea>
       <VendorsDialogs />

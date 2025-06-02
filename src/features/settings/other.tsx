@@ -16,6 +16,7 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { debounce } from 'lodash';
+import { ScrollArea } from '@/components/ui/scroll-area';
 
 export type SettingsOtherProps = {
   config: Config;
@@ -57,62 +58,64 @@ export default function SettingsOther({
   }
   return (
     <ContentSection title='Other' desc='Configures the langfuse'>
-      <Form {...form}>
-        <form
-          onSubmit={debounce(form.handleSubmit(onSubmit), 500)}
-          className='space-y-8'
-        >
-          <h4 className='scroll-m-20 text-xl font-semibold tracking-tight'>
-            Langfuse Configuration
-          </h4>
-          <FormField
-            control={form.control}
-            name='host'
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Host</FormLabel>
-                <FormControl>
-                  <Input
-                    placeholder='https://langfuse.example.com'
-                    {...field}
-                  />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-          <FormField
-            control={form.control}
-            name='public_key'
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Public Key</FormLabel>
-                <FormControl>
-                  <Input placeholder='Enter your public key' {...field} />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-          <FormField
-            control={form.control}
-            name='secret_key'
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Secret Key</FormLabel>
-                <FormControl>
-                  <Input
-                    type='password'
-                    placeholder='Enter your secret key'
-                    {...field}
-                  />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-        </form>
-      </Form>
+      <ScrollArea className='flex-1 -mx-1 px-3'>
+        <Form {...form}>
+          <form
+            onSubmit={debounce(form.handleSubmit(onSubmit), 500)}
+            className='space-y-8'
+          >
+            <h4 className='scroll-m-20 text-xl font-semibold tracking-tight'>
+              Langfuse Configuration
+            </h4>
+            <FormField
+              control={form.control}
+              name='host'
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Host</FormLabel>
+                  <FormControl>
+                    <Input
+                      placeholder='https://langfuse.example.com'
+                      {...field}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name='public_key'
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Public Key</FormLabel>
+                  <FormControl>
+                    <Input placeholder='Enter your public key' {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name='secret_key'
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Secret Key</FormLabel>
+                  <FormControl>
+                    <Input
+                      type='password'
+                      placeholder='Enter your secret key'
+                      {...field}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </form>
+        </Form>
+      </ScrollArea>
     </ContentSection>
   );
 }

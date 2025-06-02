@@ -47,6 +47,7 @@ import {
   PopoverTrigger,
 } from '@/components/ui/popover';
 import ModelsCommand from '@/features/models/components/model-command';
+import { FileUploadTextarea } from '@/components/file-upload-textarea';
 
 interface Props {
   open: boolean;
@@ -218,7 +219,11 @@ export default function EpisodeMutateDrawer({
                   <FormItem className='space-y-1'>
                     <FormLabel>Description</FormLabel>
                     <FormControl>
-                      <Textarea {...field} placeholder='Enter a description' />
+                      <Textarea
+                        {...field}
+                        placeholder='Enter a description'
+                        className='h-32'
+                      />
                     </FormControl>
                     <FormMessage />
                     <FormDescription>
@@ -269,16 +274,36 @@ export default function EpisodeMutateDrawer({
                       <FormItem className='space-y-1'>
                         <FormLabel>Text</FormLabel>
                         <FormControl>
-                          <Textarea
+                          <FileUploadTextarea
                             {...field}
-                            placeholder='Enter a description'
-                            value={field.value}
+                            value={field.value!}
+                            placeholder='Upload a file or enter text'
                             onChange={field.onChange}
-                            style={{ height: '200px' }}
+                            className='h-32'
                           />
                         </FormControl>
                         <FormMessage />
-                        <FormDescription>Input Text to episode</FormDescription>
+                        <FormDescription>
+                          <ul className='text-sm text-blue-800 space-y-1'>
+                            <li>
+                              • Click the 📎 icon in the top right to select and
+                              upload files
+                            </li>
+                            <li>
+                              • Supports direct drag & drop of files to the
+                              textarea area
+                            </li>
+                            <li>• Supports txt, md, json, csv file formats</li>
+                            <li>• File size limit is 10MB</li>
+                            <li>
+                              • If the textarea already has content, you'll be
+                              asked whether to replace or append
+                            </li>
+                            <li>
+                              • Visual feedback is shown when dragging files
+                            </li>
+                          </ul>
+                        </FormDescription>
                       </FormItem>
                     )}
                   />
@@ -294,7 +319,7 @@ export default function EpisodeMutateDrawer({
                       <FormControl>
                         <Textarea
                           {...field}
-                          placeholder='Enter a description'
+                          placeholder='Enter a json'
                           value={field.value}
                           onChange={field.onChange}
                           style={{ height: '200px' }}

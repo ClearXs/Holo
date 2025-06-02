@@ -76,12 +76,12 @@ def delete_knowledge(id: str):
     return R(code=200, msg="success", data=True)
 
 
-@router.put('/update_settings', response_model=R[bool])
+@router.put('/update-settings', response_model=R[bool])
 async def update_settings(knowledge_id: str, settings: KnowledgeSettings):
     with Session(Configure.database.engine) as session:
         stmt = select(Knowledge).where(Knowledge.id == uuid.UUID(knowledge_id))
         db_knowledge = session.exec(stmt).one()[0]
-        db_knowledge.settings = settings
+        db_knowledge.settings = settings.model_dump()
         session.add(db_knowledge)
         session.commit()
     return R(code=200, msg="success", data=True)

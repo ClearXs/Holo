@@ -1,6 +1,6 @@
 import { DotsHorizontalIcon } from '@radix-ui/react-icons';
 import { Row } from '@tanstack/react-table';
-import { IconSettings, IconTrash } from '@tabler/icons-react';
+import { IconSettings, IconTool, IconTrash } from '@tabler/icons-react';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -45,6 +45,12 @@ export function DataTableRowActions<TData>({
             <IconSettings size={16} />
           </DropdownMenuShortcut>
         </DropdownMenuItem>
+        <DropdownMenuItem className='cursor-pointer' onClick={() => {}}>
+          Process
+          <DropdownMenuShortcut>
+            <IconTool size={16} />
+          </DropdownMenuShortcut>
+        </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem
           className='cursor-pointer bg-[hsl(var(--destructive))]'
@@ -62,3 +68,7 @@ export function DataTableRowActions<TData>({
     </DropdownMenu>
   );
 }
+
+const useProcessor = () => {
+  const run = (id: string): AsyncGenerator<> => {};
+};

@@ -5,7 +5,7 @@ from sqlmodel import Session, col, func, select
 
 from backend.configure import Configure
 from backend.llm.graphify import extraction_json_schema
-from backend.models import GraphSchema, GraphSchemaUpdate, Knowledge
+from backend.models import GraphSchema, GraphSchemaUpdate
 from backend.server.types import R, Filter, Page, Sort
 
 

@@ -98,8 +98,8 @@ export default function SettingsProfile({ config }: SettingsProfileProps) {
       title='Profile'
       desc='This is how others will see you on the site.'
     >
-      <Form {...form}>
-        <ScrollArea className='max-h-96'>
+      <ScrollArea className='flex-1 -mx-1 px-3'>
+        <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className='space-y-8'>
             <FormField
               control={form.control}
@@ -206,8 +206,8 @@ export default function SettingsProfile({ config }: SettingsProfileProps) {
               </Button>
             </div>
           </form>
-        </ScrollArea>
-      </Form>
+        </Form>
+      </ScrollArea>
     </ContentSection>
   );
 }

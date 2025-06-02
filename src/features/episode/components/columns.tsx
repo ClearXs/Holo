@@ -4,6 +4,12 @@ import dayjs from 'dayjs';
 import { Episode } from '@/services/episode';
 import { DataTableRowActions } from './data-table-row-actions';
 import { Checkbox } from '@/components/ui/checkbox';
+import { statuses } from '@/features/document/data/data';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '@/components/ui/tooltip';
 
 const useColumns = () => {
   const columns: ColumnDef<Episode>[] = [
@@ -40,6 +46,51 @@ const useColumns = () => {
       },
     },
     {
+      accessorKey: 'status',
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} title='Status' />
+      ),
+      cell: ({ row }) => {
+        const status = statuses.find(
+          (status) => status.value === row.getValue('status')
+        );
+
+        if (!status) {
+          return null;
+        }
+        if (status.value === 'error') {
+          return (
+            <div className='flex items-center'>
+              {status.icon && (
+                <Tooltip>
+                  <TooltipTrigger>
+                    <status.icon
+                      className='mr-2 h-4 w-4'
+                      color={status.color}
+                    />
+                  </TooltipTrigger>
+                  <TooltipContent>{row.original.error_msg}</TooltipContent>
+                </Tooltip>
+              )}
+              <span>{status.label}</span>
+            </div>
+          );
+        }
+
+        return (
+          <div className='flex w-[100px] items-center'>
+            {status.icon && (
+              <status.icon className='mr-2 h-4 w-4' color={status.color} />
+            )}
+            <span>{status.label}</span>
+          </div>
+        );
+      },
+      filterFn: (row, id, value) => {
+        return value.includes(row.getValue(id));
+      },
+    },
+    {
       accessorKey: 'create_at',
       header: ({ column }) => (
         <DataTableColumnHeader column={column} title='create_at' />
@@ -48,7 +99,6 @@ const useColumns = () => {
         const timestamp: string = row.getValue('create_at');
         if (timestamp) {
           try {
-            // 处理 ISO 8601 格式的时间字符串
             const date = new Date(timestamp);
             return dayjs(date.getTime()).format('YYYY-MM-DD HH:mm:ss');
           } catch (e) {

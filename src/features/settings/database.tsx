@@ -17,6 +17,7 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { debounce } from 'lodash';
+import { ScrollArea } from '@/components/ui/scroll-area';
 
 const databaseFormSchema = z.object({
   database_host: z.string(),
@@ -94,178 +95,180 @@ export default function SettingsDatabase({
       title='Database'
       desc='Configures the PostgreSQL for relational data; Chroma for vector storage and similarity search.'
     >
-      <Form {...form}>
-        <form
-          onChange={debounce(form.handleSubmit(onSubmit), 500)}
-          className='space-y-8'
-        >
-          <h4 className='scroll-m-20 text-xl font-semibold tracking-tight'>
-            PostgreSQL
-          </h4>
-          <FormField
-            control={form.control}
-            name='database_host'
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Database Host</FormLabel>
-                <FormControl>
-                  <Input placeholder='localhost' {...field} />
-                </FormControl>
-                <FormMessage />
-                <FormDescription>
-                  PostgreSQL host, e.g., localhost
-                </FormDescription>
-              </FormItem>
-            )}
-          />
-          <FormField
-            control={form.control}
-            name='database_port'
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Database Port</FormLabel>
-                <FormControl>
-                  <Input
-                    placeholder='5432'
-                    {...field}
-                    type='number'
-                    onChange={(e) => field.onChange(Number(e.target.value))}
-                    value={field.value}
-                  />
-                </FormControl>
-                <FormMessage />
-                <FormDescription>PostgreSQL port, e.g., 5432</FormDescription>
-              </FormItem>
-            )}
-          />
-          <FormField
-            control={form.control}
-            name='database_username'
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Database Username</FormLabel>
-                <FormControl>
-                  <Input placeholder='username' {...field} />
-                </FormControl>
-                <FormMessage />
-                <FormDescription>
-                  PostgreSQL username, e.g., postgres
-                </FormDescription>
-              </FormItem>
-            )}
-          />
-          <FormField
-            control={form.control}
-            name='database_password'
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Database Password</FormLabel>
-                <FormControl>
-                  <Input type='password' placeholder='password' {...field} />
-                </FormControl>
-                <FormMessage />
-                <FormDescription>PostgreSQL Password</FormDescription>
-              </FormItem>
-            )}
-          />
-          <FormField
-            control={form.control}
-            name='database_database'
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Database Name</FormLabel>
-                <FormControl>
-                  <Input placeholder='database_name' {...field} />
-                </FormControl>
-                <FormMessage />
-                <FormDescription>PostgreSQL Database Name</FormDescription>
-              </FormItem>
-            )}
-          />
-          <h4 className='scroll-m-20 text-xl font-semibold tracking-tight'>
-            Chroma
-          </h4>
-          <FormField
-            control={form.control}
-            name='vector_host'
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Vector Store Host</FormLabel>
-                <FormControl>
-                  <Input placeholder='localhost' {...field} />
-                </FormControl>
-                <FormMessage />
-                <FormDescription>
-                  Chroma vector store host, e.g., localhost
-                </FormDescription>
-              </FormItem>
-            )}
-          />
-          <FormField
-            control={form.control}
-            name='vector_port'
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Vector Store Port</FormLabel>
-                <FormControl>
-                  <Input type='number' placeholder='6333' {...field} />
-                </FormControl>
-                <FormMessage />
-                <FormDescription>
-                  Chroma vector store port, e.g., 6333
-                </FormDescription>
-              </FormItem>
-            )}
-          />
-          <h4 className='scroll-m-20 text-xl font-semibold tracking-tight'>
-            Neo4j
-          </h4>
-          <FormField
-            control={form.control}
-            name='neo4j_url'
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Neo4j url</FormLabel>
-                <FormControl>
-                  <Input placeholder='neo4j://localhost:7687' {...field} />
-                </FormControl>
-                <FormMessage />
-                <FormDescription>
-                  Neo4j url, e.g., neo4j://localhost:7687
-                </FormDescription>
-              </FormItem>
-            )}
-          />
-          <FormField
-            control={form.control}
-            name='neo4j_username'
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Neo4j Username</FormLabel>
-                <FormControl>
-                  <Input placeholder='neo4j' {...field} />
-                </FormControl>
-                <FormMessage />
-                <FormDescription>Neo4j Username</FormDescription>
-              </FormItem>
-            )}
-          />
-          <FormField
-            control={form.control}
-            name='neo4j_password'
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Neo4j Password</FormLabel>
-                <FormControl>
-                  <Input type='password' placeholder='password' {...field} />
-                </FormControl>
-                <FormMessage />
-                <FormDescription>Neo4j Password</FormDescription>
-              </FormItem>
-            )}
-          />
-        </form>
-      </Form>
+      <ScrollArea className='flex-1 -mx-1 px-3'>
+        <Form {...form}>
+          <form
+            onChange={debounce(form.handleSubmit(onSubmit), 500)}
+            className='space-y-8'
+          >
+            <h4 className='scroll-m-20 text-xl font-semibold tracking-tight'>
+              PostgreSQL
+            </h4>
+            <FormField
+              control={form.control}
+              name='database_host'
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Database Host</FormLabel>
+                  <FormControl>
+                    <Input placeholder='localhost' {...field} />
+                  </FormControl>
+                  <FormMessage />
+                  <FormDescription>
+                    PostgreSQL host, e.g., localhost
+                  </FormDescription>
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name='database_port'
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Database Port</FormLabel>
+                  <FormControl>
+                    <Input
+                      placeholder='5432'
+                      {...field}
+                      type='number'
+                      onChange={(e) => field.onChange(Number(e.target.value))}
+                      value={field.value}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                  <FormDescription>PostgreSQL port, e.g., 5432</FormDescription>
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name='database_username'
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Database Username</FormLabel>
+                  <FormControl>
+                    <Input placeholder='username' {...field} />
+                  </FormControl>
+                  <FormMessage />
+                  <FormDescription>
+                    PostgreSQL username, e.g., postgres
+                  </FormDescription>
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name='database_password'
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Database Password</FormLabel>
+                  <FormControl>
+                    <Input type='password' placeholder='password' {...field} />
+                  </FormControl>
+                  <FormMessage />
+                  <FormDescription>PostgreSQL Password</FormDescription>
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name='database_database'
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Database Name</FormLabel>
+                  <FormControl>
+                    <Input placeholder='database_name' {...field} />
+                  </FormControl>
+                  <FormMessage />
+                  <FormDescription>PostgreSQL Database Name</FormDescription>
+                </FormItem>
+              )}
+            />
+            <h4 className='scroll-m-20 text-xl font-semibold tracking-tight'>
+              Chroma
+            </h4>
+            <FormField
+              control={form.control}
+              name='vector_host'
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Vector Store Host</FormLabel>
+                  <FormControl>
+                    <Input placeholder='localhost' {...field} />
+                  </FormControl>
+                  <FormMessage />
+                  <FormDescription>
+                    Chroma vector store host, e.g., localhost
+                  </FormDescription>
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name='vector_port'
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Vector Store Port</FormLabel>
+                  <FormControl>
+                    <Input type='number' placeholder='6333' {...field} />
+                  </FormControl>
+                  <FormMessage />
+                  <FormDescription>
+                    Chroma vector store port, e.g., 6333
+                  </FormDescription>
+                </FormItem>
+              )}
+            />
+            <h4 className='scroll-m-20 text-xl font-semibold tracking-tight'>
+              Neo4j
+            </h4>
+            <FormField
+              control={form.control}
+              name='neo4j_url'
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Neo4j url</FormLabel>
+                  <FormControl>
+                    <Input placeholder='neo4j://localhost:7687' {...field} />
+                  </FormControl>
+                  <FormMessage />
+                  <FormDescription>
+                    Neo4j url, e.g., neo4j://localhost:7687
+                  </FormDescription>
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name='neo4j_username'
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Neo4j Username</FormLabel>
+                  <FormControl>
+                    <Input placeholder='neo4j' {...field} />
+                  </FormControl>
+                  <FormMessage />
+                  <FormDescription>Neo4j Username</FormDescription>
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name='neo4j_password'
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Neo4j Password</FormLabel>
+                  <FormControl>
+                    <Input type='password' placeholder='password' {...field} />
+                  </FormControl>
+                  <FormMessage />
+                  <FormDescription>Neo4j Password</FormDescription>
+                </FormItem>
+              )}
+            />
+          </form>
+        </Form>
+      </ScrollArea>
     </ContentSection>
   );
 }

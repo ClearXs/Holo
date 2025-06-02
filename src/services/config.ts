@@ -37,6 +37,9 @@ export interface Prompts {
 
 export interface Config {
   data_dir: string;
+  model: string;
+  embeddings_model: string;
+  rerank_model: string;
   langfuse: Langfuse;
   database: Database;
   vector_store: VectorStore;

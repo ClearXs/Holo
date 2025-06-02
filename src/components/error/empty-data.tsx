@@ -10,7 +10,7 @@ export default function Empty({
   content = " It looks like there's no data available yet. Try adding some new items.",
 }: Props) {
   return (
-    <div className='flex flex-col items-center justify-center h-[50vh] gap-6'>
+    <div className='flex flex-col items-center justify-center gap-6 w-full h-64'>
       <div className='flex items-center justify-center w-20 h-20 bg-gray-100 rounded-full dark:bg-gray-800'>
         <InboxIcon className='w-10 h-10 text-gray-500 dark:text-gray-400' />
       </div>

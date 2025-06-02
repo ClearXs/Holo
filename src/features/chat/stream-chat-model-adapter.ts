@@ -64,12 +64,10 @@ const useStreamChatModelAdapter = () => {
             if (eventSourceRef.current) {
               eventSourceRef.current.close();
             }
-            // 创建 SSE 连接
             const eventSource = new EventSource(url);
             eventSourceRef.current = eventSource;
             let responseText = '';
 
-            // 设置事件处理
             const messagePromise = () =>
               new Promise<{ data?: any; done: boolean }>((resolve, reject) => {
                 function tokenHandler(event: Event) {

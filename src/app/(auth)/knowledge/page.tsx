@@ -87,6 +87,8 @@ export default function Apps() {
         </div>
         <div className='flex gap-2'>
           <Button
+            className='transition-all duration-200 hover:scale-105'
+            size='sm'
             onClick={() => {
               setOpen('creation');
               setCurrentRow(undefined);

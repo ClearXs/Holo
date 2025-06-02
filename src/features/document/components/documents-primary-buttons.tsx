@@ -9,7 +9,7 @@ export default function DocumentsPrimaryButtons() {
     <div className='flex gap-2'>
       <Button
         size='sm'
-        className='space-x-1'
+        className='transition-all duration-200 hover:scale-105'
         onClick={() => {
           router.push(`${pathname}/multi-model-extraction`);
         }}

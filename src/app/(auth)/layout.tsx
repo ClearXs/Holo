@@ -170,27 +170,29 @@ const Layout: React.FC<
 
   return initial ? (
     <SearchProvider>
-      <SidebarProvider>
-        <AppSidebar
-          onLogout={handleLogout}
-          user={{
-            name: user?.username,
-            email: user?.email,
-            avatar: user?.avatar,
-          }}
-        />
-        <main className='flex flex-col w-full h-full'>
-          <Header>
-            <TabNavigation />
-            <div className='ml-auto flex items-center space-x-4'>
-              <Search />
-              <ThemeSwitch />
-            </div>
-          </Header>
-          <div className='w-full h-full'>{children}</div>
-        </main>
-        <SettingsDialog />
-      </SidebarProvider>
+      <div className='flex h-[100dvh] w-full overflow-hidden'>
+        <SidebarProvider>
+          <AppSidebar
+            onLogout={handleLogout}
+            user={{
+              name: user?.username,
+              email: user?.email,
+              avatar: user?.avatar,
+            }}
+          />
+          <main className='flex flex-col flex-1 min-w-0'>
+            <Header>
+              <TabNavigation />
+              <div className='ml-auto flex items-center space-x-4'>
+                <Search />
+                <ThemeSwitch />
+              </div>
+            </Header>
+            <div className='flex-1 overflow-hidden'>{children}</div>
+          </main>
+          <SettingsDialog />
+        </SidebarProvider>
+      </div>
     </SearchProvider>
   ) : (
     <div className='h-full w-full absolute flex justify-center items-center'>

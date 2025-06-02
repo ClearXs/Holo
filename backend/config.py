@@ -23,13 +23,6 @@ api_key=""
 
 
 @dataclass
-class LLM:
-    url: str
-    api_key: str
-    model: str
-
-
-@dataclass
 class Database:
     host: str
     port: int
@@ -72,9 +65,10 @@ class Prompts:
 @dataclass
 class Config:
     data_dir: str
-    llm: LLM
+    model: str
+    embeddings_model: str
+    rerank_model: str
     langfuse: Langfuse
-    embedding: LLM
     database: Database
     vector_store: VectorStore
     neo4j: Neo4j
