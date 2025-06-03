@@ -269,6 +269,9 @@ export default function usePanelResize({
     [enableDrag, isCollapsed, currentWidth, isNested]
   );
 
+  const unitCache = React.useRef<'rem' | 'px'>('rem');
+  const lastFormattedWidth = React.useRef<string>('');
+
   // Handle mouse movement and resizing
   React.useEffect(() => {
     const handleMouseMove = (e: MouseEvent) => {
@@ -282,7 +285,11 @@ export default function usePanelResize({
 
       if (isDragging.current) {
         // Get unit for width calculations
-        const { unit } = parseWidth(currentWidth);
+        if (!unitCache.current) {
+          const { unit } = parseWidth(currentWidth);
+          unitCache.current = unit;
+        }
+        const unit = unitCache.current;
 
         // Get current rail position for ultra-precise tracking
         let currentRailRect = railRect.current;

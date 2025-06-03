@@ -13,7 +13,6 @@ import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { DocLayout, DocMode } from './type';
 import FloatingEditor from './floating-editor';
 import BlockedEditor from './blocked-editor';
-import { Toggle } from '@/components/ui/toggle';
 import { Panel, PanelProvider, PanelRail } from './components/panel';
 
 export type Props = {
@@ -78,7 +77,7 @@ export default function Editor({ onClose }: Props) {
         {layout === 'blocked' && <BlockedEditor mode={mode} />}
         {openAssistant && (
           <PanelProvider className='h-full'>
-            <PanelRail />
+            <PanelRail direction='left' />
             <Panel side='right' className='h-full'>
               123
             </Panel>

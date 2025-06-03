@@ -1,6 +1,5 @@
 import React from 'react';
 import { Panel, PanelProvider, PanelRail } from './components/panel';
-import { ScrollArea } from '@/components/ui/scroll-area';
 import { EditorProvider } from '@/components/blocksuite/EditorProvider';
 import EditorContainer from '@/components/blocksuite/EditorContainer';
 import Excalidraw from './components/excalidraw';
@@ -19,14 +18,12 @@ export default function BlockedEditor({ mode }: Props) {
         </Panel>
         <PanelRail />
       </PanelProvider>
-      <ScrollArea className='flex-1'>
-        {mode === 'page' && (
-          <EditorProvider>
-            <EditorContainer />
-          </EditorProvider>
-        )}
-        {mode === 'canvas' && <Excalidraw />}
-      </ScrollArea>
+      {mode === 'page' && (
+        <EditorProvider>
+          <EditorContainer />
+        </EditorProvider>
+      )}
+      {mode === 'canvas' && <Excalidraw />}
     </div>
   );
 }

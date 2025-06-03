@@ -328,12 +328,13 @@ const PanelRail = React.forwardRef<
   React.ComponentProps<'button'> & {
     //* new prop for enabling drag
     enableDrag?: boolean;
+    direction?: 'left' | 'right';
   }
->(({ className, enableDrag = true, ...props }, ref) => {
+>(({ className, enableDrag = true, direction = 'right', ...props }, ref) => {
   const { togglePanel, setWidth, state, width, setIsDraggingRail } = usePanel();
 
   const { dragRef, handleMouseDown } = usePanelResize({
-    direction: 'right',
+    direction,
     enableDrag,
     onResize: setWidth,
     onToggle: togglePanel,

@@ -1,8 +1,13 @@
-import { Excalidraw } from '@excalidraw/excalidraw';
+import { Excalidraw, MainMenu, WelcomeScreen } from '@excalidraw/excalidraw';
 
 import '@excalidraw/excalidraw/index.css';
 
 const ExcalidrawWrapper: React.FC = () => {
-  return <Excalidraw />;
+  return (
+    <Excalidraw>
+      <MainMenu />
+      <WelcomeScreen />
+    </Excalidraw>
+  );
 };
 export default ExcalidrawWrapper;

@@ -23,6 +23,7 @@ export default function FloatingEditor({ mode }: Props) {
         className='z-[100]'
         fullScreenWidth='60%'
         fullScreenHeight='auto'
+        defaultPosition={{ x: 0, y: 100 }}
         onFullScreenChange={setIsFullScreen}
         maximizeButton={
           <Button variant='ghost' size='sm' className='rounded-md p-2'>
@@ -44,14 +45,16 @@ export default function FloatingEditor({ mode }: Props) {
         </ScrollArea>
       </DraggableWrapper>
 
-      <ScrollArea className='w-full h-full'>
-        {mode === 'page' && (
-          <EditorProvider>
-            <EditorContainer />
-          </EditorProvider>
-        )}
-        {mode === 'canvas' && <Excalidraw />}
-      </ScrollArea>
+      {mode === 'page' && (
+        <EditorProvider>
+          <EditorContainer />
+        </EditorProvider>
+      )}
+      {mode === 'canvas' && (
+        <div className='flex-1 h-full'>
+          <Excalidraw />
+        </div>
+      )}
     </>
   );
 }
