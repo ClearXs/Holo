@@ -1,6 +1,6 @@
 import asyncio
 import json
-from typing import AsyncGenerator, Literal, Union
+from typing import AsyncGenerator, Literal, TypedDict, Union
 
 from fastapi import Request
 from pydantic import BaseModel
@@ -11,22 +11,32 @@ Event = Union[Literal["progress", "start", "message", "token"
                       "end", "error", "done"], str]
 
 
-class GenEvent(BaseModel):
+class GenEvent(TypedDict):
     content: str
     event: Event
     message: str
 
     @staticmethod
     def START() -> "GenEvent":
-        return GenEvent(content="", event="start", message="Generation started")
+        event = GenEvent()
+        event["content"] = ""
+        event["event"] = "start"
+        event["message"] = "Generation started"
+        return event
 
     @staticmethod
     def MESSAGE(content: str) -> "GenEvent":
-        return GenEvent(content=content, event="message", message="Message generated")
+        event = GenEvent()
+        event['message'] = content
+        event['event'] = "message"
+        return event
 
     @staticmethod
     def ERROR(message: str) -> "GenEvent":
-        return GenEvent(content="", event="error", message=message)
+        event = GenEvent()
+        event["event"] = "error"
+        event["message"] = message
+        return event
 
 
 def create_event_source_generator(request: Request, gen: AsyncGenerator[GenEvent, None]):
@@ -62,27 +72,24 @@ async def event_generator(
                 yield ServerSentEvent(data="", event="heartbeat")
                 last_event_time = current_time
             try:
-                content = await asyncio.wait_for(
+                event = await asyncio.wait_for(
                     anext(gen),
                     timeout=0.1
                 )
 
-                if isinstance(content, GenEvent):
-                    if content.event == 'error':
-                        raise ValueError(
-                            "Error in GenEvent: " + content.message)
-                    yield ServerSentEvent(data=json.dumps(content), event=content.event)
-                    last_event_time = asyncio.get_event_loop().time()
-                else:
-                    raise TypeError("Generator must yield GenEvent instances")
+                if event["event"] == 'error':
+                    raise ValueError(
+                        "Error in GenEvent: " + event["message"])
+                yield ServerSentEvent(data=json.dumps(event), event=event["event"])
+                last_event_time = asyncio.get_event_loop().time()
             except StopAsyncIteration as e:
-                yield ServerSentEvent(data=json.dumps({"status": "complete"}), event="end")
+                yield ServerSentEvent(data=json.dumps({"event": 'end'}), event="end")
                 complete = True
                 break
             except asyncio.TimeoutError:
                 await asyncio.sleep(0.1)
 
     except Exception as e:
-        yield f"event: error\ndata: {json.dumps({'status': 'error', 'message': str(e)})}\n\n"
+        yield ServerSentEvent(data=json.dumps({"message": str(e), "event": 'error'}), event="error")
     finally:
-        yield ServerSentEvent(data="[done]", event="done")
+        yield ServerSentEvent(data=json.dumps({"event": 'done'}), event="done")

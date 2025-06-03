@@ -6,30 +6,46 @@ import {
   HoverCardContent,
   HoverCardTrigger,
 } from '@/components/ui/hover-card';
+import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 import useLLMApi, { ModelInfo, Vendor } from '@/services/llm';
 import useModelStore from '@/store/model';
+import { IconCheck, IconEdit, IconMinus, IconX } from '@tabler/icons-react';
 import { isFunction } from 'lodash';
 import { useState } from 'react';
 
 export type ModelCardProps = {
-  model: ModelInfo;
+  status: 'edit' | 'view' | 'add';
+  model?: ModelInfo;
   vendor?: Vendor;
   operation?: React.ReactNode | ((model: ModelInfo) => React.ReactNode);
+  onAddCancel?: () => void;
+  onAddAfter?: (model: ModelInfo) => void;
+  onEditAfter?: (model: ModelInfo) => void;
+  onDeleteAfter?: (model: ModelInfo) => void;
 };
 
 export default function ModelCard({
+  status = 'view',
   model,
   vendor,
   operation,
+  onAddCancel,
+  onAddAfter,
+  onEditAfter,
+  onDeleteAfter,
 }: ModelCardProps) {
-  const [tempModel, setTempModel] = useState<ModelInfo>(model);
+  const [tempModel, setTempModel] = useState<ModelInfo | undefined>(model);
   const models = useModelStore((state) => state.models);
   const setModels = useModelStore((state) => state.setModels);
   const tags = useModelStore((state) => state.tags);
   const llmApi = useLLMApi();
+  const [isEdit, setEdit] = useState<boolean>(status === 'add');
 
   const updateTag = (tags: string[]) => {
+    if (model === undefined) {
+      return;
+    }
     const newModel = { ...model, tags };
     const newModels = models.map((m) => {
       if (m.id === model.id) {
@@ -56,22 +72,32 @@ export default function ModelCard({
           }}
           aria-label={`${vendor?.icon} logo`}
         />
-        <HoverCard>
-          <HoverCardTrigger asChild>
-            <Button
-              variant='link'
-              className='text-sm text-muted-foreground px-0'
-            >
-              {tempModel.name}
-            </Button>
-          </HoverCardTrigger>
-          <HoverCardContent className='w-96'>
-            <h4 className='font-semibold'>{tempModel.name}</h4>
-            <p className='text-sm text-muted-foreground'>
-              {tempModel.description}
-            </p>
-          </HoverCardContent>
-        </HoverCard>
+        {isEdit === true ? (
+          <Input
+            className='w-48'
+            value={tempModel?.name}
+            onChange={(e) =>
+              setTempModel({ ...(tempModel || {}), name: e.target.value })
+            }
+          />
+        ) : (
+          <HoverCard>
+            <HoverCardTrigger asChild>
+              <Button
+                variant='link'
+                className='text-sm text-muted-foreground px-0'
+              >
+                {tempModel?.name}
+              </Button>
+            </HoverCardTrigger>
+            <HoverCardContent className='w-96'>
+              <h4 className='font-semibold'>{tempModel?.name}</h4>
+              <p className='text-sm text-muted-foreground'>
+                {tempModel?.description}
+              </p>
+            </HoverCardContent>
+          </HoverCard>
+        )}
         <div className='mx-1 flex flex-row items-center gap-1'>
           {tags.map((tag) => {
             const Icon = tag.icon;
@@ -82,16 +108,16 @@ export default function ModelCard({
                     variant='secondary'
                     className='h-6 w-6 rounded-full px-1 font-mono cursor-pointer'
                     onClick={() => {
-                      const newTags = tempModel.tags?.includes(tag.value)
-                        ? tempModel.tags?.filter((t) => t !== tag.value)
-                        : [...(tempModel.tags || []), tag.value];
+                      const newTags = tempModel?.tags?.includes(tag.value)
+                        ? tempModel?.tags?.filter((t) => t !== tag.value)
+                        : [...(tempModel?.tags || []), tag.value];
                       updateTag(newTags);
                     }}
                   >
                     <Icon
                       className={cn('h-4 w-4')}
                       style={{
-                        color: tempModel.tags?.includes(tag.value)
+                        color: tempModel?.tags?.includes(tag.value)
                           ? tag.color
                           : '',
                       }}
@@ -111,11 +137,42 @@ export default function ModelCard({
           })}
         </div>
 
-        {operation && (
-          <div className='ml-auto'>
-            {isFunction(operation) ? operation(model) : operation}
-          </div>
-        )}
+        <div className='ml-auto flex flex-row items-center gap-1'>
+          {operation && (isFunction(operation) ? operation(model!) : operation)}
+          {status === 'edit' && !isEdit && (
+            <>
+              <Button
+                size='sm'
+                variant='ghost'
+                className='px-2'
+                onClick={() => setEdit(true)}
+              >
+                <IconEdit />
+              </Button>
+              <Button size='sm' variant='destructive' className='px-2'>
+                <IconMinus />
+              </Button>
+            </>
+          )}
+          {(status === 'add' || isEdit) && (
+            <>
+              <Button size='sm' variant='ghost' className='px-2'>
+                <IconCheck />
+              </Button>
+              <Button
+                size='sm'
+                variant='ghost'
+                className='px-2'
+                onClick={() => {
+                  setEdit(false);
+                  onAddCancel?.();
+                }}
+              >
+                <IconX />
+              </Button>
+            </>
+          )}
+        </div>
       </CardContent>
     </Card>
   );

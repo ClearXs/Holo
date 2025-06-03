@@ -83,7 +83,7 @@ class Graphify:
             params = self.episode.params
             yield GenEvent.MESSAGE("Initializing Graphiti client...")
             client = get_client(
-                model=params.model, embeddings_model=params.embeddings_model, rerank_model=params.rerank_model)
+                model_name=params['model'], embeddings_model_name=params['embeddings_model'], rerank_model_name=params['rerank_model'])
             if client is None:
                 yield GenEvent.ERROR("Failed to initialize Graphiti client.")
                 return
@@ -123,11 +123,11 @@ class Graphify:
 
         params = self.episode.params
 
-        model = params.model
-        embeddings_model = params.embeddings_model
+        model = params['model']
+        embeddings_model = params['embeddings_model']
 
-        if model or embeddings_model is None:
-            return ValueError("")
+        if model is None or embeddings_model is None:
+            return ValueError("Model and embeddings model must be specified.")
 
         return None
 
@@ -203,7 +203,7 @@ class Graphify:
             episode_body=self.episode.body,
             source_description=self.episode.description,
             reference_time=datetime.now(),
-            source=params.method,
+            source=params['method'],
             group_id=self.episode.knowledge_id,
             uuid=str(self.episode.id),
             entity_types=self._json_schema_transform_pydantic()

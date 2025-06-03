@@ -1,7 +1,6 @@
 data_dir = "./data"
-
 model = ""
-embeddings_model = "" 
+embeddings_model = ""
 rerank_model = ""
 
 [langfuse]

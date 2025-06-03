@@ -10,6 +10,9 @@ import { useEffect, useMemo, useState } from 'react';
 import ModelCard, { ModelCardProps } from './model-card';
 import _ from 'lodash';
 import { cn } from '@/lib/utils';
+import { IconCheck, IconPlus, IconX } from '@tabler/icons-react';
+import { Card, CardContent } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
 
 export type Props = {
   filterModel?: string;
@@ -44,10 +47,18 @@ export default function ModelTable({
     new Map()
   );
 
+  const [vendorAdd, setVendorAdd] = useState<Map<string, boolean>>(new Map());
+
   useEffect(() => {
     const initialState = new Map<string, boolean>();
     vendors.forEach((vendor) => initialState.set(vendor.id, false));
     setVendorCollapse(initialState);
+  }, [vendors]);
+
+  useEffect(() => {
+    const initialState = new Map<string, boolean>();
+    vendors.forEach((vendor) => initialState.set(vendor.id, false));
+    setVendorAdd(initialState);
   }, [vendors]);
 
   return (
@@ -88,6 +99,7 @@ export default function ModelTable({
                 .map((model) => {
                   return (
                     <ModelCard
+                      status='edit'
                       key={model.id}
                       model={model}
                       vendor={vendor}
@@ -95,6 +107,25 @@ export default function ModelTable({
                     />
                   );
                 })}
+              {vendorAdd.get(vendor.id) === true ? (
+                <ModelCard
+                  status='add'
+                  vendor={vendor}
+                  onAddCancel={() =>
+                    setVendorAdd((prev) => new Map(prev).set(vendor.id, false))
+                  }
+                />
+              ) : (
+                <Button
+                  size='sm'
+                  variant='outline'
+                  onClick={() => {
+                    setVendorAdd((prev) => new Map(prev).set(vendor.id, true));
+                  }}
+                >
+                  <IconPlus />
+                </Button>
+              )}
             </CollapsibleContent>
           </Collapsible>
         );

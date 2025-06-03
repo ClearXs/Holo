@@ -7,8 +7,7 @@ type Event =
   | 'token'
   | 'end'
   | 'error'
-  | 'done'
-  | string;
+  | 'done';
 
 export type GenEvent = {
   content: string;
@@ -45,59 +44,83 @@ const AssemblyHandler: Handler = (event) => {
   return { source: event, data: {} };
 };
 
-const useSSE = (url: string) => {
+const useSSE = () => {
   const eventSourceRef = useRef<EventSource | undefined>(undefined);
-
-  const run = ({
-    processHandler = AssemblyHandler,
-    startHandler = AssemblyHandler,
-    messageHandler = AssemblyHandler,
-    tokenHandler = AssemblyHandler,
-    endHandler = AssemblyHandler,
-    errorHandler = AssemblyHandler,
-    doneHandler = AssemblyHandler,
-  }: Handlers): AsyncGenerator<GenResult, void, unknown> => {
+  const run = (
+    url: string,
+    {
+      processHandler,
+      startHandler,
+      messageHandler,
+      tokenHandler,
+      endHandler,
+      errorHandler,
+      doneHandler,
+    }: Handlers = {
+      processHandler: AssemblyHandler,
+      startHandler: AssemblyHandler,
+      messageHandler: AssemblyHandler,
+      tokenHandler: AssemblyHandler,
+      endHandler: AssemblyHandler,
+      errorHandler: AssemblyHandler,
+      doneHandler: AssemblyHandler,
+    }
+  ): AsyncGenerator<GenResult, void, unknown> => {
     if (eventSourceRef.current) {
       eventSourceRef.current.close();
     }
     const eventSource = new EventSource(url);
     eventSourceRef.current = eventSource;
-
     return (async function* () {
       const messagePromise = () =>
         new Promise<GenResult>((resolve, reject) => {
           const doProcessHandle = (event: MessageEvent) => {
-            doHandle(event, processHandler);
+            if (processHandler) {
+              doHandle(event, processHandler);
+            }
           };
           const doStartHandle = (event: MessageEvent) => {
-            doHandle(event, startHandler);
+            if (startHandler) {
+              doHandle(event, startHandler);
+            }
           };
 
           const doMessageHandle = (event: MessageEvent) => {
-            doHandle(event, messageHandler);
+            if (messageHandler) {
+              doHandle(event, messageHandler);
+            }
           };
 
           const doTokenHandle = (event: MessageEvent) => {
-            doHandle(event, tokenHandler);
+            if (tokenHandler) {
+              doHandle(event, tokenHandler);
+            }
           };
 
           const doEndHandle = (event: MessageEvent) => {
-            doHandle(event, endHandler);
+            if (endHandler) {
+              doHandle(event, endHandler);
+            }
           };
 
           const doErrorHandle = (event: MessageEvent) => {
+            if (errorHandler) {
+              doHandle(event, errorHandler);
+            }
             clear();
           };
 
           const doDoneHandle = (event: MessageEvent) => {
-            doHandle(event, doneHandler);
+            if (doneHandler) {
+              doHandle(event, doneHandler);
+            }
+            clear();
           };
 
           const doHandle = (event: MessageEvent, handler: Handler) => {
             try {
               const parsedData = JSON.parse((event as MessageEvent).data);
-              const content = parsedData.content;
-              const result = (handler ?? AssemblyHandler)(content);
+              const result = (handler ?? AssemblyHandler)(parsedData);
               resolve(result);
             } catch (e) {
               reject(e);
@@ -105,11 +128,18 @@ const useSSE = (url: string) => {
           };
 
           const clear = () => {
+            if (eventSourceRef.current === undefined) {
+              return;
+            }
             eventSource.removeEventListener('message', doMessageHandle);
             eventSource.removeEventListener('token', doTokenHandle);
             eventSource.removeEventListener('end', doEndHandle);
             eventSource.removeEventListener('error', doErrorHandle);
             eventSource.removeEventListener('done', doDoneHandle);
+            eventSource.removeEventListener('start', doStartHandle);
+            eventSource.removeEventListener('process', doProcessHandle);
+            eventSource.close();
+            eventSourceRef.current = undefined;
           };
 
           eventSource.addEventListener('token', doTokenHandle);
@@ -129,13 +159,9 @@ const useSSE = (url: string) => {
           yield result;
         } catch (error) {
           yield {
-            content: [{ type: 'text', text: 'unknown error' }],
-            status: {
-              type: 'incomplete',
-              reason: 'error',
-            },
+            source: { content: '', event: 'error', message: String(error) },
+            data: {},
           };
-          break;
         }
       }
     })();

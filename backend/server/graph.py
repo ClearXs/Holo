@@ -14,7 +14,7 @@ from graphiti_core.search.search_config import SearchConfig
 router = APIRouter(prefix="/graph", tags=["graph"])
 
 
-@router.post('/process')
+@router.get('/process')
 def process(request: Request, episode_id: str):
     with Session(Configure.database.engine) as session:
         stmt = select(Episode).where(Episode.id == uuid.UUID(episode_id))

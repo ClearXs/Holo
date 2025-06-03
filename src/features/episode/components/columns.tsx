@@ -12,7 +12,7 @@ import {
 } from '@/components/ui/tooltip';
 
 const useColumns = () => {
-  const columns: ColumnDef<Episode>[] = [
+  const columns: ColumnDef<Episode & { msg: string }>[] = [
     {
       id: 'select',
       header: ({ table }) => (
@@ -58,6 +58,7 @@ const useColumns = () => {
         if (!status) {
           return null;
         }
+
         if (status.value === 'error') {
           return (
             <div className='flex items-center'>
