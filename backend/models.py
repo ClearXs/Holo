@@ -93,6 +93,7 @@ class KnowledgeSettings(BaseModel):
     separator: Optional[str] = None
     model: str
     embeddings_model: str
+    rerank_model: str
 
 
 class KnowledgeBase(SQLModel):
@@ -184,6 +185,13 @@ class ModelBase(SQLModel):
 
 class Model(ModelBase, table=True):
     id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+
+
+class ModelAddPublic(BaseModel):
+    name: str
+    description: Optional[str] = None
+    vendor: Optional[str] = None
+    tags: List[str] | None = None
 
 
 class ModelPublic(ModelBase):

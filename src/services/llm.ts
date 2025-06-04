@@ -24,6 +24,13 @@ export type VendorAdd = {
   api_key?: string;
 };
 
+export type ModelAdd = {
+  name: string;
+  description?: string;
+  vendor?: string;
+  tags?: string[];
+};
+
 export type Prompts = {
   keyword_extract_prompt: string;
 };
@@ -102,6 +109,25 @@ const useLLMApi = () => {
     });
   };
 
+  const addModel = (model: ModelAdd): Promise<R<ModelInfo>> => {
+    return fetch(`/backend/llm/add_model`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(model),
+    }).then((res) => {
+      return res.json().then();
+    });
+  };
+
+  const updateModelName = (id: string, name: string): Promise<R<boolean>> => {
+    return fetch(`/backend/llm/update_model_name?id=${id}&name=${name}`, {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json' },
+    }).then((res) => {
+      return res.json().then();
+    });
+  };
+
   const updateModelVendor = (
     id: string,
     vendor: string
@@ -119,6 +145,15 @@ const useLLMApi = () => {
       method: 'PUT',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(tags),
+    }).then((res) => {
+      return res.json().then();
+    });
+  };
+
+  const removeModel = (id: string): Promise<R<boolean>> => {
+    return fetch(`/backend/llm/remove_model?id=${id}`, {
+      method: 'DELETE',
+      headers: { 'content-type': 'application/json' },
     }).then((res) => {
       return res.json().then();
     });
@@ -151,8 +186,11 @@ const useLLMApi = () => {
     removeVendor,
     listVendors,
     listModels,
+    addModel,
+    updateModelName,
     updateModelVendor,
     updateModelTags,
+    removeModel,
     chat,
   };
 };

@@ -59,6 +59,7 @@ const ChunkSettingPanel: React.FC<KnowledgeSettingsPanelProps> = ({
   knowledge,
 }) => {
   const knowledgeApi = useKnowledgeApi();
+  const knowledgeStore = useKnowledgeStore();
 
   const [loading, setLoading] = useState(false);
   const [chatModelPopoverOpen, setChatModelPopoverOpen] =
@@ -93,6 +94,7 @@ const ChunkSettingPanel: React.FC<KnowledgeSettingsPanelProps> = ({
             title: 'Settings updated.',
             description: 'Knowledge settings updated successfully.',
           });
+          knowledgeStore.setKnowledge({ ...knowledge, settings: { ...data } });
         } else {
           toast({
             title: 'Error updating settings',

@@ -99,9 +99,15 @@ export default function EpisodeMutateDrawer({
       method: currentRow?.params.method || 'text',
       text: currentRow?.params.text || '',
       json: currentRow?.params.json || '',
-      model: currentRow?.params.model || 'gpt-4o',
-      embeddings_model: currentRow?.params.embeddings_model || '',
-      rerank_model: currentRow?.params.rerank_model || '',
+      model: currentRow?.params.model || knowledge?.settings.model || '',
+      embeddings_model:
+        currentRow?.params.embeddings_model ||
+        knowledge?.settings.embeddings_model ||
+        '',
+      rerank_model:
+        currentRow?.params.rerank_model ||
+        knowledge?.settings.rerank_model ||
+        '',
       schema_id: currentRow?.params.schema_id,
       schema_prompt:
         currentRow?.params.schema_prompt ||

@@ -7,6 +7,7 @@ import {
   HoverCardTrigger,
 } from '@/components/ui/hover-card';
 import { Input } from '@/components/ui/input';
+import { toast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import useLLMApi, { ModelInfo, Vendor } from '@/services/llm';
 import useModelStore from '@/store/model';
@@ -35,27 +36,116 @@ export default function ModelCard({
   onEditAfter,
   onDeleteAfter,
 }: ModelCardProps) {
-  const [tempModel, setTempModel] = useState<ModelInfo | undefined>(model);
+  const [tempModel, setTempModel] = useState<ModelInfo>(
+    model || { vendor: vendor?.name }
+  );
   const models = useModelStore((state) => state.models);
   const setModels = useModelStore((state) => state.setModels);
   const tags = useModelStore((state) => state.tags);
   const llmApi = useLLMApi();
   const [isEdit, setEdit] = useState<boolean>(status === 'add');
 
+  const [loading, setLoading] = useState<boolean>(false);
+
+  const [tempModelName, setTempModelName] = useState<string>(
+    tempModel?.name || ''
+  );
+
   const updateTag = (tags: string[]) => {
-    if (model === undefined) {
+    if (status === 'add') {
+      setTempModel({ ...(tempModel || {}), tags });
+    } else if (model !== undefined) {
+      if (model === undefined) {
+        return;
+      }
+      const newModel = { ...model, tags };
+      const newModels = models.map((m) => {
+        if (m.id === model.id) {
+          return newModel;
+        }
+        return m;
+      });
+      setModels(newModels);
+      setTempModel(newModel);
+      llmApi.updateModelTags(model.id, tags);
+    }
+  };
+
+  const saveOrUpdateName = () => {
+    if (status === 'add') {
+      const newModel: ModelInfo = {
+        ...tempModel,
+        name: tempModelName,
+      };
+      setLoading(true);
+      llmApi
+        .addModel(newModel)
+        .then((res) => {
+          if (res.code === 200) {
+            setModels([...models, res.data]);
+            setTempModel(res.data);
+            onAddAfter?.(res.data);
+            setEdit(false);
+          } else {
+            toast({
+              variant: 'destructive',
+              title: 'Save Model Failed',
+              description: res.msg,
+            });
+          }
+        })
+        .finally(() => setLoading(false));
+    } else if (model !== undefined) {
+      setLoading(true);
+      llmApi
+        .updateModelName(model.id, tempModelName)
+        .then((res) => {
+          if (res.code === 200) {
+            const newModel = { ...model, name: tempModelName };
+            const newModels = models.map((m) => {
+              if (m.id === model.id) {
+                return newModel;
+              }
+              return m;
+            });
+            setModels(newModels);
+            setTempModel(newModel);
+            onEditAfter?.(newModel);
+            setEdit(false);
+          } else {
+            toast({
+              variant: 'destructive',
+              title: 'Update Model Name Failed',
+              description: res.msg,
+            });
+          }
+        })
+        .finally(() => setLoading(false));
+    }
+  };
+
+  const removeModel = () => {
+    if (status !== 'edit') {
       return;
     }
-    const newModel = { ...model, tags };
-    const newModels = models.map((m) => {
-      if (m.id === model.id) {
-        return newModel;
-      }
-      return m;
-    });
-    setModels(newModels);
-    setTempModel(newModel);
-    llmApi.updateModelTags(model.id, tags);
+    const id = model!.id;
+    setLoading(true);
+    llmApi
+      .removeModel(id)
+      .then((res) => {
+        if (res.code === 200) {
+          const newModels = models.filter((m) => m.id !== id);
+          setModels(newModels);
+          onDeleteAfter?.(model!);
+        } else {
+          toast({
+            variant: 'destructive',
+            title: 'Remove Model Failed',
+            description: res.msg,
+          });
+        }
+      })
+      .finally(() => setLoading(false));
   };
 
   return (
@@ -74,11 +164,10 @@ export default function ModelCard({
         />
         {isEdit === true ? (
           <Input
+            disabled={loading}
             className='w-48'
-            value={tempModel?.name}
-            onChange={(e) =>
-              setTempModel({ ...(tempModel || {}), name: e.target.value })
-            }
+            value={tempModelName}
+            onChange={(e) => setTempModelName(e.target.value)}
           />
         ) : (
           <HoverCard>
@@ -106,8 +195,12 @@ export default function ModelCard({
                 <HoverCardTrigger asChild>
                   <Badge
                     variant='secondary'
-                    className='h-6 w-6 rounded-full px-1 font-mono cursor-pointer'
+                    className={cn(
+                      'h-6 w-6 rounded-full px-1 font-mono',
+                      loading ? 'cursor-not-allowed' : 'cursor-pointer'
+                    )}
                     onClick={() => {
+                      if (loading) return;
                       const newTags = tempModel?.tags?.includes(tag.value)
                         ? tempModel?.tags?.filter((t) => t !== tag.value)
                         : [...(tempModel?.tags || []), tag.value];
@@ -145,27 +238,42 @@ export default function ModelCard({
                 size='sm'
                 variant='ghost'
                 className='px-2'
+                disabled={loading}
                 onClick={() => setEdit(true)}
               >
                 <IconEdit />
               </Button>
-              <Button size='sm' variant='destructive' className='px-2'>
+              <Button
+                size='sm'
+                variant='ghost'
+                className='px-2'
+                disabled={loading}
+                onClick={removeModel}
+              >
                 <IconMinus />
               </Button>
             </>
           )}
           {(status === 'add' || isEdit) && (
             <>
-              <Button size='sm' variant='ghost' className='px-2'>
+              <Button
+                size='sm'
+                variant='ghost'
+                className='px-2'
+                disabled={loading}
+                onClick={saveOrUpdateName}
+              >
                 <IconCheck />
               </Button>
               <Button
                 size='sm'
                 variant='ghost'
                 className='px-2'
+                disabled={loading}
                 onClick={() => {
                   setEdit(false);
                   onAddCancel?.();
+                  setTempModelName(tempModel.name);
                 }}
               >
                 <IconX />

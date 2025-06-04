@@ -10,7 +10,7 @@ from sse_starlette import EventSourceResponse, ServerSentEvent
 
 from backend.llm.types import ChatStoreOptions, ModelOptions
 from backend.llm.util import get_agent
-from backend.models import Model, ModelPublic, Vendor, VendorAdd, VendorPublic
+from backend.models import Model, ModelAddPublic, ModelPublic, Vendor, VendorAdd, VendorPublic
 from backend.server.types import R
 from backend.configure import Configure
 from backend.llm.models_sync import retrieve_models, sync_llm_vendors
@@ -92,6 +92,20 @@ def models():
     return R(code=200, msg="", data=models)
 
 
+@router.post('/add_model', response_model=R[Model])
+def add_model(model: ModelAddPublic):
+    with Session(Configure.database.engine) as session:
+        db_model = Model()
+        db_model.name = model.name
+        db_model.vendor = model.vendor
+        db_model.tags = model.tags or []
+        db_model.description = model.description
+        session.add(db_model)
+        session.commit()
+        session.refresh(db_model)
+    return R(code=200, msg="", data=db_model)
+
+
 @router.put('/update_model_tags', response_model=R[bool])
 def update_model_tags(id: str, tags: List[str]):
     with Session(Configure.database.engine) as session:
@@ -113,6 +127,28 @@ def update_model_vender(id: str, vendor: str):
         session.add(db_model)
         session.commit()
         session.refresh(db_model)
+    return R(code=200, msg="", data=True)
+
+
+@router.put('/update_model_name', response_model=R[bool])
+def update_model_name(id: str, name: str):
+    with Session(Configure.database.engine) as session:
+        stmt = select(Model).where(Model.id == uuid.UUID(id))
+        db_model = session.exec(stmt).first()
+        db_model.name = name
+        session.add(db_model)
+        session.commit()
+        session.refresh(db_model)
+    return R(code=200, msg="", data=True)
+
+
+@router.delete('/remove_model', response_model=R[bool])
+def remove_model(id: str):
+    with Session(Configure.database.engine) as session:
+        stmt = select(Model).where(Model.id == uuid.UUID(id))
+        db_model = session.exec(stmt).first()
+        session.delete(db_model)
+        session.commit()
     return R(code=200, msg="", data=True)
 
 

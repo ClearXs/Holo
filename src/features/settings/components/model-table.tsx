@@ -41,7 +41,7 @@ export default function ModelTable({
         : true;
       return matchesTag && matchesName;
     });
-  }, [filterModel, filterTag]);
+  }, [filterModel, filterTag, models]);
 
   const [vendorCollapse, setVendorCollapse] = useState<Map<string, boolean>>(
     new Map()
@@ -114,6 +114,9 @@ export default function ModelTable({
                   onAddCancel={() =>
                     setVendorAdd((prev) => new Map(prev).set(vendor.id, false))
                   }
+                  onAddAfter={() => {
+                    setVendorAdd((prev) => new Map(prev).set(vendor.id, false));
+                  }}
                 />
               ) : (
                 <Button
