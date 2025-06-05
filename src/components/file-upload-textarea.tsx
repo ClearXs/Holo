@@ -6,10 +6,11 @@ import { cn } from '@/lib/utils';
 import { toast } from '@/hooks/use-toast';
 
 interface FileUploadTextareaProps {
-  value: string;
-  onChange: (value: string) => void;
   placeholder?: string;
   className?: string;
+  value: string;
+  onChange: (value: string) => void;
+  onHandleFile?: (file: File) => Promise<string>;
 }
 
 export const FileUploadTextarea = ({
@@ -17,6 +18,7 @@ export const FileUploadTextarea = ({
   onChange,
   placeholder = 'Enter text or upload file...',
   className,
+  onHandleFile,
 }: FileUploadTextareaProps) => {
   const [isDragging, setIsDragging] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
@@ -88,6 +90,15 @@ export const FileUploadTextarea = ({
       '.md',
       '.json',
       '.csv',
+      '.doc',
+      'docx',
+      '.ppt',
+      '.pptx',
+      '.pdf',
+      '.markdown',
+      '.png',
+      'jpeg',
+      'jpg',
     ];
 
     const isSupported = supportedTypes.some(
@@ -105,7 +116,34 @@ export const FileUploadTextarea = ({
       return;
     }
 
-    handleFileRead(file);
+    if (onHandleFile) {
+      setIsUploading(true);
+
+      onHandleFile(file)
+        .then((content) => {
+          if (value.trim()) {
+            const shouldReplace = window.confirm(
+              'The text box already contains content. Do you want to replace the existing content?\nClick "OK" to replace, click "Cancel" to append to the end.'
+            );
+
+            if (shouldReplace) {
+              onChange(content);
+            } else {
+              onChange(value + '\n\n' + content);
+            }
+          } else {
+            onChange(content);
+          }
+
+          toast({
+            title: 'File parsed successfully',
+            description: `${content.length} characters`,
+          });
+        })
+        .finally(() => setIsUploading(false));
+    } else {
+      handleFileRead(file);
+    }
   };
 
   const handleDragOver = (e: React.DragEvent) => {
@@ -134,7 +172,7 @@ export const FileUploadTextarea = ({
       <input
         ref={fileInputRef}
         type='file'
-        accept='.txt,.md,.json,.csv,text/plain,text/markdown,application/json,text/csv'
+        accept='.txt,.md,.json,.csv,text/plain,text/markdown,application/json,text/csv,.pdf,.doc,.docx,.ppt,.pptx,image/png,image/jpeg'
         onChange={(e) => handleFileSelect(e.target.files)}
         className='hidden'
       />
@@ -179,6 +217,7 @@ export const FileUploadTextarea = ({
           <Button
             variant='ghost'
             size='sm'
+            type='button'
             onClick={handleUploadClick}
             disabled={isUploading}
             className='h-8 w-8 p-0 hover:bg-gray-100'

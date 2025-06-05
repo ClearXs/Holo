@@ -48,6 +48,7 @@ import {
 } from '@/components/ui/popover';
 import ModelsCommand from '@/features/models/components/model-command';
 import { FileUploadTextarea } from '@/components/file-upload-textarea';
+import { MultiSelect } from '@/components/multi-select';
 
 interface Props {
   open: boolean;
@@ -59,7 +60,7 @@ const formSchema = z.object({
   name: z.string().min(1, 'Name is required.'),
   description: z.string().optional(),
   method: z.enum(['text', 'message', 'json']),
-  schema_id: z.string().optional(),
+  schema_id: z.array(z.string()).optional(),
   schema_prompt: z.string().optional(),
   text: z.string().optional(),
   json: z.string().optional(),
@@ -290,23 +291,26 @@ export default function EpisodeMutateDrawer({
                         </FormControl>
                         <FormMessage />
                         <FormDescription>
-                          <ul className='text-sm text-blue-800 space-y-1'>
+                          <ul className='text-sm text-foreground space-y-1'>
                             <li>
-                              • Click the 📎 icon in the top right to select and
+                              Click the 📎 icon in the top right to select and
                               upload files
                             </li>
                             <li>
-                              • Supports direct drag & drop of files to the
+                              Supports direct drag & drop of files to the
                               textarea area
                             </li>
-                            <li>• Supports txt, md, json, csv file formats</li>
-                            <li>• File size limit is 10MB</li>
                             <li>
-                              • If the textarea already has content, you'll be
+                              Supports pdf, doc, docx, ppt, pptx, jpeg, png,
+                              jpg, md, markdown file formats
+                            </li>
+                            <li>File size limit is 10MB</li>
+                            <li>
+                              If the textarea already has content, you'll be
                               asked whether to replace or append
                             </li>
                             <li>
-                              • Visual feedback is shown when dragging files
+                              Visual feedback is shown when dragging files
                             </li>
                           </ul>
                         </FormDescription>
@@ -344,25 +348,19 @@ export default function EpisodeMutateDrawer({
                 render={({ field }) => (
                   <FormItem className='space-y-1'>
                     <FormLabel>Graph Schema</FormLabel>
-                    <Select
-                      onValueChange={field.onChange}
-                      defaultValue={field.value}
-                    >
-                      <FormControl>
-                        <SelectTrigger>
-                          <SelectValue placeholder='Select a graph schema' />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        {schemas.map((schema) => {
-                          return (
-                            <SelectItem key={schema.id} value={schema.id}>
-                              {parseJsonToTitle(schema.graph_schema || {})}
-                            </SelectItem>
-                          );
-                        })}
-                      </SelectContent>
-                    </Select>
+                    <FormControl>
+                      <MultiSelect
+                        options={schemas.map((schema) => ({
+                          value: schema.id,
+                          label: parseJsonToTitle(schema.graph_schema || {}),
+                        }))}
+                        value={field.value || []}
+                        onValueChange={field.onChange}
+                        placeholder='Select graph schemas'
+                        className='z-50'
+                        modalPopover
+                      ></MultiSelect>
+                    </FormControl>
                     <FormDescription>
                       choose an schema enables more precise and domain-specific
                       knowledge representation.

@@ -4,7 +4,7 @@ export type EpisodeMethod = 'text' | 'json' | 'message';
 
 export type EpisodeParams = {
   method: EpisodeMethod;
-  schema_id?: string;
+  schema_id?: string[];
   schema_prompt?: string;
   // when method = text or message
   text?: string;
