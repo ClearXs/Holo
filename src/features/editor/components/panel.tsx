@@ -235,7 +235,7 @@ const Panel = React.forwardRef<
           <SheetContent
             data-sidebar='sidebar'
             data-mobile='true'
-            className=' bg-sidebar p-0 text-sidebar-foreground [&>button]:hidden'
+            className='p-0 text-sidebar-foreground [&>button]:hidden'
             side={side}
           >
             <div className='flex h-full w-full flex-col'>{children}</div>
@@ -286,7 +286,7 @@ const Panel = React.forwardRef<
         >
           <div
             data-sidebar='sidebar'
-            className='w-full flex flex-col bg-sidebar group-data-[variant=floating]:rounded-lg group-data-[variant=floating]:border group-data-[variant=floating]:border-sidebar-border group-data-[variant=floating]:shadow-sm'
+            className='w-full flex flex-col group-data-[variant=floating]:rounded-lg group-data-[variant=floating]:border group-data-[variant=floating]:border-sidebar-border group-data-[variant=floating]:shadow-sm'
           >
             {children}
           </div>

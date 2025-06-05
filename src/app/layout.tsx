@@ -2,6 +2,8 @@
 
 import { FontProvider } from '@/context/font-context';
 import { Toaster } from '@/components/ui/toaster';
+import { Toaster as SonnerToast } from '@/components/ui/sonner';
+
 import '@/index.css';
 
 export default function RootLayout({
@@ -14,6 +16,7 @@ export default function RootLayout({
       <body>
         <FontProvider>{children}</FontProvider>
         <Toaster />
+        <SonnerToast />
       </body>
     </html>
   );

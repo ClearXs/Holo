@@ -380,3 +380,6 @@ class EpisodeUpdate(TypedDict):
     name: str
     params: EpisodeParams | None = None
     description: str | None = None
+
+class Memo(BaseModel):
+    pass

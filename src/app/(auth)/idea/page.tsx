@@ -9,12 +9,13 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
-import EditorDialog from '@/features/editor/editor-dialog';
+import { useLayout } from '@/context/layout-context';
 import { IconPlus } from '@tabler/icons-react';
-import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 
 export default function Idea() {
-  const [open, setOpen] = useState<boolean>(false);
+  const layout = useLayout();
+  const router = useRouter();
 
   return (
     <>
@@ -29,7 +30,14 @@ export default function Idea() {
         <div className='bg-sidebar grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-4 p-4 auto-rows-min h-full'>
           {[...Array(6)].map((i) => {
             return (
-              <Card key={i} className='m-2' onClick={() => setOpen(true)}>
+              <Card
+                key={i}
+                className='m-2'
+                onClick={() => {
+                  layout.hide();
+                  router.push('/panel/1');
+                }}
+              >
                 <CardHeader>
                   <CardTitle>Create project</CardTitle>
                   <CardDescription>
@@ -43,7 +51,6 @@ export default function Idea() {
           })}
         </div>
       </div>
-      <EditorDialog open={open} onOpenChange={setOpen} />
     </>
   );
 }

@@ -4,7 +4,11 @@ import '@excalidraw/excalidraw/index.css';
 
 const ExcalidrawWrapper: React.FC = () => {
   return (
-    <Excalidraw>
+    <Excalidraw
+      onChange={(value) => {
+        console.log(value);
+      }}
+    >
       <MainMenu />
       <WelcomeScreen />
     </Excalidraw>

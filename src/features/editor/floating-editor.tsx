@@ -2,11 +2,10 @@ import { useState } from 'react';
 import { DocMode } from './type';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { EditorProvider } from '@/components/blocksuite/EditorProvider';
-import EditorContainer from '@/components/blocksuite/EditorContainer';
 import DraggableWrapper from '@/components/dragble-wrapper';
 import { ChevronDown, Maximize, Minimize } from 'lucide-react';
-import Excalidraw from './components/excalidraw';
+import GraphEditor from './components/graph';
+import BlockEditor from './components/block';
 
 type Props = {
   mode: DocMode;
@@ -45,14 +44,10 @@ export default function FloatingEditor({ mode }: Props) {
         </ScrollArea>
       </DraggableWrapper>
 
-      {mode === 'page' && (
-        <EditorProvider>
-          <EditorContainer />
-        </EditorProvider>
-      )}
+      {mode === 'page' && <BlockEditor />}
       {mode === 'canvas' && (
         <div className='flex-1 h-full'>
-          <Excalidraw />
+          <GraphEditor />
         </div>
       )}
     </>

@@ -1,6 +1,6 @@
 import dynamic from 'next/dynamic';
 
-const ExcalidrawWrapper = dynamic(
+const GraphEditor = dynamic(
   async () =>
     (await import('@/components/excalidraw/excalidraw-wrapper')).default,
   {
@@ -8,4 +8,4 @@ const ExcalidrawWrapper = dynamic(
   }
 );
 
-export default ExcalidrawWrapper;
+export default GraphEditor;
