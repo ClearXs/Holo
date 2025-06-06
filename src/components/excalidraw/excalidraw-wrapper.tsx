@@ -1,14 +1,13 @@
 import { Excalidraw, MainMenu, WelcomeScreen } from '@excalidraw/excalidraw';
 
 import '@excalidraw/excalidraw/index.css';
+import { ExcalidrawProps } from '@excalidraw/excalidraw/types';
 
-const ExcalidrawWrapper: React.FC = () => {
+type Props = ExcalidrawProps;
+
+const ExcalidrawWrapper: React.FC<Props> = (props: Props) => {
   return (
-    <Excalidraw
-      onChange={(value) => {
-        console.log(value);
-      }}
-    >
+    <Excalidraw {...props}>
       <MainMenu />
       <WelcomeScreen />
     </Excalidraw>

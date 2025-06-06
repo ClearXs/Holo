@@ -286,7 +286,7 @@ const Panel = React.forwardRef<
         >
           <div
             data-sidebar='sidebar'
-            className='w-full flex flex-col group-data-[variant=floating]:rounded-lg group-data-[variant=floating]:border group-data-[variant=floating]:border-sidebar-border group-data-[variant=floating]:shadow-sm'
+            className='w-full h-full flex flex-col group-data-[variant=floating]:rounded-lg group-data-[variant=floating]:border group-data-[variant=floating]:border-sidebar-border group-data-[variant=floating]:shadow-sm'
           >
             {children}
           </div>

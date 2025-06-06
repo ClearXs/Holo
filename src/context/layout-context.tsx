@@ -93,7 +93,7 @@ export const LayoutProvider = ({ children }: Props) => {
           </div>
         </SearchProvider>
       ) : (
-        children
+        <div className='h-[100dvh] w-full overflow-hidden'>{children}</div>
       )}
     </LayoutContext.Provider>
   );

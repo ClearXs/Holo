@@ -8,7 +8,7 @@ import {
   PanelLeft,
 } from 'lucide-react';
 import { GraphQL } from 'developer-icons';
-import { IconArrowLeft } from '@tabler/icons-react';
+import { IconArrowLeft, IconCards, IconRobot } from '@tabler/icons-react';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { DocLayout, DocMode } from './type';
 import FloatingEditor from './floating-editor';
@@ -24,13 +24,13 @@ export default function Editor({ onClose }: Props) {
   const [mode, setMode] = useState<DocMode>('page');
   const [layout, setLayout] = useState<DocLayout>('floating');
 
-  const [openAssistant, setOpenAssistant] = useState<boolean>(false);
+  const [openRightBar, setOpenRightBar] = useState<boolean>(false);
 
   return (
     <div className='flex flex-col h-full w-full relative'>
       <header className='flex flex-row items-center w-full z-10 px-2 py-1 bg-[hsl(var(--sidebar-background))]'>
         <div className='flex flex-row items-center gap-2'>
-          <span className='flex flex-row '>
+          <span className='flex flex-row'>
             <IconArrowLeft onClick={onClose} className='cursor-pointer' />
             xx idea
           </span>
@@ -62,10 +62,10 @@ export default function Editor({ onClose }: Props) {
           <div className='flex flex-row gap-1 w-full h-full'>
             <Separator orientation='vertical' />
             <ToggleGroup
-              value={openAssistant === true ? 'assistant' : ''}
+              value={openRightBar === true ? 'assistant' : ''}
               type='single'
               onValueChange={() => {
-                setOpenAssistant(!openAssistant);
+                setOpenRightBar(!openRightBar);
               }}
             >
               <ToggleGroupItem
@@ -80,14 +80,38 @@ export default function Editor({ onClose }: Props) {
         </div>
       </header>
 
-      <div className='flex flex-row items-center h-full w-full gap-1 bg-sidebar'>
+      <div className='flex flex-row items-center h-full w-full gap-2 bg-sidebar'>
         {layout === 'floating' && <FloatingEditor mode={mode} />}
         {layout === 'blocked' && <BlockedEditor mode={mode} />}
-        {openAssistant && (
+        {openRightBar && (
           <PanelProvider className='h-full'>
             <PanelRail direction='left' />
             <Panel side='right' className='h-full bg-background'>
-              123
+              <div className='flex flex-row w-full h-full'>
+                <div></div>
+                <ToggleGroup
+                  type='single'
+                  size='sm'
+                  className='ml-auto flex flex-col justify-start border-l-[1px] px-1'
+                >
+                  <ToggleGroupItem
+                    value='bold'
+                    aria-label='Toggle bold'
+                    className='flex flex-col items-center h-16 w-16'
+                  >
+                    <IconRobot />
+                    Question
+                  </ToggleGroupItem>
+                  <ToggleGroupItem
+                    value='italic'
+                    aria-label='Toggle italic'
+                    className='flex flex-col items-center h-16 w-16'
+                  >
+                    <IconCards />
+                    Card
+                  </ToggleGroupItem>
+                </ToggleGroup>
+              </div>
             </Panel>
           </PanelProvider>
         )}

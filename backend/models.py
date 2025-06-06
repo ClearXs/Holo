@@ -381,5 +381,9 @@ class EpisodeUpdate(TypedDict):
     params: EpisodeParams | None = None
     description: str | None = None
 
-class Memo(BaseModel):
-    pass
+class Memo(SQLModel):
+    name: str = Field(nullable=True)
+    content: str = Field(nullable=True)
+    create_at: int = Field(
+        default_factory=generate_datetime_now)
+    create_by: str = Field(nullable=True)
