@@ -61,3 +61,9 @@ class ThreadUpdate(BaseModel):
 
 class GraphSchemaExtractionRequest(BaseModel):
     extraction_prompt: str
+
+
+class ExtractionFileContent(BaseModel):
+    name: str
+    summary: str
+    content: str

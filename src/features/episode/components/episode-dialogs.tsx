@@ -15,6 +15,7 @@ export default function EpisodeDialogs() {
     selectRows,
     setSelectRows,
     refresh,
+    setCreationMethod,
   } = useEpisodeStore();
 
   const [loading, setLoading] = useState(false);
@@ -33,7 +34,7 @@ export default function EpisodeDialogs() {
         onOpenChange={() => setOpen(null)}
         onChoose={(method) => {
           setOpen('create');
-          setCurrentRow({ params: { method } });
+          setCreationMethod(method);
         }}
       />
 

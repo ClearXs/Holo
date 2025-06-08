@@ -1,21 +1,21 @@
-from typing import List
+from typing import List, Optional
 import uuid
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, BackgroundTasks, Request
 from sqlmodel import Session, select
 
 from backend.configure import Configure
 from backend.models import Episode
-from backend.see import create_event_source_generator
 from backend.server.types import R
 from backend.llm.graphify import Graphify, get_client
 
 from graphiti_core.search.search_config import SearchConfig
+from graphiti_core.search.search_config_recipes import NODE_HYBRID_SEARCH_RRF
 
 router = APIRouter(prefix="/graph", tags=["graph"])
 
 
 @router.get('/process')
-def process(request: Request, episode_id: str):
+async def process(request: Request, episode_id: str, background_tasks: BackgroundTasks):
     with Session(Configure.database.engine) as session:
         stmt = select(Episode).where(Episode.id == uuid.UUID(episode_id))
         episode = session.exec(stmt).one()
@@ -23,15 +23,21 @@ def process(request: Request, episode_id: str):
             return R(code=404, msg="Episode not found", data=False)
 
         graphify = Graphify(episode=episode)
-    return create_event_source_generator(request=request, gen=graphify.do_graph_gen())
+
+    background_tasks.add_task(graphify.do_graph)
+    return R(code=200, msg="Graph processing started", data=True)
 
 
-@router.get('/search')
-async def search(knowledge_ids: List[str], query: str, config: SearchConfig = SearchConfig(limit=3)):
+@router.post('/search')
+async def search(query: str, knowledge_ids: List[str], config: Optional[SearchConfig] = None):
 
     model = Configure.config.model
     embeddings_model = Configure.config.embeddings_model
     rerank_model = Configure.config.rerank_model
+
+    if config is None:
+        config = NODE_HYBRID_SEARCH_RRF.model_copy(deep=True)
+        config.limit = 3
 
     client = get_client(
         model_name=model, embeddings_model_name=embeddings_model, rerank_model_name=rerank_model)
@@ -40,10 +46,10 @@ async def search(knowledge_ids: List[str], query: str, config: SearchConfig = Se
     return R(data=results, code=200, msg="success")
 
 
-@router.get('/graph')
+@router.post('/graph')
 async def graph(knowledge_ids: List[str]):
     with Session(Configure.database.engine) as session:
-        stmt = select(Episode).where(Episode.id.in_(
+        stmt = select(Episode).where(Episode.knowledge_id.in_(
             [uuid.UUID(kid) for kid in knowledge_ids]))
         episodes = session.exec(stmt).all()
         if not episodes:
@@ -57,5 +63,5 @@ async def graph(knowledge_ids: List[str]):
             model_name=model, embeddings_model_name=embeddings_model, rerank_model_name=rerank_model)
 
         results = await client.get_nodes_and_edges_by_episode(
-            episode_uuids=[ep.id for ep in episodes])
+            episode_uuids=[ep.graphiti_episode_uuid for ep in episodes if ep.graphiti_episode_uuid is not None])
         return R(code=200, msg="success", data=results)

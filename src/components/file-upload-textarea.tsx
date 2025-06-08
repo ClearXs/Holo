@@ -30,21 +30,7 @@ export const FileUploadTextarea = ({
     const reader = new FileReader();
     reader.onload = (e) => {
       const content = e.target?.result as string;
-
-      // If textarea has content, ask user whether to replace or append
-      if (value.trim()) {
-        const shouldReplace = window.confirm(
-          'The text box already contains content. Do you want to replace the existing content?\nClick "OK" to replace, click "Cancel" to append to the end.'
-        );
-
-        if (shouldReplace) {
-          onChange(content);
-        } else {
-          onChange(value + '\n\n' + content);
-        }
-      } else {
-        onChange(content);
-      }
+      onChange(content);
 
       toast({
         title: 'File parsed successfully',
@@ -69,12 +55,12 @@ export const FileUploadTextarea = ({
     if (!files || files.length === 0) return;
 
     const file = files[0];
-    const maxSize = 10 * 1024 * 1024; // 10MB
+    const maxSize = 50 * 1024 * 1024;
 
     // File size check
     if (file.size > maxSize) {
       toast({
-        title: 'File is too large, please select a file smaller than 10MB',
+        title: 'File is too large, please select a file smaller than 50MB',
         variant: 'destructive',
       });
       return;
@@ -91,14 +77,14 @@ export const FileUploadTextarea = ({
       '.json',
       '.csv',
       '.doc',
-      'docx',
+      '.docx',
       '.ppt',
       '.pptx',
       '.pdf',
       '.markdown',
       '.png',
-      'jpeg',
-      'jpg',
+      '.jpeg',
+      '.jpg',
     ];
 
     const isSupported = supportedTypes.some(
@@ -121,23 +107,13 @@ export const FileUploadTextarea = ({
 
       onHandleFile(file)
         .then((content) => {
-          if (value.trim()) {
-            const shouldReplace = window.confirm(
-              'The text box already contains content. Do you want to replace the existing content?\nClick "OK" to replace, click "Cancel" to append to the end.'
-            );
-
-            if (shouldReplace) {
-              onChange(content);
-            } else {
-              onChange(value + '\n\n' + content);
-            }
-          } else {
-            onChange(content);
-          }
-
+          onChange(content);
+        })
+        .catch((error) => {
           toast({
-            title: 'File parsed successfully',
-            description: `${content.length} characters`,
+            title: 'File parsing failed',
+            description: error,
+            variant: 'destructive',
           });
         })
         .finally(() => setIsUploading(false));
@@ -239,12 +215,6 @@ export const FileUploadTextarea = ({
           Parsing file...
         </div>
       )}
-
-      {/* File format hint */}
-      <div className='mt-2 text-xs text-gray-500'>
-        Supports drag & drop upload or click 📎 button to select files (txt, md,
-        json, csv, max 10MB)
-      </div>
     </div>
   );
 };

@@ -37,6 +37,7 @@ import {
   CodeBlockContent,
   CodeBlockItem,
 } from '@/components/ui/kibo-ui/code-block';
+import { ScrollArea } from '@/components/ui/scroll-area';
 
 const formSchema = z.object({
   json_schema: z.string(),
@@ -103,16 +104,14 @@ export default function ImportJsonSchemaDialog({
                 <FormItem className='mb-2 space-y-1'>
                   <FormLabel>JSON Schema</FormLabel>
                   <FormControl>
-                    {/* <Textarea
-                      {...field}
-                      placeholder='Enter a prompt'
-                      onChange={(e) => field.onChange(e.target.value)}
-                      value={field.value}
-                      style={{ height: '200px' }}
-                    /> */}
                     <CodeBlock
+                      className='max-h-96 overflow-auto'
                       data={[
-                        { language: 'json', code: field.value, filename: '' },
+                        {
+                          language: 'json',
+                          code: field.value,
+                          filename: '',
+                        },
                       ]}
                       defaultValue={'json'}
                     >

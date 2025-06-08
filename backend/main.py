@@ -58,4 +58,4 @@ def exception_handler(request, exc):
 if __name__ == '__main__':
     init_configure()
 
-    uvicorn.run(app, host="0.0.0.0", port=4000)
+    uvicorn.run(app, host="0.0.0.0", port=4000, loop='asyncio')

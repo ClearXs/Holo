@@ -32,6 +32,8 @@ const databaseFormSchema = z.object({
   recognition_audio_prompt: z.string().optional(),
   qa_text_prompt: z.string().optional(),
   extraction_json_schema_prompt: z.string().optional(),
+  json_schema_to_json_prompt: z.string().optional(),
+  document_summary_prompt: z.string().optional(),
 });
 
 type DatabaseFormValues = z.infer<typeof databaseFormSchema>;
@@ -52,6 +54,9 @@ export default function SettingsPrompts({
       qa_text_prompt: config?.prompts?.qa_text_prompt || '',
       extraction_json_schema_prompt:
         config?.prompts?.extraction_json_schema_prompt || '',
+      json_schema_to_json_prompt:
+        config?.prompts?.json_schema_to_json_prompt || '',
+      document_summary_prompt: config?.prompts?.document_summary_prompt || '',
     },
     mode: 'onChange',
   });
@@ -67,6 +72,8 @@ export default function SettingsPrompts({
         recognition_audio_prompt: data.recognition_audio_prompt!,
         qa_text_prompt: data.qa_text_prompt!,
         extraction_json_schema_prompt: data.extraction_json_schema_prompt!,
+        json_schema_to_json_prompt: data.json_schema_to_json_prompt!,
+        document_summary_prompt: data.document_summary_prompt!,
       },
     };
     updateConfig(newConfig);
@@ -221,6 +228,47 @@ export default function SettingsPrompts({
                   <FormDescription>
                     prompt that guides the system in extracting data into a JSON
                     schema.
+                  </FormDescription>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name='json_schema_to_json_prompt'
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>JSON Schema to JSON Prompt</FormLabel>
+                  <FormControl>
+                    <Textarea
+                      placeholder='Enter JSON schema to JSON prompt'
+                      {...field}
+                      style={{ height: '200px' }}
+                    />
+                  </FormControl>
+                  <FormDescription>
+                    prompt that guides the system in converting a JSON schema
+                    into a JSON object.
+                  </FormDescription>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name='document_summary_prompt'
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Document Summary Prompt</FormLabel>
+                  <FormControl>
+                    <Textarea
+                      placeholder='Enter document summary prompt'
+                      {...field}
+                      style={{ height: '200px' }}
+                    />
+                  </FormControl>
+                  <FormDescription>
+                    prompt that guides the system in summarizing a document.
                   </FormDescription>
                   <FormMessage />
                 </FormItem>

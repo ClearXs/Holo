@@ -5,7 +5,7 @@ from sqlmodel import Session, col, func, select
 
 from backend.configure import Configure
 from backend.llm.graphify import extraction_json_schema
-from backend.models import GraphSchema, GraphSchemaUpdate
+from backend.models import GraphSchema, GraphSchemaUpdate, Knowledge
 from backend.server.types import R, Filter, Page, Sort
 
 
@@ -112,5 +112,11 @@ def multi_delete(graph_schema_ids: List[str]):
 
 @router.post('/to_json_schema', response_model=R[dict])
 async def to_json_schema(knowledge_id: str, extraction_prompt: str = Form(...), files: List[UploadFile] = []):
-    json_schema = await extraction_json_schema(knowledge_id, extraction_prompt, files)
-    return R(code=200, msg="success", data=json_schema)
+    with Session(Configure.database.engine) as session:
+        stmt = select(Knowledge).where(Knowledge.id == uuid.UUID(knowledge_id))
+        knowledge = session.exec(stmt).one()
+        settings = knowledge.settings
+        model = settings.get(
+            'model', 'gpt-4o') if settings else Configure.config.llm
+        json_schema = await extraction_json_schema(model, extraction_prompt, files)
+        return R(code=200, msg="success", data=json_schema)

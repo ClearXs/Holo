@@ -1,19 +1,17 @@
+import asyncio
 from datetime import datetime
 import json
-import pathlib
-import shutil
 from typing import Any, AsyncGenerator, Dict, List, Optional, Tuple, Type
 import uuid
 
 from fastapi import UploadFile
 from graphiti_core import Graphiti
 from pydantic import BaseModel, EmailStr, create_model
-from sqlmodel import Session, col, select
+from sqlmodel import Session, select
 from backend.configure import Configure
-from backend.llm.util import get_llm, get_model, get_models, is_document
-from backend.models import Episode, GraphSchema, Knowledge
+from backend.llm.util import get_model_key, get_model_keys, read_upload_file_content
+from backend.models import Episode, GraphSchema
 
-from llama_index.core import SimpleDirectoryReader
 from llama_index.core.base.llms.types import ChatMessage, MessageRole
 
 from graphiti_core.cross_encoder import OpenAIRerankerClient
@@ -32,7 +30,7 @@ class EpisodeEntity(BaseModel):
     source: EpisodeType
     group_id: str
     uuid: str
-    entity_types: Dict[str, BaseModel]
+    entity_types: Optional[Dict[str, BaseModel]] = None
 
 
 class Graphify:
@@ -49,24 +47,32 @@ class Graphify:
         try:
             params = self.episode.params
             client = get_client(
-                model=params.model, embeddings_model=params.embeddings_model, rerank_model=params.rerank_model)
+                model_name=params['model'], embeddings_model_name=params['embeddings_model'], rerank_model_name=params['rerank_model'])
             entity = self._build_entity()
-            client.add_episode(name=entity.name,
-                               episode_body=entity.episode_body,
-                               source_description=entity.source_description,
-                               reference_time=entity.reference_time,
-                               source=entity.source,
-                               group_id=entity.group_id,
-                               uuid=entity.uuid,
-                               entity_types=entity.entity_types)
+
+            try:
+                await client.remove_episode(episode_uuid=entity.uuid)
+            except Exception as e:
+                pass
+
+            r = await client.add_episode(name=entity.name,
+                                         episode_body=entity.episode_body,
+                                         source_description=entity.source_description,
+                                         reference_time=entity.reference_time,
+                                         source=entity.source,
+                                         group_id=entity.group_id,
+                                         #  entity_types=entity.entity_types
+                                         )
+            graphiti_episode_uuid = r.episode.uuid
+            self._update_episode_success(
+                graphiti_episode_uuid=graphiti_episode_uuid)
+
         except Exception as e:
             self._update_episode_error(e)
-            return
+            raise e
         finally:
             if client is not None:
                 await client.close()
-
-        self._update_episode_success()
 
     async def do_graph_gen(self) -> AsyncGenerator[GenEvent, None]:
         yield GenEvent.START()
@@ -95,27 +101,36 @@ class Graphify:
                 return
 
             try:
-                client.remove_episode(uuid=entity.id)
+                await client.remove_episode(episode_uuid=entity.uuid)
             except Exception as e:
-                pass
+                yield GenEvent.ERROR(str(e))
 
             yield GenEvent.MESSAGE("Adding entity for episode...")
-            client.add_episode(name=entity.name,
-                               episode_body=entity.episode_body,
-                               source_description=entity.source_description,
-                               reference_time=entity.reference_time,
-                               source=entity.source,
-                               group_id=entity.group_id,
-                               uuid=entity.uuid,
-                               entity_types=entity.entity_types)
+            r = await client.add_episode(name=entity.name,
+                                         episode_body=entity.episode_body,
+                                         source_description=entity.source_description,
+                                         reference_time=entity.reference_time,
+                                         source=entity.source,
+                                         group_id=entity.group_id,
+                                         uuid=entity.uuid,
+                                         #    entity_types=entity.entity_types
+                                         )
+            yield GenEvent.MESSAGE(f"Entity added with response: {json.dumps(r)}")
         except Exception as e:
             self._update_episode_error(e)
+            yield GenEvent.ERROR(str(e))
             return
         finally:
             if client is not None:
                 await client.close()
 
         self._update_episode_success()
+
+    async def remove(self):
+        params = self.episode.params
+        client = get_client(
+            model_name=params['model'], embeddings_model_name=params['embeddings_model'], rerank_model_name=params['rerank_model'])
+        await client.remove_episode(episode_uuid=self.episode.graphiti_episode_uuid)
 
     def _prepose_check(self) -> Exception | None:
         if self.episode.knowledge_id is None:
@@ -148,170 +163,88 @@ class Graphify:
             session.add(db_episode)
             session.commit()
 
-    def _update_episode_success(self):
+    def _update_episode_success(self, graphiti_episode_uuid: str | None = None):
         with Session(Configure.database.engine) as session:
             stmt = select(Episode).where(Episode.id == self.episode.id)
             db_episode = session.exec(stmt).first()
             db_episode.status = 'success'
+            db_episode.graphiti_episode_uuid = graphiti_episode_uuid
             session.add(db_episode)
             session.commit()
 
-    def _build_graph_json_schema(self) -> List[Dict[str, Any]]:
+    def _build_graph_json_schema(self) -> Dict[str, Any] | None:
         params = self.episode.params
-        schema_id = params.schema_id
-        graph_schema: List[Dict[str, Any]] = []
-
+        schema_id = params['schema_id']
         # if ahead of select graph schema
         if schema_id is not None:
             with Session(Configure.database.engine) as session:
-                stmt = select(GraphSchema).where(
-                    col(GraphSchema.id).in_(schema_id))
-                db_schema_list = session.exec(stmt).all()
-                for db_schema in db_schema_list:
-                    if db_schema is not None:
-                        graph_schema.append(db_schema)
+                stmt = select(GraphSchema).where(GraphSchema.id == schema_id)
+                db_schema = session.exec(stmt).first()
+                if db_schema is not None:
+                    return db_schema.graph_schema
 
-        if len(graph_schema) > 0:
-            return graph_schema
-
-        # adopt llm extraction episode schema type
-        extraction_json_schema_prompt = Configure.config.prompts.extraction_json_schema_prompt
-
-        llm = get_llm(params.model)
-        content = params.json if params.method == 'json' else params.text
-        res = llm.chat([ChatMessage(role=MessageRole.SYSTEM, content=extraction_json_schema_prompt),
-                        ChatMessage(role=MessageRole.USER, content=content)])
-        content = res.message.content
-        content = content.replace('```json', '')
-        content = content.replace('```', '')
-        return [json.loads(content)]
+        return None
 
     def _json_schema_transform_pydantic(self) -> Dict[str, BaseModel]:
         json_schema = self._build_graph_json_schema()
-        pydantic_models = {}
+        pydantic_models: Dict[str, BaseModel] = {}
 
-        for schema in json_schema.get("definitions", {}).values():
-            model = Graphify.json_schema_to_pydantic(schema)
-            pydantic_models[schema.get("title", "DynamicModel")] = model
+        if json_schema is None:
+            return pydantic_models
+
+        json_content = self.episode.params.get('json', '{}')
+
+        model_class = json_schema_to_pydantic(json_schema)
+        try:
+            model = model_class.model_validate_json(json_content)
+        except Exception as e:
+            model = model_class()
+
+        pydantic_models[json_schema.get("title", "DynamicModel")] = model
 
         return pydantic_models
 
     def _build_entity(self):
         params = self.episode.params
+        method = params['method']
+        body = params['text'] if method == 'text' or method == 'message' else params['json']
         entity = EpisodeEntity(
             name=self.episode.name,
-            episode_body=self.episode.body,
+            episode_body=body,
             source_description=self.episode.description,
             reference_time=datetime.now(),
-            source=params['method'],
-            group_id=self.episode.knowledge_id,
+            source=method,
+            group_id=str(self.episode.knowledge_id),
             uuid=str(self.episode.id),
-            entity_types=self._json_schema_transform_pydantic()
+            # entity_types=self._json_schema_transform_pydantic(
+            # ) if params['method'] == 'json' else None
         )
         return entity
 
-    @staticmethod
-    def json_schema_to_pydantic(json_schema: Dict[str, Any], name: str = None) -> Type[BaseModel]:
-        if name is None:
-            name = json_schema.get("title", "DynamicModel")
 
-        properties = json_schema.get("properties", {})
-        required = set(json_schema.get("required", []))
-        fields = {}
+async def extraction_json_schema(model: str, extraction_prompt: str, files: List[UploadFile]):
+    file_content = await read_upload_file_content(files=files)
 
-        for field_name, field_schema in properties.items():
-            field_type, _ = Graphify.resolve_type(field_schema)
-            default = field_schema.get("default", ...)
-            if field_name not in required:
-                field_type = Optional[field_type]
-                default = field_schema.get("default", None)
-            fields[field_name] = (field_type, default)
+    llm = get_model_key(model).getLLM()
 
-        return create_model(name, **fields)
+    if llm is None:
+        raise ValueError("LLM client is not initialized.")
 
-    @staticmethod
-    def resolve_type(field: dict) -> Tuple[Any, bool]:
-        """
-        Return the Python type and whether the field is optional.
-        """
-        format_ = field.get("format")
-        json_type = field.get("type")
+    res = llm.chat([ChatMessage(role=MessageRole.SYSTEM, content=extraction_prompt),
+                    ChatMessage(role=MessageRole.USER, content=file_content)])
+    content = res.message.content
+    content = content.replace('```json', '')
+    content = content.replace('```', '')
 
-        if format_ == "email":
-            return EmailStr, True
-        if format_ == "date-time":
-            return datetime, True
-
-        if json_type == "string":
-            return str, True
-        if json_type == "integer":
-            return int, True
-        if json_type == "number":
-            return float, True
-        if json_type == "boolean":
-            return bool, True
-        if json_type == "array":
-            item_type, _ = Graphify.resolve_type(field.get("items", {}))
-            return List[item_type], True
-        if json_type == "object":
-            nested_model = Graphify.json_schema_to_pydantic(field)
-            return nested_model, True
-
-        return Any, True
-
-
-async def extraction_json_schema(knowledge_id: str, extraction_prompt: str, files: List[UploadFile]):
-    # read files
-    for temp_file in files:
-        if is_document(temp_file.filename):
-            temp_path = await _write_temp_file(temp_file)
-
-    documents = SimpleDirectoryReader(temp_path.parent).load_data()
-
-    # remove temp files
-    shutil.rmtree(temp_path.parent, ignore_errors=True)
-
-    file_content = "".join([doc.get_content() for doc in documents])
-
-    with Session(Configure.database.engine) as session:
-        stmt = select(Knowledge).where(Knowledge.id == uuid.UUID(knowledge_id))
-        knowledge = session.exec(stmt).one()
-        settings = knowledge.settings
-        model = settings.get(
-            'model', 'gpt-4o') if settings else Configure.config.llm
-
-        llm = get_model(model=model)
-
-        res = llm.chat([ChatMessage(role=MessageRole.SYSTEM, content=extraction_prompt),
-                        ChatMessage(role=MessageRole.USER, content=file_content)])
-        content = res.message.content
-        content = content.replace('```json', '')
-        content = content.replace('```', '')
-
-        return json.loads(content)
-
-
-async def _write_temp_file(file: UploadFile):
-    today = datetime.now()
-    format_today = today.strftime("%Y-%m-%d")
-
-    base_dir = pathlib.Path(Configure.data_dir).joinpath(
-        "temp").joinpath(format_today)
-    if base_dir.exists() is False:
-        base_dir.mkdir(parents=True, exist_ok=True)
-
-    file_path = base_dir.joinpath(file.filename)
-    data = await file.read()
-    with open(file_path, "wb") as f:
-        f.write(data)
-    return file_path.absolute()
+    return json.loads(content)
 
 
 def get_client(model_name: str, embeddings_model_name: str, rerank_model_name: Optional[str] = None) -> Graphiti:
-    models = get_models([model_name, embeddings_model_name, rerank_model_name])
-    model = models.get(model_name)
-    embeddings_model = models.get(embeddings_model_name)
-    rerank_model = models.get(rerank_model_name)
+    model_keys = get_model_keys(
+        [model_name, embeddings_model_name, rerank_model_name])
+    model = model_keys.get(model_name)
+    embeddings_model = model_keys.get(embeddings_model_name)
+    rerank_model = model_keys.get(rerank_model_name)
 
     if model is None or embeddings_model is None:
         raise ValueError("model and embedding_model must be not null")
@@ -334,3 +267,52 @@ def get_client(model_name: str, embeddings_model_name: str, rerank_model_name: O
 
     return Graphiti(neo4j_url, neo4j_user, neo4j_password, llm_client=llm_client, embedder=embedding_client,
                     cross_encoder=rerank_client)
+
+
+def json_schema_to_pydantic(json_schema: Dict[str, Any], name: str = None) -> Type[BaseModel]:
+    if name is None:
+        name = json_schema.get("title", "DynamicModel")
+
+    properties = json_schema.get("properties", {})
+    required = set(json_schema.get("required", []))
+    fields = {}
+
+    for field_name, field_schema in properties.items():
+        field_type, _ = resolve_type(field_schema)
+        default = field_schema.get("default", ...)
+        if field_name not in required:
+            field_type = Optional[field_type]
+            default = field_schema.get("default", None)
+        fields[field_name] = (field_type, default)
+
+    return create_model(name, **fields)
+
+
+def resolve_type(field: dict) -> Tuple[Any, bool]:
+    """
+    Return the Python type and whether the field is optional.
+    """
+    format_ = field.get("format")
+    json_type = field.get("type")
+
+    if format_ == "email":
+        return EmailStr, True
+    if format_ == "date-time":
+        return datetime, True
+
+    if json_type == "string":
+        return str, True
+    if json_type == "integer":
+        return int, True
+    if json_type == "number":
+        return float, True
+    if json_type == "boolean":
+        return bool, True
+    if json_type == "array":
+        item_type, _ = resolve_type(field.get("items", {}))
+        return List[item_type], True
+    if json_type == "object":
+        nested_model = json_schema_to_pydantic(field)
+        return nested_model, True
+
+    return Any, True

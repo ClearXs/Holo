@@ -33,6 +33,8 @@ export interface Prompts {
   recognition_audio_prompt: string;
   qa_text_prompt: string;
   extraction_json_schema_prompt: string;
+  json_schema_to_json_prompt: string;
+  document_summary_prompt: string;
 }
 
 export interface Config {

@@ -4,8 +4,7 @@ export type EpisodeMethod = 'text' | 'json' | 'message';
 
 export type EpisodeParams = {
   method: EpisodeMethod;
-  schema_id?: string[];
-  schema_prompt?: string;
+  schema_id?: string;
   // when method = text or message
   text?: string;
   // when method = json
@@ -40,6 +39,12 @@ export type EpisodeUpdate = {
   knowledge_id: string;
   params: EpisodeParams;
   description?: string;
+};
+
+export type ExtractionFileContent = {
+  name: string;
+  summary: string;
+  content: string;
 };
 
 const useEpisodeApi = () => {
@@ -104,6 +109,33 @@ const useEpisodeApi = () => {
     }).then((res) => res.json());
   };
 
+  const extractFileContent = (
+    files: File[],
+    episode_params?: EpisodeParams
+  ): Promise<R<ExtractionFileContent>> => {
+    const formData = new FormData();
+    files.forEach((file) => {
+      formData.append('files', file);
+    });
+    formData.append(
+      'episode_params',
+      (episode_params && JSON.stringify(episode_params)) || ''
+    );
+
+    return fetch(`/backend/episode/extract_file_content`, {
+      method: 'POST',
+      body: formData,
+    }).then((res) => res.json());
+  };
+
+  const process = async (episode_id: string) => {
+    const response = await fetch(`/backend/episode/process?id=${episode_id}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+    });
+    return response.json();
+  };
+
   return {
     save,
     update,
@@ -111,6 +143,8 @@ const useEpisodeApi = () => {
     list,
     deleted,
     multiDeleted,
+    extractFileContent,
+    process,
   };
 };
 

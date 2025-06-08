@@ -60,6 +60,8 @@ class Prompts:
     recognition_audio_prompt: str
     qa_text_prompt: str
     extraction_json_schema_prompt: str
+    json_schema_to_json_prompt: str
+    document_summary_prompt: str
 
 
 @dataclass

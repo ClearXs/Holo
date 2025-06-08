@@ -79,8 +79,7 @@ class EpisodeParams(BaseModel):
     text: Optional[str] = None
     # when method = json
     json: Optional[str] = None
-    schema_id: Optional[List[str]] = None
-    schema_prompt: Optional[str] = None
+    schema_id: Optional[str] = None
     model: str
     embeddings_model: str
     rerank_model: Optional[str] = None
@@ -366,6 +365,7 @@ class EpisodeBase(SQLModel):
     description: str = Field(nullable=True)
     status: str = Field(default='pending')
     err_message: str = Field(nullable=True)
+    graphiti_episode_uuid: str = Field(nullable=True)
     create_at: int = Field(
         default_factory=generate_datetime_now)
     create_by: str = Field(nullable=True)
@@ -380,6 +380,7 @@ class EpisodeUpdate(TypedDict):
     name: str
     params: EpisodeParams | None = None
     description: str | None = None
+
 
 class Memo(SQLModel):
     name: str = Field(nullable=True)

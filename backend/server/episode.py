@@ -1,12 +1,17 @@
+import json
 from typing import List, Optional
 import uuid
-from fastapi import APIRouter, UploadFile
+from fastapi import APIRouter, Form, UploadFile
 from sqlmodel import Session, col, func, select
 
 from backend.configure import Configure
-from backend.models import Episode, EpisodeParams, EpisodeUpdate
-from backend.server.types import R, Filter, Page, Sort
+from backend.llm.graphify import Graphify
+from backend.llm.util import get_model_key, read_document_summary, read_upload_file_content
+from backend.models import Episode, EpisodeParams, EpisodeUpdate, GraphSchema, Knowledge
+from backend.server.types import R, ExtractionFileContent, Filter, Page, Sort
 
+from llama_index.core.prompts import RichPromptTemplate
+from llama_index.core.base.llms.types import ChatMessage, MessageRole
 
 router = APIRouter(prefix="/episode", tags=["episode"])
 
@@ -93,26 +98,77 @@ async def get_episode_list(
 async def delete_episode(id: str):
     with Session(Configure.database.engine) as session:
         stmt = select(Episode).where(Episode.id == uuid.UUID(id))
-        db_graph_schema = session.exec(stmt).one()
-        session.delete(db_graph_schema)
-        session.commit()
+        db_episode = session.exec(stmt).one()
+        if db_episode is not None:
+            await _association_remove_episode(db_episode)
+            session.delete(db_episode)
+            session.commit()
     return R(code=200, msg="success", data=True)
 
 
 @router.delete('/multi_delete', response_model=R[bool])
-def multi_delete(episode_ids: List[str]):
+async def multi_delete(episode_ids: List[str]):
     with Session(Configure.database.engine) as session:
         stmt = select(Episode).where(
             col(Episode.id).in_(episode_ids))
-        db_graph_schemas = session.exec(stmt).all()
-        for db_graph_schema in db_graph_schemas:
-            session.delete(db_graph_schema)
+        db_episodes = session.exec(stmt).all()
+        for db_episode in db_episodes:
+            await _association_remove_episode(db_episode)
+            session.delete(db_episode)
             session.commit()
 
     return R(code=200, msg="success", data=True)
 
 
-@router.post('/extract_file_content')
-def extract_file_content(files: List[UploadFile], episode_params: EpisodeParams):
+@router.post('/extract_file_content', response_model=R[ExtractionFileContent])
+async def extract_file_content(files: List[UploadFile], episode_params: str = Form(...)):
 
-    pass
+    try:
+        params: EpisodeParams = json.loads(episode_params)
+    except json.JSONDecodeError:
+        return R(code=400, msg="Invalid JSON format for episode_params", data=None)
+    model = params['model']
+    method = params['method']
+
+    # first read upload file content
+    text = await read_upload_file_content(files)
+    # then read file summary
+    summary = await read_document_summary(model, text)
+
+    if method == 'text' or method == 'message':
+        result = ExtractionFileContent(
+            name=files[0].filename, summary=summary, content=text)
+        return R(code=200, msg="success", data=result)
+
+    llm = get_model_key(model).getLLM()
+
+    if llm is None:
+        return R(code=500, msg="LLM model not found", data=None)
+
+    schema_id = params.get('schema_id', None)
+    if schema_id is not None:
+        with Session(Configure.database.engine) as session:
+            stmt = select(GraphSchema).where(
+                GraphSchema.id == uuid.UUID(schema_id))
+            schema = session.exec(stmt).one()
+            graph_schema = schema.graph_schema
+
+    json_schema_to_json_prompt = Configure.config.prompts.json_schema_to_json_prompt
+    system_content = RichPromptTemplate(
+        Configure.config.prompts.json_schema_to_json_prompt).format('json_schema', graph_schema) if schema_id is not None else json_schema_to_json_prompt
+
+    res = llm.chat([ChatMessage(role=MessageRole.SYSTEM, content=system_content),
+                    ChatMessage(role=MessageRole.USER, content=text)])
+
+    content = res.message.content
+    content = content.replace('```json', '')
+    content = content.replace('```', '')
+
+    result = ExtractionFileContent(
+        name=files[0].filename, summary=summary, content=content)
+    return R(code=200, msg="success", data=result)
+
+
+async def _association_remove_episode(episode: Episode):
+    if episode.graphiti_episode_uuid is not None:
+        await Graphify(episode).remove()

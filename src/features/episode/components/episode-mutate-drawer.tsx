@@ -23,8 +23,8 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet';
 import useEpisodeApi, { Episode, EpisodeParams } from '@/services/episode';
-import { useEffect, useState } from 'react';
-import { ChevronDown, Loader2, Save } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { ChevronDown, Loader2, Paperclip, Save } from 'lucide-react';
 import R from '@/services/type';
 import useEpisodeStore from '../store';
 import { Textarea } from '@/components/ui/textarea';
@@ -39,7 +39,6 @@ import {
 import useGraphSchemaApi, { GraphSchema } from '@/services/graph-schema';
 import useKnowledgeStore from '@/store/knowledge';
 import { parseJsonToTitle } from '@/features/graph-schema/json-schema';
-import useConfigStore from '@/store/config';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import {
   Popover,
@@ -47,8 +46,6 @@ import {
   PopoverTrigger,
 } from '@/components/ui/popover';
 import ModelsCommand from '@/features/models/components/model-command';
-import { FileUploadTextarea } from '@/components/file-upload-textarea';
-import { MultiSelect } from '@/components/multi-select';
 
 interface Props {
   open: boolean;
@@ -60,8 +57,7 @@ const formSchema = z.object({
   name: z.string().min(1, 'Name is required.'),
   description: z.string().optional(),
   method: z.enum(['text', 'message', 'json']),
-  schema_id: z.array(z.string()).optional(),
-  schema_prompt: z.string().optional(),
+  schema_id: z.string().optional(),
   text: z.string().optional(),
   json: z.string().optional(),
   model: z.string(),
@@ -88,7 +84,6 @@ export default function EpisodeMutateDrawer({
   const [loading, setLoading] = useState(false);
   const [schemas, setSchemas] = useState<GraphSchema[]>([]);
 
-  const config = useConfigStore((state) => state.config);
   const isUpdate = !!currentRow;
   const { knowledgeId } = useEpisodeStore();
 
@@ -97,7 +92,7 @@ export default function EpisodeMutateDrawer({
     values: {
       name: currentRow?.name || '',
       description: currentRow?.description || '',
-      method: currentRow?.params.method || 'text',
+      method: currentRow?.params.method || episodeStore.creationMethod,
       text: currentRow?.params.text || '',
       json: currentRow?.params.json || '',
       model: currentRow?.params.model || knowledge?.settings.model || '',
@@ -110,11 +105,101 @@ export default function EpisodeMutateDrawer({
         knowledge?.settings.rerank_model ||
         '',
       schema_id: currentRow?.params.schema_id,
-      schema_prompt:
-        currentRow?.params.schema_prompt ||
-        config?.prompts.extraction_json_schema_prompt,
     },
   });
+
+  const [isUploadingFile, setIsUploadingFile] = useState<boolean>(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const handleUploadClick = () => {
+    if (fileInputRef.current) {
+      fileInputRef.current.click();
+    }
+  };
+
+  const handleFileSelect = async (files: FileList | null) => {
+    if (!files || files.length === 0) return;
+
+    const file = files[0];
+    const maxSize = 50 * 1024 * 1024;
+    // File size check
+    if (file.size > maxSize) {
+      toast({
+        title: 'File is too large, please select a file smaller than 50MB',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    // Supported file types
+    const supportedTypes = [
+      'text/plain',
+      'text/markdown',
+      'application/json',
+      'text/csv',
+      '.txt',
+      '.md',
+      '.json',
+      '.csv',
+      '.doc',
+      '.docx',
+      '.ppt',
+      '.pptx',
+      '.pdf',
+      '.markdown',
+      '.png',
+      '.jpeg',
+      '.jpg',
+    ];
+
+    const isSupported = supportedTypes.some(
+      (type) =>
+        file.type === type ||
+        file.name.toLowerCase().endsWith(type.startsWith('.') ? type : '')
+    );
+
+    if (!isSupported) {
+      toast({
+        title: 'Unsupported file type',
+        variant: 'destructive',
+        description: 'Please select a txt, md, json or csv file.',
+      });
+      return;
+    }
+
+    setIsUploadingFile(true);
+
+    const data = form.getValues();
+
+    const params: EpisodeParams = {
+      method: data.method,
+      schema_id: data.schema_id,
+      model: data.model,
+      embeddings_model: data.embeddings_model,
+      rerank_model: data.rerank_model || null,
+      text: data.text,
+      json: data.json,
+    };
+    const res = await episodeApi.extractFileContent([file], params);
+
+    if (res.code === 200 && res.data) {
+      form.setValue('name', res.data.name);
+      form.setValue('description', res.data.summary);
+      if (data.method === 'text' || data.method === 'message') {
+        form.setValue('text', res.data.content, { shouldDirty: true });
+      } else if (data.method === 'json') {
+        form.setValue('json', res.data.content, { shouldDirty: true });
+      }
+    } else {
+      toast({
+        title: 'File parsing failed',
+        description: res.msg,
+        variant: 'destructive',
+      });
+    }
+
+    setIsUploadingFile(false);
+  };
 
   const onSubmit = (data: EpisodeForm) => {
     setLoading(true);
@@ -123,7 +208,6 @@ export default function EpisodeMutateDrawer({
     const params: EpisodeParams = {
       method: data.method,
       schema_id: data.schema_id,
-      schema_prompt: data.schema_prompt,
       model: data.model,
       embeddings_model: data.embeddings_model,
       rerank_model: data.rerank_model || null,
@@ -188,11 +272,51 @@ export default function EpisodeMutateDrawer({
       >
         <SheetHeader className='text-left'>
           <SheetTitle>{isUpdate ? 'Update' : 'Create'} Episode</SheetTitle>
-          <SheetDescription>
-            {isUpdate
-              ? 'Update the Episode by providing necessary info.'
-              : 'Add a new Episode by providing necessary info.'}
-            Click save when you&apos;re done.
+          <SheetDescription className='flex flex-col space-y-2'>
+            <p>
+              {isUpdate
+                ? 'Update the Episode by providing necessary info.'
+                : 'Add a new Episode by providing necessary info.'}
+              Click save when you&apos;re done.
+            </p>
+
+            <Separator />
+            <p className='flex flex-row'>
+              <ul className='list-disc [&>li]:mt-2 px-4'>
+                <li>
+                  Click the 📎 icon in the top right to select and upload files
+                  to extraction file name summary and content fill form name,
+                  description and content
+                </li>
+                <li>
+                  Supports pdf, doc, docx, ppt, pptx, jpeg, png, jpg, md,
+                  markdown file formats
+                </li>
+                <li>File size limit is 50MB</li>
+              </ul>
+              <input
+                ref={fileInputRef}
+                type='file'
+                accept='.txt,.md,.json,.csv,text/plain,text/markdown,application/json,text/csv,.pdf,.doc,.docx,.ppt,.pptx,image/png,image/jpeg'
+                onChange={async (e) => await handleFileSelect(e.target.files)}
+                className='hidden'
+              />
+              <Button
+                variant='ghost'
+                size='sm'
+                type='button'
+                onClick={handleUploadClick}
+                disabled={isUploadingFile}
+                className='h-8 w-8 px-2 hover:bg-gray-100'
+                title='Upload file'
+              >
+                {isUploadingFile ? (
+                  <div className='h-4 w-4 animate-spin rounded-full border-2 border-gray-300 border-t-gray-600' />
+                ) : (
+                  <Paperclip className='h-4 w-4' />
+                )}
+              </Button>
+            </p>
           </SheetDescription>
         </SheetHeader>
         <ScrollArea>
@@ -203,6 +327,7 @@ export default function EpisodeMutateDrawer({
               className='flex-1 space-y-5 px-3'
             >
               <FormField
+                disabled={isUploadingFile}
                 control={form.control}
                 name='name'
                 render={({ field }) => (
@@ -220,6 +345,7 @@ export default function EpisodeMutateDrawer({
                 )}
               />
               <FormField
+                disabled={isUploadingFile}
                 control={form.control}
                 name='description'
                 render={({ field }) => (
@@ -275,45 +401,17 @@ export default function EpisodeMutateDrawer({
               {form.getValues('method') === 'message' ||
                 (form.getValues('method') === 'text' && (
                   <FormField
+                    disabled={isUploadingFile}
                     control={form.control}
                     name='text'
                     render={({ field }) => (
                       <FormItem className='space-y-1'>
                         <FormLabel>Text</FormLabel>
                         <FormControl>
-                          <FileUploadTextarea
-                            {...field}
-                            value={field.value!}
-                            placeholder='Upload a file or enter text'
-                            onChange={field.onChange}
-                            className='h-32'
-                          />
+                          <Textarea {...field} className='h-32' />
                         </FormControl>
                         <FormMessage />
-                        <FormDescription>
-                          <ul className='text-sm text-foreground space-y-1'>
-                            <li>
-                              Click the 📎 icon in the top right to select and
-                              upload files
-                            </li>
-                            <li>
-                              Supports direct drag & drop of files to the
-                              textarea area
-                            </li>
-                            <li>
-                              Supports pdf, doc, docx, ppt, pptx, jpeg, png,
-                              jpg, md, markdown file formats
-                            </li>
-                            <li>File size limit is 10MB</li>
-                            <li>
-                              If the textarea already has content, you'll be
-                              asked whether to replace or append
-                            </li>
-                            <li>
-                              Visual feedback is shown when dragging files
-                            </li>
-                          </ul>
-                        </FormDescription>
+                        <FormDescription></FormDescription>
                       </FormItem>
                     )}
                   />
@@ -321,78 +419,60 @@ export default function EpisodeMutateDrawer({
 
               {form.getValues('method') === 'json' && (
                 <FormField
+                  disabled={isUploadingFile}
                   control={form.control}
                   name='json'
                   render={({ field }) => (
                     <FormItem className='space-y-1'>
                       <FormLabel>Json</FormLabel>
                       <FormControl>
-                        <Textarea
-                          {...field}
-                          placeholder='Enter a json'
-                          value={field.value}
-                          onChange={field.onChange}
-                          style={{ height: '200px' }}
-                        />
+                        <Textarea {...field} className='h-32' />
                       </FormControl>
                       <FormMessage />
-                      <FormDescription>Input Json to episode</FormDescription>
+                      <FormDescription></FormDescription>
+                    </FormItem>
+                  )}
+                />
+              )}
+
+              {form.getValues('method') === 'json' && (
+                <FormField
+                  disabled={isUploadingFile}
+                  control={form.control}
+                  name='schema_id'
+                  render={({ field }) => (
+                    <FormItem className='space-y-1'>
+                      <FormLabel>Graph Schema</FormLabel>
+                      <FormControl>
+                        <Select
+                          {...field}
+                          value={field.value}
+                          onValueChange={field.onChange}
+                        >
+                          <SelectTrigger>
+                            <SelectValue placeholder='Select a graph schema' />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {schemas.map((schema) => (
+                              <SelectItem key={schema.id} value={schema.id}>
+                                {parseJsonToTitle(schema.graph_schema || {})}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </FormControl>
+                      <FormDescription>
+                        choose an schema enables more precise and
+                        domain-specific knowledge representation.
+                      </FormDescription>
+                      <FormMessage />
                     </FormItem>
                   )}
                 />
               )}
 
               <FormField
-                control={form.control}
-                name='schema_id'
-                render={({ field }) => (
-                  <FormItem className='space-y-1'>
-                    <FormLabel>Graph Schema</FormLabel>
-                    <FormControl>
-                      <MultiSelect
-                        options={schemas.map((schema) => ({
-                          value: schema.id,
-                          label: parseJsonToTitle(schema.graph_schema || {}),
-                        }))}
-                        value={field.value || []}
-                        onValueChange={field.onChange}
-                        placeholder='Select graph schemas'
-                        className='z-50'
-                        modalPopover
-                      ></MultiSelect>
-                    </FormControl>
-                    <FormDescription>
-                      choose an schema enables more precise and domain-specific
-                      knowledge representation.
-                    </FormDescription>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name='schema_prompt'
-                render={({ field }) => (
-                  <FormItem className='space-y-1'>
-                    <FormLabel>Graph Schema Prompt</FormLabel>
-                    <FormControl>
-                      <Textarea
-                        {...field}
-                        placeholder='Enter a description'
-                        value={field.value}
-                        onChange={field.onChange}
-                        style={{ height: '200px' }}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                    <FormDescription>
-                      This is the prompt for the graph schema. It will be used
-                      to identify the schema in the list.
-                    </FormDescription>
-                  </FormItem>
-                )}
-              />
-              <FormField
+                disabled={isUploadingFile}
                 control={form.control}
                 name='model'
                 render={({ field }) => (
@@ -431,6 +511,7 @@ export default function EpisodeMutateDrawer({
                 )}
               />
               <FormField
+                disabled={isUploadingFile}
                 control={form.control}
                 name='embeddings_model'
                 render={({ field }) => (
@@ -470,6 +551,7 @@ export default function EpisodeMutateDrawer({
                 )}
               />
               <FormField
+                disabled={isUploadingFile}
                 control={form.control}
                 name='rerank_model'
                 render={({ field }) => (

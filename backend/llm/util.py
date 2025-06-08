@@ -1,4 +1,8 @@
+from datetime import datetime
+import pathlib
+import shutil
 from typing import Dict, List, Optional
+from fastapi import UploadFile
 from pydantic import BaseModel
 from sqlmodel import Session, select
 from backend.configure import Configure
@@ -17,6 +21,8 @@ from backend.llm.types import ChatStoreOptions, ModelOptions
 from backend.models import Model, Vendor
 from llama_index.agent.openai import OpenAIAgent
 from llama_index.core.tools import BaseTool
+from llama_index.core import SimpleDirectoryReader
+from llama_index.core.base.llms.types import ChatMessage, MessageRole
 
 
 class ModelKey(BaseModel):
@@ -24,6 +30,9 @@ class ModelKey(BaseModel):
     vendor: str
     api_key: str
     base_url: str
+
+    def getLLM(self, model_options: Optional[ModelOptions] = None) -> OpenLLM:
+        return _get_llm(self, model_options)
 
 
 def setup(model: str, embeddings_model: str):
@@ -42,7 +51,7 @@ def setup(model: str, embeddings_model: str):
         [langfuse_callback_handler, cost_callback_handler])
 
 
-def get_model(model_name: str) -> ModelKey | None:
+def get_model_key(model_name: str) -> ModelKey | None:
     with Session(Configure.database.engine) as session:
         model_stmt = select(Model).where(Model.name == model_name)
         db_model = session.exec(model_stmt).first()
@@ -60,7 +69,7 @@ def get_model(model_name: str) -> ModelKey | None:
         return ModelKey(model=model_name, vendor=vendor_name, api_key=vendor.api_key, base_url=vendor.base_url)
 
 
-def get_models(model_names: List[str]) -> Dict[str, ModelKey]:
+def get_model_keys(model_names: List[str]) -> Dict[str, ModelKey]:
     with Session(Configure.database.engine) as session:
         model_stmts = select(Model).where(Model.name.in_(model_names))
         db_models = session.exec(model_stmts).all()
@@ -88,15 +97,23 @@ def get_llm(model: str, model_options: Optional[ModelOptions] = None) -> OpenLLM
         vendor_name = model.vendor
         vendor_stmt = select(Vendor).where(Vendor.name == vendor_name)
         vendor = session.exec(vendor_stmt).first()
-        return OpenLLM(
-            api_base=vendor.base_url,
-            api_key=vendor.api_key,
+        return _get_llm(ModelKey(
             model=model.name,
-            max_tokens=model_options.get(
-                'max_tokens') if model_options else 2048,
-            is_chat_model=True,
-            is_function_calling_model=True,
-            temperature=model_options.get('temperature') if model_options else DEFAULT_TEMPERATURE,)
+            vendor=vendor_name,
+            api_key=vendor.api_key,
+            base_url=vendor.base_url), model_options)
+
+
+def _get_llm(model_key: ModelKey, model_options: Optional[ModelOptions] = None) -> OpenLLM | None:
+    return OpenLLM(
+        api_base=model_key.base_url,
+        api_key=model_key.api_key,
+        model=model_key.model,
+        max_tokens=model_options.get(
+            'max_tokens') if model_options else 2048,
+        is_chat_model=True,
+        is_function_calling_model=True,
+        temperature=model_options.get('temperature') if model_options else DEFAULT_TEMPERATURE,)
 
 
 def get_agent(model: str, thread_key: str, tools: Optional[List[BaseTool]] = [], store_options: Optional[ChatStoreOptions] = None, model_options: Optional[ModelOptions] = None) -> OpenAIAgent:
@@ -154,3 +171,47 @@ def transform_keywords(keyword_index: KeywordTableIndex):
         id_keywords_map[id].append(keyword)
 
     return id_keywords_map
+
+
+async def read_upload_file_content(files: List[UploadFile], join_identity='') -> str:
+    # read files
+    for temp_file in files:
+        if is_document(temp_file.filename):
+            temp_path = await _write_temp_file(temp_file)
+
+    documents = SimpleDirectoryReader(temp_path.parent).load_data()
+
+    # remove temp files
+    shutil.rmtree(temp_path.parent, ignore_errors=True)
+
+    file_content = join_identity.join([doc.get_content() for doc in documents])
+    return file_content
+
+
+async def _write_temp_file(file: UploadFile):
+    today = datetime.now()
+    format_today = today.strftime("%Y-%m-%d")
+
+    base_dir = pathlib.Path(Configure.data_dir).joinpath(
+        "temp").joinpath(format_today)
+    if base_dir.exists() is False:
+        base_dir.mkdir(parents=True, exist_ok=True)
+
+    file_path = base_dir.joinpath(file.filename)
+    data = await file.read()
+    with open(file_path, "wb") as f:
+        f.write(data)
+    return file_path.absolute()
+
+
+async def read_document_summary(model: str, content: str) -> str:
+    llm = get_llm(model=model)
+    if llm is None:
+        return ""
+
+    prompt = Configure.config.prompts.document_summary_prompt
+
+    res = llm.chat([ChatMessage(role=MessageRole.SYSTEM, content=prompt),
+                    ChatMessage(role=MessageRole.USER, content=content)])
+    content = res.message.content
+    return content

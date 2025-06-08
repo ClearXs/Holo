@@ -14,9 +14,11 @@ export default function RootLayout({
   return (
     <html lang='en'>
       <body>
-        <FontProvider>{children}</FontProvider>
-        <Toaster />
-        <SonnerToast />
+        <FontProvider>
+          {children}
+          <Toaster />
+          <SonnerToast />
+        </FontProvider>
       </body>
     </html>
   );

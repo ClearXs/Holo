@@ -11,6 +11,8 @@ import useConfigStore from '@/store/config';
 import useUserStore from '@/store/user';
 import { LayoutProvider } from '@/context/layout-context';
 
+import { toast as sonner } from 'sonner';
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -129,6 +131,8 @@ const Layout: React.FC<
         setProgress(100);
 
         setInitial(true);
+
+        sonner.success('Initialization complete');
       } catch (err) {
         toast({ variant: 'destructive', title: String(err) });
       }

@@ -1,4 +1,4 @@
-import { Episode } from '@/services/episode';
+import { Episode, EpisodeParams } from '@/services/episode';
 import {
   ColumnFiltersState,
   OnChangeFn,
@@ -27,6 +27,7 @@ type State = {
   columnFilters: ColumnFiltersState;
   pagination: PaginationState;
   refreshCount: number;
+  creationMethod: EpisodeParams['method'];
 };
 
 type Action = {
@@ -41,6 +42,7 @@ type Action = {
   setSelectRows: (rows: Episode[]) => void;
   setKnowledgeId: (id?: string) => void;
   refresh: () => void;
+  setCreationMethod: (method: EpisodeParams['method']) => void;
 };
 
 const useEpisodeStore = create<State & Action>((set) => ({
@@ -56,9 +58,11 @@ const useEpisodeStore = create<State & Action>((set) => ({
   selectRows: [],
   knowledgeId: undefined,
   refreshCount: 0,
+  creationMethod: 'text',
   setLoading: (loading) => set({ loading }),
   setTotal: (total) => set({ total }),
   setData: (data) => set({ data }),
+  setCreationMethod: (method) => set({ creationMethod: method }),
   setSorting: (update) => set((state) => ({ sorting: update(state.sorting) })),
   setColumnFilters: (update) =>
     set((state) => ({ columnFilters: update(state.columnFilters) })),
