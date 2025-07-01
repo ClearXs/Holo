@@ -22,6 +22,7 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import useLLMApi from '@/services/llm';
+import { useLLM } from '@/context/llm-context';
 
 const formSchema = z.object({
   file: z
