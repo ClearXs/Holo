@@ -179,6 +179,21 @@ const useLLMApi = () => {
     });
   };
 
+  const importModelsJson = (
+    files: File[]
+  ): Promise<R<{ imported_vendors: number; imported_models: number }>> => {
+    const formData = new FormData();
+    files.forEach((file) => {
+      formData.append('files', file);
+    });
+    return fetch('/backend/llm/import_vendor', {
+      method: 'POST',
+      body: formData,
+    }).then((res) => {
+      return res.json().then();
+    });
+  };
+
   return {
     availableModels,
     addVendor,
@@ -192,6 +207,7 @@ const useLLMApi = () => {
     updateModelTags,
     removeModel,
     chat,
+    importModelsJson,
   };
 };
 

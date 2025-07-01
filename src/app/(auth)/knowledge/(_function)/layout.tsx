@@ -109,7 +109,7 @@ export default function KnowledgeLayout({
         return false;
       }
 
-      if (item.key === 'documents') {
+      if (item.key === 'documents' || item.key === 'retrieval-testing') {
         if (knowledge!.category === 'default') {
           return true;
         }

@@ -39,7 +39,6 @@ const ModelsCommand: React.FC<ModelsCommandProps> = ({ ...props }) => {
                     value={model.name}
                     className='cursor-pointer'
                     onSelect={(value) => {
-                      // 当选择项目时调用 onSelect 并传递值
                       props.onSelect?.(value);
                       props.onSelectModel?.(model);
                     }}

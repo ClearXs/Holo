@@ -99,7 +99,7 @@ export function KnowledgeFormDrawer({
         form.reset();
       }}
     >
-      <SheetContent className='flex flex-col'>
+      <SheetContent className='flex flex-col w-1/5'>
         <SheetHeader className='text-left'>
           <SheetTitle>{isUpdate ? 'Update' : 'Create'} Knowledge</SheetTitle>
           <SheetDescription>

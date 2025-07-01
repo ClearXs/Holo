@@ -17,6 +17,7 @@ import { SettingsProps } from './settings';
 import ModelDetails from './components/model-details';
 import SidebarVendor from './components/sidebar-vendor';
 import ModelTableDialog from './components/model-table-dialog';
+import { ModelsJsonDialog } from './components/import-models-json.dialog';
 
 export type Props = {
   config: Config;
@@ -29,6 +30,8 @@ export default function SettingsModel({ config, updateConfig }: Props) {
   );
   const [openDefaultDialog, setDefaultOpenDialog] = useState<boolean>(false);
   const [openManageModelDialog, setOpenManageModelDialog] =
+    useState<boolean>(false);
+  const [openImportModelsJsonDialog, setOpenImportModelsJsonDialog] =
     useState<boolean>(false);
 
   return (
@@ -51,27 +54,28 @@ export default function SettingsModel({ config, updateConfig }: Props) {
             <Button
               size='sm'
               variant='outline'
-              onClick={() => setDefaultOpenDialog(true)}
+              onClick={() => setOpenImportModelsJsonDialog(true)}
             >
               <IconFileImport /> Import
             </Button>
             <Button
               size='sm'
               variant='outline'
-              onClick={() => setDefaultOpenDialog(true)}
+              onClick={() => {
+                window.open('/backend/llm/export_vendor');
+              }}
             >
               <IconFileExport /> Export
             </Button>
           </div>
         }
       >
-        <div className='flex flex-row gap-2'>
+        <div className='flex flex-row gap-2 w-full'>
           <SidebarVendor
             config={config}
             updateConfig={updateConfig}
             onSelectVendor={setSelectVendor}
           />
-
           {selectVendor === undefined ? (
             <Empty title='No vendor selected'></Empty>
           ) : (
@@ -88,6 +92,10 @@ export default function SettingsModel({ config, updateConfig }: Props) {
       <ModelTableDialog
         open={openManageModelDialog}
         openChange={setOpenManageModelDialog}
+      />
+      <ModelsJsonDialog
+        open={openImportModelsJsonDialog}
+        onOpenChange={setOpenImportModelsJsonDialog}
       />
     </>
   );

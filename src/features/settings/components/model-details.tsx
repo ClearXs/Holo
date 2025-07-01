@@ -120,7 +120,7 @@ export default function ModelDetails({ vendor }: ModelDetailsProps) {
 
   return (
     <>
-      <ScrollArea className='-mx-1 px-3'>
+      <ScrollArea className='-mx-1 px-3 w-full'>
         <div className='flex-1 w-full flex flex-col gap-1'>
           <header className='flex flex-row items-center gap-1'>
             <div

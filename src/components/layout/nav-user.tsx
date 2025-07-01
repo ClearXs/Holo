@@ -17,7 +17,11 @@ import {
 } from '@/components/ui/sidebar';
 import { ConfirmDialog } from '../confirm-dialog';
 import { useState } from 'react';
-import { IconHelp, IconSettings } from '@tabler/icons-react';
+import {
+  IconBrandProducthunt,
+  IconHelp,
+  IconSettings,
+} from '@tabler/icons-react';
 import useSettingsDialogStore from '@/store/settings';
 
 export type NavUserProps = {
@@ -118,6 +122,13 @@ export function NavUser({ user, onLogout }: NavUserProps) {
                   <span>Help Center</span>
                   <kbd className='absolute right-[0.3rem] top-[0.3rem] hidden h-5 select-none items-center gap-1 rounded border bg-muted px-1.5 font-mono text-[10px] font-medium opacity-100 sm:flex'>
                     <span className='text-xs'>⌘</span>H
+                  </kbd>
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => {}}>
+                  <IconBrandProducthunt aria-hidden='true' />
+                  <span>Cost</span>
+                  <kbd className='absolute right-[0.3rem] top-[0.3rem] hidden h-5 select-none items-center gap-1 rounded border bg-muted px-1.5 font-mono text-[10px] font-medium opacity-100 sm:flex'>
+                    <span className='text-xs'>⌘</span>C
                   </kbd>
                 </DropdownMenuItem>
               </DropdownMenuGroup>

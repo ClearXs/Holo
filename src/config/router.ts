@@ -76,22 +76,5 @@ export const sidebarData: SidebarData = {
         },
       ],
     },
-    {
-      title: 'Other',
-      items: [
-        {
-          id: 'models',
-          title: 'Models',
-          url: '/models',
-          icon: Anthropic,
-        },
-        {
-          id: 'cost',
-          title: 'Cost',
-          url: '/cost',
-          icon: IconMoneybag,
-        },
-      ],
-    },
   ],
 };
