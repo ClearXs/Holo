@@ -21,7 +21,7 @@ export default function Settings(props: SettingsProps) {
   const settingStore = useSettingsStore();
 
   return (
-    <div className='flex flex-row space-y-2 overflow-hidden md:space-y-2 lg:flex-row lg:space-y-0'>
+    <div className='flex flex-row space-y-2 overflow-hidden md:space-y-2 lg:flex-row lg:space-y-0 h-full'>
       <aside className='top-0 lg:sticky lg:w-1/5'>
         <SidebarNav
           items={settingStore.settingItems}

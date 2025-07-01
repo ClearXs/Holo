@@ -1,5 +1,6 @@
 
 from dataclasses import asdict, dataclass
+from typing import Literal, Optional
 from dacite import from_dict
 import os
 import pathlib
@@ -24,17 +25,18 @@ api_key=""
 
 @dataclass
 class Database:
-    host: str
-    port: int
-    username: str
-    password: str
     database: str
+    db_type: Literal['sqlite', 'postgresql'] = 'postgresql'
+    host: Optional[str] = None
+    port: Optional[int] = None
+    username: Optional[str] = None
+    password: Optional[str] = None
 
 
 @dataclass
 class VectorStore:
     host: str
-    port: int
+    port: Optional[int] = None
 
 
 @dataclass

@@ -97,7 +97,7 @@ export default function AddVendorDialog({ open, openChange }: Props) {
           <form
             id='vendors-form'
             onSubmit={form.handleSubmit(onSubmit)}
-            className='flex-1 space-y-5'
+            className='space-y-6 pb-8'
           >
             <FormField
               control={form.control}

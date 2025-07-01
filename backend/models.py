@@ -98,7 +98,7 @@ class KnowledgeSettings(BaseModel):
 class KnowledgeBase(SQLModel):
     key: str = Field(nullable=False)
     name: str = Field(nullable=False)
-    description: str = Field(nullable=False)
+    description: str = Field(nullable=True)
     category: str = Field(nullable=False, default='default')
     settings: KnowledgeSettings | None = Field(
         default=None, sa_column=Column(JSON))
@@ -123,7 +123,7 @@ class DocumentBase(SQLModel):
     chunk_params: ChunkParams | None = Field(
         default=None, sa_column=Column(JSON))
     status: str = Field(default='pending')
-    error_msg: str
+    error_msg: str = Field(nullable=True)
     create_by: str = Field(nullable=True)
 
 

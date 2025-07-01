@@ -33,7 +33,7 @@ const MultiModelExtractionPanel = () => {
   const extractionApiRef = useRef<ExtractionApi>(null);
 
   return (
-    <div className='p-2 flex flex-col gap-2 w-full h-screen'>
+    <div className='p-2 flex flex-col gap-2 w-full h-full'>
       <div className='mb-2 flex flex-wrap items-center justify-between gap-x-4 space-y-2 flex-shrink-0'>
         <div>
           <h4 className='text-xl font-bold tracking-tight'>
@@ -70,7 +70,7 @@ const MultiModelExtractionPanel = () => {
       <Tabs
         value={target}
         className='w-full flex-1 flex flex-col'
-        onValueChange={setTarget}
+        onValueChange={(value) => setTarget(value as ExtractionTarget)}
       >
         <TabsList className='grid w-full grid-cols-4 flex-shrink-0'>
           <TabsTrigger value='text' className='text-sm'>
@@ -84,25 +84,25 @@ const MultiModelExtractionPanel = () => {
             Multi-Modal Information Extraction
           </TabsTrigger>
         </TabsList>
-        <TabsContent value='text' className='flex-1 mt-2'>
+        <TabsContent value='text' className='flex-1 mt-2 h-0'>
           <TextInformationExtraction
             settings={knowledge!.settings}
             getExtractionApi={(api) => (extractionApiRef.current = api)}
           />
         </TabsContent>
-        <TabsContent value='doc' className='flex-1 mt-2'>
+        <TabsContent value='doc' className='flex-1 mt-2 h-0'>
           <DocInformationExtraction
             settings={knowledge!.settings}
             getExtractionApi={(api) => (extractionApiRef.current = api)}
           />
         </TabsContent>
-        <TabsContent value='picture' className='flex-1 mt-2'>
+        <TabsContent value='picture' className='flex-1 mt-2 h-0'>
           <PictureInformationExtraction
             settings={knowledge!.settings}
             getExtractionApi={(api) => (extractionApiRef.current = api)}
           />
         </TabsContent>
-        <TabsContent value='multi-modal' className='flex-1 mt-2'>
+        <TabsContent value='multi-modal' className='flex-1 mt-2 h-0'>
           <MultiModalInformationExtraction
             settings={knowledge!.settings}
             getExtractionApi={(api) => (extractionApiRef.current = api)}

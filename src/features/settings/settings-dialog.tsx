@@ -71,7 +71,7 @@ export default function SettingsDialog() {
           settingsStore.setOpen(open);
         }}
       >
-        <DialogContent className='gap-0 flex flex-col h-[70%] w-[60%]'>
+        <DialogContent className='gap-0 flex flex-col h-[80%] w-[70%]'>
           <DialogHeader>
             <DialogTitle>Settings</DialogTitle>
             <DialogDescription className='flex flex-row items-center '>

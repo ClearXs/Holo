@@ -11,5 +11,6 @@ class ChatStore(DataStore):
         self.setup(config)
 
     def setup(self, config: Config):
-        url = f"postgresql+psycopg2://{config.database.username}:{config.database.password}@{config.database.host}:{config.database.port}/{config.database.database}"
-        self.chat_store = PostgresChatStore.from_uri(url)
+        if config.database.db_type == 'postgresql':
+            url = f"postgresql+psycopg2://{config.database.username}:{config.database.password}@{config.database.host}:{config.database.port}/{config.database.database}"
+            self.chat_store = PostgresChatStore.from_uri(url)

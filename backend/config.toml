@@ -9,15 +9,17 @@ secret_key = "sk-lf-9f3f7c33-b369-4308-8984-0d23457a52d9"
 host = "https://cloud.langfuse.com"
 
 [database]
-host = "74.48.78.226"
-port = 5432
-username = "postgres"
-password = "allio"
-database = "holo"
+db_type = "sqlite"
+# host = "74.48.78.226"
+# port = 5432
+# username = "postgres"
+# password = "allio"
+database = "holo.db"
 
 [vector_store]
-host = "74.48.78.226"
-port = 6000
+host = "local"
+# host = "74.48.78.226"
+# port = 6000
 
 [neo4j]
 url = "neo4j://74.48.78.226:7687"

@@ -5,7 +5,12 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Vendor } from '@/services/llm';
 import Empty from '@/components/error/empty-data';
-import { IconAlignLeft, IconDeviceImacFilled } from '@tabler/icons-react';
+import {
+  IconAlignLeft,
+  IconDeviceImacFilled,
+  IconFileExport,
+  IconFileImport,
+} from '@tabler/icons-react';
 import DefaultModelDialog from './components/default-model-dialog';
 import { Config } from '@/services/config';
 import { SettingsProps } from './settings';
@@ -29,8 +34,8 @@ export default function SettingsModel({ config, updateConfig }: Props) {
   return (
     <>
       <ContentSection
-        title='Model'
-        desc='Configures LLM Model'
+        title='Models'
+        desc='Configures LLM Vendor and Models'
         operation={
           <div className='flex flex-row gap-2 items-center'>
             <Button size='sm' onClick={() => setOpenManageModelDialog(true)}>
@@ -42,6 +47,20 @@ export default function SettingsModel({ config, updateConfig }: Props) {
               onClick={() => setDefaultOpenDialog(true)}
             >
               <IconDeviceImacFilled /> Default
+            </Button>
+            <Button
+              size='sm'
+              variant='outline'
+              onClick={() => setDefaultOpenDialog(true)}
+            >
+              <IconFileImport /> Import
+            </Button>
+            <Button
+              size='sm'
+              variant='outline'
+              onClick={() => setDefaultOpenDialog(true)}
+            >
+              <IconFileExport /> Export
             </Button>
           </div>
         }

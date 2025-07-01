@@ -67,3 +67,18 @@ class ExtractionFileContent(BaseModel):
     name: str
     summary: str
     content: str
+
+
+class ModelInfo(BaseModel):
+    name: str
+    description: Optional[str] = None
+    vendor: Optional[str]
+    tags: List[str] = []
+
+
+class VendorInfo(BaseModel):
+    name: str
+    icon: Optional[str] = None
+    base_url: Optional[str] = None
+    api_key: Optional[str] = None
+    models: List[ModelInfo] = []

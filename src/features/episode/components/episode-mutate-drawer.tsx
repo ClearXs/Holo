@@ -324,7 +324,7 @@ export default function EpisodeMutateDrawer({
             <form
               id='Episodes-form'
               onSubmit={form.handleSubmit(onSubmit)}
-              className='flex-1 space-y-5 px-3'
+              className='space-y-6 pb-8 px-3'
             >
               <FormField
                 disabled={isUploadingFile}

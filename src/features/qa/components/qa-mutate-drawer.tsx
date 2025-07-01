@@ -118,7 +118,7 @@ export default function QAMutateDrawer({
           <form
             id='QAs-form'
             onSubmit={form.handleSubmit(onSubmit)}
-            className='flex-1 space-y-5'
+            className='space-y-6 pb-8'
           >
             <FormField
               control={form.control}

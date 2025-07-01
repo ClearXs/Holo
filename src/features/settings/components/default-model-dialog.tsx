@@ -117,7 +117,7 @@ export default function DefaultModelDialog({
           <form
             id='default-model-form'
             onSubmit={form.handleSubmit(onSubmit)}
-            className='flex-1 space-y-5 px-3'
+            className='space-y-6 pb-8 px-3'
           >
             <FormField
               control={form.control}

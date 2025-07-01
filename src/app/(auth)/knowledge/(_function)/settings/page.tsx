@@ -94,7 +94,7 @@ const ChunkSettingPanel: React.FC<KnowledgeSettingsPanelProps> = ({
             title: 'Settings updated.',
             description: 'Knowledge settings updated successfully.',
           });
-          knowledgeStore.setKnowledge({ ...knowledge, settings: { ...data } });
+          knowledgeStore.setKnowledge({ ...knowledge!, settings: { ...data } });
         } else {
           toast({
             title: 'Error updating settings',
@@ -109,8 +109,8 @@ const ChunkSettingPanel: React.FC<KnowledgeSettingsPanelProps> = ({
   };
 
   return (
-    <div className='w-full m-2 flex flex-col gap-2'>
-      <div className='flex flex-col gap-2 p-2'>
+    <div className='w-full h-full flex flex-col'>
+      <div className='flex-shrink-0 p-4 border-b'>
         <h5 className='scroll-m-20 font-semibold tracking-tight'>
           Settings Knowledge
         </h5>
@@ -131,12 +131,14 @@ const ChunkSettingPanel: React.FC<KnowledgeSettingsPanelProps> = ({
             Save & Process
           </Button>
         </p>
-        <ScrollArea className='-mx-1 p-4 faded-bottom scroll-smooth'>
+      </div>
+      <div className='flex-1 overflow-hidden'>
+        <ScrollArea className='h-full p-4'>
           <Form {...form}>
             <form
               id='knowledge-setting-form'
               onSubmit={form.handleSubmit(onSubmit)}
-              className='flex-1 space-y-5'
+              className='space-y-6 pb-8'
             >
               <FormField
                 control={form.control}

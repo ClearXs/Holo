@@ -67,7 +67,7 @@ const VectorQueryForm: React.FC<VectorQueryFormProps> = ({ knowledgeList }) => {
       </h4>
       <Separator />
       <Form {...form}>
-        <form id='testing-form' className='flex-1 space-y-5'>
+        <form id='testing-form' className='space-y-6 pb-8'>
           <FormField
             control={form.control}
             name='mode'

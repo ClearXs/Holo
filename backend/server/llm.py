@@ -3,15 +3,18 @@ import json
 import pathlib
 from typing import AsyncGenerator, List, Optional
 import uuid
+import tempfile
+import os
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Request, UploadFile
+from fastapi.responses import FileResponse
 from sqlmodel import Session, select
 from sse_starlette import EventSourceResponse, ServerSentEvent
 
 from backend.llm.types import ChatStoreOptions, ModelOptions
 from backend.llm.util import get_agent
 from backend.models import Model, ModelAddPublic, ModelPublic, Vendor, VendorAdd, VendorPublic
-from backend.server.types import R
+from backend.server.types import R, ModelInfo, VendorInfo
 from backend.configure import Configure
 from backend.llm.models_sync import retrieve_models, sync_llm_vendors
 
@@ -50,9 +53,13 @@ def vendors():
 
 
 @router.post('/add_vendor', response_model=R[Vendor])
-def add_vendor(vendor: VendorAdd):
+def add_vendor(vendor_add: VendorAdd):
     with Session(Configure.database.engine) as session:
+        vendor = Vendor()
         vendor.id = uuid.uuid4()
+        vendor.name = vendor_add.name
+        vendor.api_key = vendor_add.api_key
+        vendor.base_url = vendor_add.base_url
         session.add(vendor)
         session.commit()
         session.refresh(vendor)
@@ -156,6 +163,133 @@ def remove_model(id: str):
 def sync_models():
     sync_llm_vendors()
     return R(code=200, data=True, msg="success")
+
+
+@router.get("/export_vendor")
+def export_vendor():
+    with Session(Configure.database.engine) as session:
+        stmt = select(Model)
+        models = session.exec(stmt).all()
+
+        stmt = select(Vendor)
+        vendors = session.exec(stmt).all()
+
+        vendor_info_list = []
+
+        unclassified_models = []
+
+        for model in models:
+            if model.vendor is None:
+                model_info = ModelInfo(
+                    name=model.name, description=model.description, vendor=model.vendor, tags=model.tags)
+                unclassified_models.append(model_info)
+
+        for vendor in vendors:
+            model_info_list = []
+            for model in models:
+                if model.vendor == vendor.name:
+                    model_info = ModelInfo(
+                        name=model.name, description=model.description, vendor=model.vendor, tags=model.tags)
+                    model_info_list.append(model_info)
+
+            vendor_info = VendorInfo(name=vendor.name, icon=vendor.icon,
+                                     base_url=vendor.base_url, api_key=vendor.api_key, models=model_info_list)
+
+            vendor_info_list.append(vendor_info)
+
+        if len(unclassified_models) > 0:
+            vendor_info = VendorInfo(name="unclassified", icon=None,
+                                     base_url=None, api_key=None, models=unclassified_models)
+
+            vendor_info_list.append(vendor_info)
+
+        json_data = json.dumps(
+            [info.model_dump() for info in vendor_info_list], indent=2, ensure_ascii=False)
+
+        filename = f"models.json"
+
+        temp_dir = tempfile.gettempdir()
+        file_path = os.path.join(temp_dir, filename)
+
+        with open(file_path, 'w', encoding='utf-8') as f:
+            f.write(json_data)
+
+        return FileResponse(
+            path=file_path,
+            filename=filename,
+            media_type='application/json',
+            headers={"Content-Disposition": f"attachment; filename={filename}"}
+        )
+
+
+@router.post("/import_vendor")
+async def import_vendor(files: list[UploadFile]):
+    file = files[0]
+    data = await file.read()
+    vendor_json = data.decode("UTF-8")
+
+    with Session(Configure.database.engine) as session:
+        stmt = select(Model)
+        db_models = session.exec(stmt).all()
+
+        stmt = select(Vendor)
+        db_vendors = session.exec(stmt).all()
+
+    def exits_model(name: str) -> bool:
+        return any(model.name == name for model in db_models)
+
+    def exits_vendor(name: str) -> bool:
+        return any(vendor.name == name for vendor in db_vendors)
+
+    vendor_info_list = [VendorInfo.model_validate_json(json.dumps(vendor))
+                        for vendor in json.loads(vendor_json)]
+
+    models: List[Model] = []
+    vendors: List[Vendor] = []
+
+    for vendor_info in vendor_info_list:
+        if vendor_info.name == 'unclassified':
+            for model_info in vendor_info.models:
+                if not exits_model(model_info.name):
+                    model = Model(
+                        name=model_info.name,
+                        description=model_info.description,
+                        vendor=model_info.vendor,
+                        tags=model_info.tags or []
+                    )
+                    models.append(model)
+            continue
+
+        if not exits_vendor(vendor_info.name):
+            vendor = Vendor(
+                id=uuid.uuid4(),
+                name=vendor_info.name,
+                base_url=vendor_info.base_url,
+                api_key=vendor_info.api_key,
+                icon=vendor_info.icon
+            )
+            vendors.append(vendor)
+
+        for model_info in vendor_info.models:
+            if not exits_model(model_info.name):
+                model = Model(
+                    name=model_info.name,
+                    description=model_info.description,
+                    vendor=vendor_info.name,
+                    tags=model_info.tags or []
+                )
+                models.append(model)
+
+    with Session(Configure.database.engine) as session:
+        for vendor in vendors:
+            session.add(vendor)
+
+        for model in models:
+            session.add(model)
+
+        session.commit()
+
+    return R(code=200, data={"imported_vendors": len(vendors), "imported_models": len(models)}, msg="success")
 
 
 @router.post('/chat')

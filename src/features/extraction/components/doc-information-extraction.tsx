@@ -143,25 +143,22 @@ const DocInformationExtraction: React.FC<Props> = ({
   const dropzone = useDropzone({
     onDropFile: async (file: File) => {
       const r = await fileApi.upload([file]);
-      const status = r.code === 200 ? 'success' : 'error';
-      const result = {
-        status,
-        error: r.msg,
-        result: status === 'success' && r.data[0],
-        file,
-      };
 
-      if (status === 'success') {
-        const docs = form.getValues('docs');
-        docs.push(result.result!);
-        form.setValue('docs', docs);
+      const status = r.code === 200 ? 'success' : 'error';
+      if (status == 'error') {
+        return { status: 'error', error: r.msg };
       }
-      return result;
+
+      const docs = form.getValues('docs');
+      const doc = r.data[0];
+      docs.push(doc);
+      form.setValue('docs', docs);
+      return { status: 'success', result: doc };
     },
     onRemoveFile(id) {
       const fileStatuses = dropzone.fileStatuses;
       const findStatus = fileStatuses.find((file) => file.id !== id);
-      if (findStatus && findStatus.status === 'success') {
+      if (findStatus) {
         const docs = form.getValues('docs');
         const newDocs = docs.filter((doc) => doc !== findStatus.result);
         form.setValue('docs', newDocs);
@@ -208,10 +205,10 @@ const DocInformationExtraction: React.FC<Props> = ({
   getExtractionApi?.(api);
 
   return (
-    <ResizablePanelGroup direction='horizontal'>
-      <ResizablePanel defaultSize={40}>
-        <div className='px-2 h-full w-full flex flex-col gap-2'>
-          <ScrollArea>
+    <ResizablePanelGroup direction='horizontal' className='h-full'>
+      <ResizablePanel defaultSize={40} minSize={20}>
+        <ScrollArea className='h-full'>
+          <div className='px-2 w-full flex flex-col gap-2 pb-4'>
             <Form {...form}>
               <form
                 id='doc-form'
@@ -420,30 +417,30 @@ const DocInformationExtraction: React.FC<Props> = ({
                 )}
               </form>
             </Form>
-          </ScrollArea>
-          <div className='mt-auto flex flex-col items-center justify-between w-full gap-2'>
-            <Button
-              size='sm'
-              variant='outline'
-              className='w-full'
-              onClick={() => setOpenChunkSetting(true)}
-            >
-              <IconSettings />
-              Chunks Setting
-            </Button>
-            <Button
-              className='w-full'
-              size='sm'
-              form='text-form'
-              type='submit'
-              disabled={loading}
-            >
-              {loading && <Loader2 className='mr-2 h-4 w-4 animate-spin' />}
-              <IconPresentation />
-              Preview
-            </Button>
+            <div className='flex flex-col items-center justify-between w-full gap-2 mt-4 px-3'>
+              <Button
+                size='sm'
+                variant='outline'
+                className='w-full'
+                onClick={() => setOpenChunkSetting(true)}
+              >
+                <IconSettings />
+                Chunks Setting
+              </Button>
+              <Button
+                className='w-full'
+                size='sm'
+                form='text-form'
+                type='submit'
+                disabled={loading}
+              >
+                {loading && <Loader2 className='mr-2 h-4 w-4 animate-spin' />}
+                <IconPresentation />
+                Preview
+              </Button>
+            </div>
           </div>
-        </div>
+        </ScrollArea>
       </ResizablePanel>
       <ResizableHandle withHandle />
       <ResizablePanel defaultSize={60}>
