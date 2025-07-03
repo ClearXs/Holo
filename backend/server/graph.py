@@ -3,10 +3,10 @@ import uuid
 from fastapi import APIRouter, BackgroundTasks, Request
 from sqlmodel import Session, select
 
-from backend.configure import Configure
-from backend.models import Episode
+from backend.config.configure import Configure
+from backend.server.models import Episode
 from backend.server.types import R
-from backend.llm.graphify import Graphify, get_client
+from backend.llms.graphify import Graphify, get_client
 
 from graphiti_core.search.search_config import SearchConfig
 from graphiti_core.search.search_config_recipes import NODE_HYBRID_SEARCH_RRF

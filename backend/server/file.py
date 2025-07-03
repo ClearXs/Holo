@@ -3,9 +3,9 @@ from pathlib import Path
 from fastapi import APIRouter, HTTPException, UploadFile
 from fastapi.responses import FileResponse
 
-from backend.configure import Configure
+from backend.config.configure import Configure
 from backend.server.types import R
-from backend.util import write_file
+from backend.util.util import write_file
 
 router = APIRouter(prefix="/file", tags=["file"])
 

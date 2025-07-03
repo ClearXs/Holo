@@ -1,0 +1,18 @@
+{
+  "mcp": {
+    "mcpServers": {
+      "db_schema": {
+        "command": "python",
+        "args": [
+          "/Users/jiangwei/Thingking/Project/Holo/desktop/backend/mcp/db.py"
+        ]
+      },
+      "arxiv": {
+        "command": "python",
+        "args": [
+          "/Users/jiangwei/Thingking/Project/Holo/desktop/backend/mcp/arxiv/__init__.py"
+        ]
+      }
+    }
+  }
+}

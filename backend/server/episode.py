@@ -4,10 +4,10 @@ import uuid
 from fastapi import APIRouter, Form, UploadFile
 from sqlmodel import Session, col, func, select
 
-from backend.configure import Configure
-from backend.llm.graphify import Graphify
-from backend.llm.util import get_model_key, read_document_summary, read_upload_file_content
-from backend.models import Episode, EpisodeParams, EpisodeUpdate, GraphSchema, Knowledge
+from backend.config.configure import Configure
+from backend.llms.graphify import Graphify
+from backend.llms.util import get_model_key, read_document_summary, read_upload_file_content
+from backend.server.models import Episode, EpisodeParams, EpisodeUpdate, GraphSchema, Knowledge
 from backend.server.types import R, ExtractionFileContent, Filter, Page, Sort
 
 from llama_index.core.prompts import RichPromptTemplate

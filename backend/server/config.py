@@ -1,6 +1,6 @@
 from fastapi import APIRouter
-from backend.config import Config, write_config
-from backend.configure import Configure
+from backend.config.config import Config, write_config
+from backend.config.configure import Configure
 from backend.server.types import R
 
 router = APIRouter(prefix="/config", tags=["config"])

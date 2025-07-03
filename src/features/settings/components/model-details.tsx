@@ -29,6 +29,7 @@ import {
 import { Textarea } from '@/components/ui/textarea';
 import ModelCard from './model-card';
 import ModelTableDialog from './model-table-dialog';
+import { Tooltip } from '@/components/ui/tooltip';
 
 type ModelDetailsProps = {
   vendor: Vendor;
@@ -176,6 +177,8 @@ export default function ModelDetails({ vendor }: ModelDetailsProps) {
                 </Button>
               </>
             )}
+
+            <Tooltip></Tooltip>
 
             <Button
               size='sm'

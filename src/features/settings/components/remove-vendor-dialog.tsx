@@ -8,6 +8,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { useLLM } from '@/context/llm-context';
 import { toast } from '@/hooks/use-toast';
 import useLLMApi, { Vendor } from '@/services/llm';
 import { IconTrash } from '@tabler/icons-react';
@@ -26,28 +27,25 @@ export default function RemoveVendorDialog({
   vendor,
 }: Props) {
   const llmApi = useLLMApi();
+  const llm = useLLM();
 
   const [loading, setLoading] = useState(false);
 
-  const onRemoveVendor = () => {
+  const onRemoveVendor = async () => {
     setLoading(true);
-    llmApi
-      .removeVendor(vendor.id)
-      .then((res) => {
-        if (res.code === 200) {
-          toast({ title: 'Vendor removed successfully.' });
-          openChange(false);
-        } else {
-          toast({
-            variant: 'destructive',
-            title: 'Failed to remove vendor.',
-            description: res.msg,
-          });
-        }
-      })
-      .finally(() => {
-        setLoading(false);
+    const res = await llmApi.removeVendor(vendor.id);
+    if (res.code === 200) {
+      await llm.refresh();
+      toast({ title: 'Vendor removed successfully.' });
+      openChange(false);
+    } else {
+      toast({
+        variant: 'destructive',
+        title: 'Failed to remove vendor.',
+        description: res.msg,
       });
+    }
+    setLoading(false);
   };
 
   return (

@@ -4,12 +4,12 @@ from fastapi import APIRouter, BackgroundTasks, UploadFile
 from sqlalchemy import select
 from sqlmodel import Session, col
 
-from backend.configure import Configure
-from backend.llm.embedding import embeddings_preview, extract_and_save
-from backend.llm.util import is_audio, is_document, is_picture, is_video
-from backend.models import ChunkParams, Document, DocumentAddPublic, DocumentPublic, DocumentUpdatePublic
+from backend.config.configure import Configure
+from backend.llms.embedding import embeddings_preview, extract_and_save
+from backend.llms.util import is_audio, is_document, is_picture, is_video
+from backend.server.models import ChunkParams, Document, DocumentAddPublic, DocumentPublic, DocumentUpdatePublic, Knowledge, KnowledgeSettings
 from backend.server.types import R, Page
-from backend.util import write_file
+from backend.util.util import write_file
 
 router = APIRouter(prefix="/doc", tags=["doc"])
 
@@ -17,10 +17,13 @@ router = APIRouter(prefix="/doc", tags=["doc"])
 @router.post('/upload', response_model=R[bool])
 async def upload(knowledge_id: str, files: list[UploadFile]):
     with Session(Configure.database.engine) as session:
+        stmt = select(Knowledge).where(Knowledge.id == uuid.UUID(knowledge_id))
+        knowledge = session.exec(stmt).first()
         file_paths = []
         for file in files:
             chunk_method = _get_chunk_method(file.filename)
-            chunk_params = _get_default_chunk_params()
+            chunk_params = _get_default_chunk_params(
+                knowledge.settings if knowledge else None)
             chunk_params['chunk_method'] = chunk_method
             try:
                 path = await write_file(file, data_dir=Configure.data_dir)
@@ -90,7 +93,7 @@ async def add_and_process(doc_add: DocumentAddPublic, background_tasks: Backgrou
 @router.put('/update', response_model=R[bool])
 async def update(doc_update: DocumentUpdatePublic):
     with Session(Configure.database.engine) as session:
-        stmt = select(Document).where(Document.id == doc_update.id)
+        stmt = select(Document).where(Document.id == uuid.UUID(doc_update.id))
         db_doc = session.exec(stmt).one()[0]
         db_doc.name = doc_update.name
         session.add(db_doc)
@@ -136,7 +139,8 @@ def delete(doc_id: str):
 @router.delete('/multi_delete', response_model=R[bool])
 def multi_delete(doc_ids: List[str]):
     with Session(Configure.database.engine) as session:
-        stmt = select(Document).where(col(Document.id).in_(doc_ids))
+        stmt = select(Document).where(col(Document.id).in_(
+            [uuid.UUID(doc_id) for doc_id in doc_ids]))
         db_docs = session.exec(stmt)
         for db_doc in [doc[0] for doc in db_docs]:
             # remove folder
@@ -251,14 +255,23 @@ def _validate_chunk_params(chunk_params: ChunkParams) -> bool:
     return True
 
 
-def _get_default_chunk_params() -> ChunkParams:
+def _get_default_chunk_params(settings: Optional[KnowledgeSettings]) -> ChunkParams:
+    chunk_size = settings.chunk_size if settings else 1024
+    chunk_overlap = settings.chunk_overlap if settings else 1,
+    splitter = settings.splitter if settings else "splitter"
+    separator = settings.separator if settings else "\\n"
+    model = settings.model if settings else None
+    embeddings_model = settings.embeddings_model if settings else None
     prompts = Configure.config.prompts
+
     return {
-        "chunk_size": 1024,
-        "chunk_overlap": 1,
-        "splitter": "sentence",
-        "separator": None,
+        "chunk_size": chunk_size,
+        "chunk_overlap": chunk_overlap,
+        "splitter": splitter,
+        "separator": separator,
         "chunk_method": "text",
+        "model": model,
+        "embeddings_model": embeddings_model,
         "keyword_prompt": prompts.keyword_extract_prompt,
         "enable_qa": True,
         "qa_prompt": prompts.qa_text_prompt,

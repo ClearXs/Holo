@@ -11,12 +11,12 @@ from fastapi.responses import FileResponse
 from sqlmodel import Session, select
 from sse_starlette import EventSourceResponse, ServerSentEvent
 
-from backend.llm.types import ChatStoreOptions, ModelOptions
-from backend.llm.util import get_agent
-from backend.models import Model, ModelAddPublic, ModelPublic, Vendor, VendorAdd, VendorPublic
+from backend.llms.types import ChatStoreOptions, ModelOptions
+from backend.llms.util import get_agent
+from backend.server.models import Model, ModelAddPublic, ModelPublic, Vendor, VendorAdd, VendorPublic
 from backend.server.types import R, ModelInfo, VendorInfo
-from backend.configure import Configure
-from backend.llm.models_sync import retrieve_models, sync_llm_vendors
+from backend.config.configure import Configure
+from backend.llms.models_sync import retrieve_models, sync_llm_vendors
 
 router = APIRouter(prefix="/llm", tags=["llm"])
 

@@ -1,7 +1,6 @@
-from pathlib import Path
 import pathlib
 from typing import Optional
-from backend.config import Config
+from backend.config.config import Config
 from backend.data.type import DataStore
 import chromadb
 

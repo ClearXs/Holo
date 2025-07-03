@@ -1,6 +1,6 @@
 import abc
 
-from backend.config import Config
+from backend.config.config import Config
 
 
 class DataStore(abc.ABC):

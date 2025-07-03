@@ -5,19 +5,20 @@ from fastapi import APIRouter
 from sqlalchemy import select
 from sqlmodel import Session
 
-from backend.configure import Configure
-from backend.llm.util import get_embeddings_model, setup
-from backend.models import  Document, Knowledge, RetrievalTesting, VectorQuery
+from backend.config.configure import Configure
+from backend.llms.util import get_embeddings_model, setup
+from backend.server.models import Document, Knowledge, RetrievalTesting, VectorQuery
 from backend.server.types import R, Chunk, SimilarityChunk
 
 from llama_index.core.vector_stores.types import VectorStoreQuery, MetadataFilter
 
 router = APIRouter(prefix="/chunk", tags=["chunk"])
 
+
 @router.get('/list')
 def lists(knowledge_id: str, doc_id: str):
     with Session(Configure.database.engine) as session:
-        stmt = select(Document).where(Document.id == doc_id)
+        stmt = select(Document).where(Document.id == uuid.UUID(doc_id))
         result = session.exec(stmt).first()
         doc = result[0]
 
@@ -46,6 +47,7 @@ def lists(knowledge_id: str, doc_id: str):
         })
     return R(code=200, msg="", data=results)
 
+
 @router.post('/query')
 def query(knowledge_id: str, query: VectorQuery):
     with Session(Configure.database.engine) as session:
@@ -63,9 +65,10 @@ def query(knowledge_id: str, query: VectorQuery):
         stmt = select(Knowledge).where(Knowledge.id == knowledge_id)
         result = session.exec(stmt).first()
         knowledge = result[0]
-    
+
     settings = knowledge.settings
-    embeddings_model =get_embeddings_model(embeddings_model=settings['embeddings_model'])
+    embeddings_model = get_embeddings_model(
+        embeddings_model=settings['embeddings_model'])
     query_str = query.query_str
     query_embedding = embeddings_model.get_query_embedding(query_str)
     query.query_embedding = query_embedding

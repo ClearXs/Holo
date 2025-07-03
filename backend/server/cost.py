@@ -3,8 +3,8 @@ from typing import List, Optional
 from fastapi import APIRouter
 from sqlmodel import Session, col, func, select
 
-from backend.configure import Configure
-from backend.models import Cost
+from backend.config.configure import Configure
+from backend.server.models import Cost
 from backend.server.types import R, Filter, Page, Sort
 
 router = APIRouter(prefix="/cost", tags=["cost"])

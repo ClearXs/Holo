@@ -2,8 +2,8 @@ import uuid
 from fastapi import APIRouter
 from sqlmodel import Session, select
 
-from backend.configure import Configure
-from backend.models import DataChatStore
+from backend.config.configure import Configure
+from backend.server.models import DataChatStore
 
 
 router = APIRouter(prefix="/v1", tags=["v1"])

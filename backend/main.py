@@ -3,7 +3,7 @@ from fastapi import FastAPI
 from fastapi.responses import JSONResponse
 import uvicorn
 
-from backend.configure import init_configure
+import backend.config.configure
 from backend.server.knowledge import router as knowledge_router
 from backend.server.document import router as document_router
 from backend.server.config import router as config_router
@@ -56,6 +56,5 @@ def exception_handler(request, exc):
 
 
 if __name__ == '__main__':
-    init_configure()
 
     uvicorn.run(app, host="0.0.0.0", port=4000, loop='asyncio')

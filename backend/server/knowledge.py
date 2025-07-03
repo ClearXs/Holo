@@ -4,10 +4,10 @@ from fastapi import APIRouter
 from sqlalchemy import select
 from sqlmodel import Session, col
 
-from backend.configure import Configure
-from backend.models import Knowledge, KnowledgeSettings, VectorQuery
+from backend.config.configure import Configure
+from backend.server.models import Knowledge, KnowledgeSettings, VectorQuery
 from backend.server.types import R
-from backend.llm.retrieval import retrieval as vector_retrieval
+from backend.llms.retrieval import retrieval as vector_retrieval
 from llama_index.core.response import Response
 
 router = APIRouter(prefix="/knowledge", tags=["knowledge"])
@@ -62,7 +62,7 @@ def get_knowledge(id: str):
 @router.delete('/delete', response_model=R[bool])
 def delete_knowledge(id: str):
     with Session(Configure.database.engine) as session:
-        stmt = select(Knowledge).where(Knowledge.id == id)
+        stmt = select(Knowledge).where(Knowledge.id == uuid.UUID(id))
         result = session.exec(stmt).first()
         if result is None:
             return R(code=404, msg="knowledge not found", data=False)
@@ -99,12 +99,16 @@ def retrieval(knowledge_ids: List[str], query: VectorQuery):
 
 
 def get_default_settings() -> KnowledgeSettings:
+    model = Configure.config.model
+    embeddings_model = Configure.config.embeddings_model
+    rerank_model = Configure.config.rerank_model
     return {
         "chunk_size": 1024,
         "chunk_overlap": 1,
         "splitter": "sentence",
-        "separator": '\n',
+        "separator": '\\n',
         "chunk_method": "text",
-        "model": 'gpt-4o',
-        "embeddings_model": 'text-embedding-ada-002',
+        "model": model,
+        "embeddings_model": embeddings_model,
+        "rerank_model": rerank_model
     }

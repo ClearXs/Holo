@@ -3,9 +3,9 @@ import uuid
 from fastapi import APIRouter, Form, UploadFile
 from sqlmodel import Session, col, func, select
 
-from backend.configure import Configure
-from backend.llm.graphify import extraction_json_schema
-from backend.models import GraphSchema, GraphSchemaUpdate, Knowledge
+from backend.config.configure import Configure
+from backend.llms.graphify import extraction_json_schema
+from backend.server.models import GraphSchema, GraphSchemaUpdate, Knowledge
 from backend.server.types import R, Filter, Page, Sort
 
 

@@ -3,8 +3,8 @@ import uuid
 from fastapi import APIRouter
 from sqlmodel import Session, col, func, select
 
-from backend.configure import Configure
-from backend.models import QA, QAUpdate
+from backend.config.configure import Configure
+from backend.server.models import QA, QAUpdate
 from backend.server.types import R, Filter, Page, Sort
 from sqlalchemy import text as sa_text
 
@@ -114,8 +114,8 @@ def multi_delete(qa_ids: List[str]):
 
 @router.get("/random", response_model=R[List[QA]])
 async def random(limit: int = 2):
-     with Session(Configure.database.engine) as session:
+    with Session(Configure.database.engine) as session:
         stmt = sa_text(f'SELECT * FROM qa ORDER BY RANDOM() LIMIT {limit}')
         qa_list = session.exec(stmt).all()
 
-     return R(code=200, msg="success", data=qa_list)
+    return R(code=200, msg="success", data=qa_list)

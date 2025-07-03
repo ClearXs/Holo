@@ -2,8 +2,8 @@ from datetime import datetime
 from fastapi import APIRouter
 from sqlmodel import Session, select
 
-from backend.configure import Configure
-from backend.models import Thread
+from backend.config.configure import Configure
+from backend.server.models import Thread
 from backend.server.types import ThreadCreate, ThreadUpdate
 
 router = APIRouter(prefix="/v1", tags=["v1"])

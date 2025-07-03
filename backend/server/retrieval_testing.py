@@ -3,8 +3,8 @@ import uuid
 from fastapi import APIRouter
 from sqlmodel import Session, select
 
-from backend.configure import Configure
-from backend.models import RetrievalTesting
+from backend.config.configure import Configure
+from backend.server.models import RetrievalTesting
 from backend.server.types import R
 
 router = APIRouter(prefix="/retrieval_testing", tags=['retrieval_testing'])

@@ -48,33 +48,33 @@ export function ModelsJsonDialog({ open, onOpenChange }: Props) {
   });
 
   const llmApi = useLLMApi();
-
   const fileRef = form.register('file');
+  const llm = useLLM();
 
-  const onSubmit = () => {
+  const onSubmit = async () => {
     const file = form.getValues('file');
 
     if (file && file[0]) {
-      llmApi.importModelsJson([file[0]]).then((res) => {
-        if (res.code === 200) {
-          toast({
-            title: 'You have imported the following file:',
-            description: (
-              <pre className='mt-2 w-[340px] rounded-md  p-4'>
-                import vendors: {res.data.imported_vendors}, models:{' '}
-                {res.data.imported_models}
-              </pre>
-            ),
-          });
-          onOpenChange(false);
-        } else {
-          toast({
-            variant: 'destructive',
-            title: 'Failed to import models',
-            description: res.msg || 'Please try again later.',
-          });
-        }
-      });
+      const res = await llmApi.importModelsJson([file[0]]);
+      if (res.code === 200) {
+        await llm.refresh();
+        toast({
+          title: 'You have imported the following file:',
+          description: (
+            <pre className='mt-2 w-[340px] rounded-md  p-4'>
+              import vendors: {res.data.imported_vendors}, models:{' '}
+              {res.data.imported_models}
+            </pre>
+          ),
+        });
+        onOpenChange(false);
+      } else {
+        toast({
+          variant: 'destructive',
+          title: 'Failed to import models',
+          description: res.msg || 'Please try again later.',
+        });
+      }
     }
   };
 
