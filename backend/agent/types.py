@@ -251,7 +251,6 @@ class AsyncPlan(Plan):
         self.lock = threading.RLock()
 
     def next(self) -> List[TaskStep]:
-        """ retrieve next available task """
         with self.lock:
             executable_tasks = sorted(list(
                 set(self.top_tasks) - set(self.running_task)))
@@ -274,7 +273,6 @@ class AsyncPlan(Plan):
         return not self.is_complete()
 
     def append_task(self, task: TaskStep) -> None:
-        """ append_task adds a new task to the plan. """
         if self.find_task_by_id(task.id) is not None:
             raise ValueError(
                 f"Task with id {task.id} already exists in the plan.")
@@ -283,7 +281,6 @@ class AsyncPlan(Plan):
             self._build_from_bottom_to_up_graph(self.tasks)
 
     def update_task(self, task: TaskStep) -> None:
-        """ update_task updates an existing task in the plan. if task is completed, it cannot be updated and raise ValueError. """
         existing_task = self.find_task_by_id(task.id)
         if existing_task is None:
             raise ValueError(
@@ -326,7 +323,6 @@ class AsyncPlan(Plan):
             self._build_from_bottom_to_up_graph(self.tasks)
 
     def update_task_result(self, task_id: str, task_result: TaskResult) -> None:
-        """ ensure task complete and retry == 0 remove running tasks """
         with self.lock:
             self.results[task_id] = task_result
 

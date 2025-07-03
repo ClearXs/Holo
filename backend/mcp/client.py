@@ -6,6 +6,7 @@ from mcp.client.streamable_http import streamablehttp_client
 from mcp.client.sse import sse_client
 from pydantic import BaseModel
 
+from backend.config.configure import Configure
 from backend.llms.types import Tool
 
 
@@ -135,6 +136,37 @@ class MCPClient:
         with open(mcp_json_path, 'r') as file:
             mcp = json.load(file)
             await self.load_from_resource(mcp)
+
+    async def load_from_local(self):
+        import json
+
+        # load mcp for db
+        db_path = Configure.get_project_path() / "backend" / "mcp" / "db.py"
+        db_params = StdioServerParameters.model_validate_json(json.dumps({
+            "command": "python",
+            "args": [str(db_path)],
+            "cwd": str(Configure.get_project_path()),
+            "env": {
+                "PYTHONPATH": str(Configure.get_project_path())
+            }
+        }))
+
+        await self.connect_stdio(id="db_schema", params=db_params)
+
+        # load mcp for arxiv
+
+        arxiv_path = Configure.get_project_path() / "backend" / "mcp" / \
+            "arxiv" / '__init__.py'
+        arxiv_params = StdioServerParameters.model_validate_json(json.dumps({
+            "command": "python",
+            "args": [str(arxiv_path)],
+            "cwd": str(Configure.get_project_path()),
+            "env": {
+                "PYTHONPATH": str(Configure.get_project_path())
+            }
+        }))
+
+        await self.connect_stdio(id="arxiv", params=arxiv_params)
 
     async def load_from_resource(self, resource: Dict[str, Any]):
         import json

@@ -9,8 +9,8 @@ class Connection:
 
     def __init__(self, params: Database):
 
-        db_type = params.type
-        db_name = params.db_name
+        db_type = params.db_type
+        db_name = params.database
         username = params.username
         password = params.password
         host = params.host

@@ -41,7 +41,7 @@ base_url = "http://192.168.110.159:3030"
 
 [browser]
 type = "chromium"
-headless = false
+headless = true
 stealth_mode = true
 executable_path = "./crx/nopecha.crx"
 lang = "en"

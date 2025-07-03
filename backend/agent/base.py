@@ -16,8 +16,6 @@ from backend.llms.types import Message, Tool
 from backend.util import logger
 from backend.util.printer import Printer, StdioPrinter
 
-root = os.getcwd()
-
 
 class Snapshot(BaseModel):
     id: str
@@ -492,6 +490,10 @@ Receive following dependency agent and content:
 
 
 def _read_prompt_file(prompt: str) -> str:
-    prompt_path = pathlib.Path(root).joinpath("chatbi", "prompt", prompt)
+    from backend.config.configure import Configure
+
+    prompt_path = Configure.get_project_path(
+    ) / 'backend' / 'prompt' / prompt
+
     with open(prompt_path, 'r', encoding='utf-8') as file:
         return file.read()

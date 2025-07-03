@@ -53,3 +53,5 @@ todesktop.json
 /src-tauri/bin
 
 /data
+
+*.log
