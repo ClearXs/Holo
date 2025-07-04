@@ -130,7 +130,7 @@ def read_config() -> Config:
 
 
 def write_config(config: Config):
-    config_path = pathlib.Path(root).joinpath("config.toml")
+    config_path = pathlib.Path(root).parent / 'config.toml'
 
     config_dict = asdict(config)
 

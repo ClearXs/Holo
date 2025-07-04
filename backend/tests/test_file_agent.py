@@ -2,7 +2,7 @@ import pytest
 from backend.agent.file import FileAgent
 from backend.config.configure import Configure
 from backend.llms.llm import LLM
-from backend.util.printer import CommandPrinter
+from backend.util.printer import CLIPrinter
 
 
 llm = LLM(model=Configure.config.llm.model,
@@ -12,7 +12,8 @@ llm = LLM(model=Configure.config.llm.model,
 @pytest.mark.asyncio
 async def test_file_write():
 
-    agent = FileAgent(llm=llm, printer=CommandPrinter())
+    agent = FileAgent(llm=llm)
 
     r = await agent.process(
-        task="Write a file named test.txt with content 'Hello, World!'")
+        task="Write a file named test.txt with content 'Hello, World!'",
+        printer=CLIPrinter())

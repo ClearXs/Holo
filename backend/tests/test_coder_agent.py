@@ -4,7 +4,7 @@ from backend.agent.coder import CoderAgent, StepContent
 from backend.config.configure import Configure
 from backend.llms.llm import LLM
 from backend.sandbox.docker import DockerSandbox
-from backend.util.printer import CommandPrinter
+from backend.util.printer import CLIPrinter
 
 
 model = LLM(Configure.config.llm.model, Configure.config.llm.api_key,
@@ -83,11 +83,12 @@ async def test_simple_program_task(sandbox):
 
     await sandbox.run()
 
-    agent = CoderAgent(llm=model, printer=CommandPrinter())
+    agent = CoderAgent(llm=model)
 
     r = await agent.process(
         task="Write a function in Python that takes two numbers as input and returns the maximum of the two.",
-        sandbox=sandbox
+        sandbox=sandbox,
+        printer=CLIPrinter()
     )
 
     await sandbox.exit()
@@ -98,11 +99,12 @@ async def test_bubble_sort_algorithm(sandbox):
 
     await sandbox.run()
 
-    agent = CoderAgent(llm=model, printer=CommandPrinter())
+    agent = CoderAgent(llm=model)
 
     r = await agent.process(
         task="Write a bubble sort algorithm in Python that takes a list of numbers as input and returns the sorted list.",
-        sandbox=sandbox
+        sandbox=sandbox,
+        printer=CLIPrinter()
     )
 
     await sandbox.exit()
@@ -112,11 +114,12 @@ async def test_bubble_sort_algorithm(sandbox):
 async def test_load_snapshot(sandbox, snapshot):
     await sandbox.run()
 
-    agent = CoderAgent(llm=model, printer=CommandPrinter())
+    agent = CoderAgent(llm=model)
 
     r = await agent.from_snapshot_process(
         snapshot=snapshot,
-        sandbox=sandbox
+        sandbox=sandbox,
+        printer=CLIPrinter()
     )
 
     await sandbox.exit()

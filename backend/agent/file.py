@@ -32,13 +32,11 @@ class FileAgent(BaseAgent):
 
     def __init__(self,
                  llm: LLM,
-                 memory: Memory = FileMemory(domain="file"),
-                 printer: Printer = StdioPrinter()):
+                 memory: Memory = FileMemory(domain="file")):
         super().__init__(llm=llm,
                          memory=memory,
                          name=self.name,
-                         description=self.description,
-                         printer=printer)
+                         description=self.description)
         self.prompt = self.get_prompt("file.md")
         self.file_tool = FileTool()
         self.bash_tool = BashTool()
@@ -47,6 +45,7 @@ class FileAgent(BaseAgent):
                          task: Task | str,
                          dependency: Optional[Dependency] = None,
                          controlled: Optional[bool] = False,
+                         printer: Printer = StdioPrinter(),
                          **kwargs):
 
         if isinstance(task, str):
@@ -73,6 +72,9 @@ class FileAgent(BaseAgent):
         file_result: FileTaskResult = None
 
         while file_result is None or not file_result.terminate:
+
+            if self._is_termination_from_kwargs(**kwargs):
+                return
 
             user_message = f"Task goal: {goal}"
 
@@ -102,7 +104,7 @@ class FileAgent(BaseAgent):
             think = file_result.think
 
             if think:
-                self.printer.think(self.name, think)
+                printer.think(self.name, think)
 
             tools = file_result.tools
 
@@ -118,7 +120,7 @@ class FileAgent(BaseAgent):
                     path = arguments.get("path")
                     file_content = arguments.get("content", None)
 
-                    self.printer.tool_choose(
+                    printer.tool_choose(
                         self.name, self.file_tool, **{"action": action, "path": path})
 
                     toll_use_message = await self.file_tool.exec_with_message(
@@ -128,7 +130,7 @@ class FileAgent(BaseAgent):
                     arguments = json.loads(tool.arguments)
                     command = arguments.get("command")
 
-                    self.printer.tool_choose(
+                    printer.tool_choose(
                         self.name, self.file_tool, **{"command": command})
 
                     toll_use_message = await self.bash_tool.exec_with_message(

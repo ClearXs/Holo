@@ -1,9 +1,9 @@
 import pytest
 from backend.llms.llm import LLM
-from backend.util.printer import CommandPrinter
+from backend.util.printer import CLIPrinter
 
 llm = LLM(model="qwen3-30b-a3b",
-          base_url="http://192.168.110.191:30010/v1", api_key="chatbi", printer=CommandPrinter())
+          base_url="http://192.168.110.191:30010/v1", api_key="chatbi", printer=CLIPrinter())
 
 
 @pytest.mark.asyncio

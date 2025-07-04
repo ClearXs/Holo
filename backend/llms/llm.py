@@ -78,9 +78,9 @@ class LLM:
 
             if self.printer is not None and print_chat_response:
                 if reason is not None:
-                    self.printer.chat_reason(reason)
+                    self.printer.think(reason)
 
-                self.printer.chat_content(content)
+                self.printer.chat(content)
 
         return contents, reasons, tool_calls
 

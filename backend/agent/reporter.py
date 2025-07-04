@@ -30,9 +30,8 @@ class ReporterAgent(BaseAgent):
 
     def __init__(self,
                  llm: LLM,
-                 memory: Memory = FileMemory(domain="reporter"),
-                 printer: Printer = StdioPrinter()):
-        super().__init__(llm, memory, self.name, self.description, printer=printer)
+                 memory: Memory = FileMemory(domain="reporter")):
+        super().__init__(llm, memory, self.name, self.description)
         self.file_tool = FileTool()
         self.browser_tool = BrowserTool()
 
@@ -40,6 +39,7 @@ class ReporterAgent(BaseAgent):
                          task: Task | str,
                          dependency: Optional[Dependency] = None,
                          controlled: Optional[bool] = False,
+                         printer: Printer = StdioPrinter(),
                          **kwargs):
         if isinstance(task, str):
             goal = task
@@ -70,6 +70,9 @@ class ReporterAgent(BaseAgent):
         reporter_result: ReporterTaskResult = None
 
         while reporter_result is None or not reporter_result.terminate:
+
+            if self._is_termination_from_kwargs(**kwargs):
+                return
 
             user_message = f"Task goal: {goal}"
 
@@ -102,7 +105,7 @@ class ReporterAgent(BaseAgent):
             think = reporter_result.think
 
             if think:
-                self.printer.think(self.name, think)
+                printer.think(self.name, think)
 
             tools = reporter_result.tools
 
@@ -118,7 +121,7 @@ class ReporterAgent(BaseAgent):
                     path = arguments.get("path")
                     file_content = arguments.get("content", None)
 
-                    self.printer.tool_choose(
+                    printer.tool_choose(
                         self.name, self.file_tool, **{"action": action, "path": path})
 
                     toll_use_message = await self.file_tool.exec_with_message(

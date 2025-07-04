@@ -4,6 +4,7 @@ from typing import Any, Dict, Optional
 import uuid
 
 from pydantic import BaseModel
+from backend.config.configure import Configure
 from backend.util import logger
 from backend.agent.base import BaseAgent
 from backend.agent.types import Dependency,  Task
@@ -42,16 +43,15 @@ class BrowserAgent(BaseAgent):
 
     def __init__(self,
                  llm,
-                 memory: Memory = FileMemory(domain="browser"),
-                 printer: Printer = StdioPrinter()):
-        super().__init__(llm, memory, self.name, self.description, printer)
-        self.printer = printer
+                 memory: Memory = FileMemory(domain="browser")):
+        super().__init__(llm, memory, self.name, self.description)
         self.prompt = self.get_prompt("browser.md")
 
     async def do_process(self,
                          task: Task | str,
                          dependency: Optional[Dependency] = None,
                          controlled: Optional[bool] = False,
+                         printer: Printer = StdioPrinter(),
                          **kwargs) -> str:
         if isinstance(task, str):
             goal = task
@@ -73,7 +73,6 @@ class BrowserAgent(BaseAgent):
         if controlled:
 
             system_prompt = self._get_system_description_prompt(system_prompt)
-
             system_prompt = self._add_extra_important_system_prompt(
                 system_prompt)
 
@@ -81,6 +80,9 @@ class BrowserAgent(BaseAgent):
         result = None
 
         while not done:
+
+            if self._is_termination_from_kwargs(kwargs):
+                return
 
             user_message = self.next_prompt(
                 goal=goal,
@@ -100,12 +102,11 @@ class BrowserAgent(BaseAgent):
                                                      tools=[self.browser_tool], stream=False)
 
             for tool in tool_calls:
-
                 function = tool.function
                 if function.name == self.browser_tool.name:
                     step = StepTask.model_validate_json(function.arguments)
 
-                    self.printer.tool_choose(
+                    printer.tool_choose(
                         self.name, self.browser_tool, **step.model_dump())
 
                     try:
@@ -118,7 +119,7 @@ class BrowserAgent(BaseAgent):
                         elif step.state == State.GO_TO:
                             await self._handle_go_to_state(step)
                         elif step.state == State.EXTRACT_CONTENT:
-                            await self._handle_extract_content_state(step)
+                            await self._handle_extract_content_state(step, id)
                         elif step.state == State.SCROLL_DOWN:
                             await self._handle_scroll_down_state(step)
                         elif step.state == State.SCROLL_UP:
@@ -160,9 +161,14 @@ class BrowserAgent(BaseAgent):
             result=""
         )
 
-    async def _handle_extract_content_state(self, step: StepTask):
+    async def _handle_extract_content_state(self, step: StepTask, id: str):
         page_source = await self.browser_tool.exec(
             action="extract_content", goal=step.goal)
+
+        # save screenshot
+        page_title = self.browser_tool.browser.get_page_title()
+        filepath = Configure.data_dir / 'screenshot' / id / f"{page_title}.png"
+        self.browser_tool.browser.screenshot(str(filepath))
 
         import markdownify
 

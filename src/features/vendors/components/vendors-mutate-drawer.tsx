@@ -103,7 +103,7 @@ export default function VendorsMutateDrawer({
         </SheetHeader>
         <Form {...form}>
           <form
-            id='vendors-form'
+            id='model-mutate-form'
             onSubmit={form.handleSubmit(onSubmit)}
             className='space-y-6 pb-8'
           >
@@ -163,7 +163,7 @@ export default function VendorsMutateDrawer({
           <SheetClose asChild>
             <Button variant='outline'>Close</Button>
           </SheetClose>
-          <Button form='vendors-form' type='submit' disabled={loading}>
+          <Button form='model-mutate-form' type='submit' disabled={loading}>
             {loading ? (
               <Loader2 className='mr-2 h-4 w-4 animate-spin' />
             ) : (

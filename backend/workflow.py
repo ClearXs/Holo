@@ -2,10 +2,10 @@ from typing import Optional
 from backend.agent.planner import PlannerAgent, ProficientDomain
 from backend.config.configure import Configure
 from backend.llms.llm import LLM
-from backend.util.printer import CommandPrinter, Printer
+from backend.util.printer import CLIPrinter, Printer
 
 
-async def run_workflow(goal: str, domain: ProficientDomain, printer: Optional[Printer] = CommandPrinter):
+async def run_workflow(goal: str, domain: ProficientDomain, printer: Optional[Printer] = CLIPrinter):
     """Run a workflow with the given goal and domain."""
 
     llm = LLM(model=Configure.config.llm.model,

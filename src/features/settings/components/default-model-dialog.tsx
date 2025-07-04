@@ -85,11 +85,11 @@ export default function DefaultModelDialog({
         if (res.code === 200) {
           toast({
             title: 'Configuration updated successfully!',
-            description:
-              'Your database and vector store settings have been saved.',
+            description: 'Your default model settings have been saved.',
           });
 
           updateConfig(newConfig);
+          openChange(false);
         } else {
           toast({
             title: 'Failed to update configuration.',
@@ -107,7 +107,7 @@ export default function DefaultModelDialog({
     <Dialog open={open} onOpenChange={openChange} modal>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Default Model</DialogTitle>
+          <DialogTitle>Default Model Settings</DialogTitle>
           <DialogDescription>
             This is the default model dialog.
           </DialogDescription>

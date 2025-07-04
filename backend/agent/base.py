@@ -1,8 +1,6 @@
 import abc
 from dataclasses import dataclass
 import json
-import os
-import pathlib
 from typing import Any, Dict, List, Optional, Union
 import uuid
 
@@ -131,14 +129,12 @@ class BaseAgent(abc.ABC):
                  memory: Memory,
                  name: str,
                  description: str | None = "",
-                 is_persistent: bool = True,
-                 printer: Printer = StdioPrinter()):
+                 is_persistent: bool = True):
         self.default_llm = llm
         self.name = name
         self.description = description
         self.memory = memory
         self.is_persistent = is_persistent
-        self.printer = printer
 
     @property
     def name(self) -> str:
@@ -152,11 +148,12 @@ class BaseAgent(abc.ABC):
                       task: Task | str,
                       dependency: Optional[Dependency] = None,
                       controlled: Optional[bool] = False,
+                      printer: Printer = StdioPrinter(),
                       **kwargs) -> str:
 
         err = None
         try:
-            await self.do_process(task=task, dependency=dependency, controlled=controlled, **kwargs)
+            await self.do_process(task=task, dependency=dependency, controlled=controlled, printer=printer, **kwargs)
         except Exception as e:
             logger.exception(str(e))
             err = e
@@ -192,6 +189,7 @@ class BaseAgent(abc.ABC):
                          task: Task | str,
                          dependency: Optional[Dependency] = None,
                          controlled: Optional[bool] = False,
+                         printer: Printer = StdioPrinter(),
                          **kwargs):
         raise NotImplementedError("Subclasses must implement this method.")
 
@@ -383,7 +381,7 @@ class BaseAgent(abc.ABC):
 
             await self.from_snapshot_process(snapshot)
 
-    async def from_snapshot_process(self, snapshot: Snapshot, **kwargs):
+    async def from_snapshot_process(self, snapshot: Snapshot, printer: Printer = StdioPrinter(), **kwargs):
         task = snapshot.task
 
         # snapshot_information = ""
@@ -426,7 +424,11 @@ Time: {snapshot.time}
         if memories is not None and len(memories) > 0:
             await self.memory.push(id=new_task.id, messages=memories)
 
-        await self.process(task=new_task, dependencies=snapshot.dependency, controlled=snapshot.controlled, **kwargs)
+        await self.process(task=new_task,
+                           dependencies=snapshot.dependency,
+                           controlled=snapshot.controlled,
+                           printer=printer,
+                           **kwargs)
 
     def list_metrics(self, key: str) -> List[Metric]:
         path = Configure.data_dir / 'metric' / key / self.name + ".jsonl"
@@ -487,6 +489,16 @@ Receive following dependency agent and content:
         if key is None:
             return self.default_llm
         return self.trace_llm.get(key, self.default_llm)
+
+    def _is_termination_from_kwargs(self, kwargs: Dict[str, Any]) -> bool:
+        if 'stop_event' in kwargs:
+            stop_event = kwargs.get('stop_event')
+            import threading
+            # check whether stop before process.
+            if isinstance(stop_event, threading.Event) and stop_event.is_set():
+                return True
+
+        return False
 
 
 def _read_prompt_file(prompt: str) -> str:

@@ -16,9 +16,8 @@ class SQLAgent(BaseAgent):
 
     def __init__(self,
                  llm,
-                 memory: Memory = FileMemory(domain="browser"),
-                 printer: Printer = StdioPrinter()):
-        super().__init__(llm, memory, self.name, self.description, printer=printer)
+                 memory: Memory = FileMemory(domain="browser")):
+        super().__init__(llm, memory, self.name, self.description)
         self.prompt = self.get_prompt('sql.md')
         self.nl2sql_tool = NLToSQL()
 
@@ -26,6 +25,7 @@ class SQLAgent(BaseAgent):
                          task: Task | str,
                          dependency: Optional[Dependency] = None,
                          controlled: Optional[bool] = False,
+                         printer: Printer = StdioPrinter(),
                          **kwargs):
 
         if isinstance(task, str):
@@ -66,7 +66,7 @@ class SQLAgent(BaseAgent):
         if function.name == self.nl2sql_tool.name:
             args = json.loads(function.arguments)
 
-            self.printer.tool_choose(self.name, self.nl2sql_tool)
+            printer.tool_choose(self.name, self.nl2sql_tool)
 
             result = await self.nl2sql_tool.exec(**args)
 

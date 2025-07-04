@@ -19,6 +19,7 @@ from backend.server.qa import router as qa_router
 from backend.server.graph import router as graph_router
 from backend.server.graph_schema import router as graph_schema_router
 from backend.server.episode import router as episode_router
+from backend.server.agent import router as agent_router
 from backend.server.types import R
 
 app = FastAPI()
@@ -38,6 +39,7 @@ app.include_router(qa_router)
 app.include_router(graph_router)
 app.include_router(graph_schema_router)
 app.include_router(episode_router)
+app.include_router(agent_router)
 
 
 @app.get("/health")

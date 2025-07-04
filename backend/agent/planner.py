@@ -34,6 +34,13 @@ class ProficientDomain(enum.Enum):
     RESEARCHER = "researcher"
     GEO_SPATIAL = "geospatial"
 
+    @staticmethod
+    def from_literal(literal: str):
+        for domain in ProficientDomain:
+            if domain.value == literal:
+                return domain
+        raise ValueError(f"No ProficientDomain found for literal: {literal}")
+
 
 class DomainDialect(abc.ABC):
 
@@ -50,142 +57,31 @@ class DomainDialect(abc.ABC):
 class BIDomainDialect(DomainDialect):
 
     async def rewrite_goal(self, agent: BaseAgent, goal: str) -> str:
-        system_prompt = f"""
-
-                Role: Business Intelligence (BI) Expert
-
-                Objective: Interpret the user's natural language goal. If it is vague, incomplete, or outside the BI domain, rewrite it in a way that preserves the original intent but makes it executable for BI agents (e.g., SQL Agent, MCP Agent, Coder Agent). The rewritten goal must be clear, specific, and aligned with data querying, reporting, or visualization tasks.
-
-                <direction>
-
-                    ** data querying **:
-                    Do not misinterpret the user's goal. You must preserve the user's original expression and intent while generating SQL queries that aim to fulfill the task precisely.
-
-                    ** data reporting **:
-                    Transform the queried dataset into a meaningful report. Summarize key metrics, trends, or insights based on the goal. Ensure the report is concise, relevant, and structured for analysis or decision-making.
-
-                    ** data visualization **:
-                    Convert the report or dataset into visual formats (e.g., bar charts, line graphs, pie charts) that best communicate the findings. Choose visual types that align with the data type and reporting purpose.
-
-                    ** file handling **:
-                    Save all important artifacts during the process—including generated SQL files, code scripts, visual charts, and reports—using the File Agent. Organize outputs with meaningful filenames for future reference.
-
-                    ** write report **:
-                    Use the Reporter Agent to create a high-quality Business Intelligence report for the user. Leverage all previously generated artifacts—including code files, output files, and documents—to enhance the accuracy and value of the report.
-
-                </direction>
-
-
-                ## Example:
-
-                User: List all users grouped by their role names.
-                You: Retrieve a list of all users, grouped by their role names, including the count of users in each role.
-
-                User: What percentage of users are ‘guest’?
-                You: Calculate the percentage of users whose role is labeled as ‘guest’ relative to the total user count.
-
-                User: Are there any roles with no users?
-                You: Identify and list all role names that do not have any associated users.
-
-                User: Get the average number of users per
-                You: Count how many distinct email domains are used by users, based on their email addresses.
-
-                ## Rules
-                1. Not exceeding 100 Words.
-                2. Not contains database table name, because you don't know any database information. keep you mission clear and executable
-            """
-
+        from backend.prompt.domain.bi import REWRITE
+        system_prompt = REWRITE
         (contents, _, _) = await agent.enquiry(messages=[Message.system(
             system_prompt), Message.human(goal)])
 
         return contents[0]
 
     async def get_extra_system_rules(self) -> str:
-        return f"""
-                To Accomplish BI task, follow the new workflow rules below:
-                1. Use the MCP Agent to retrieve all accessible database schemas.
-                2. Deliver the goal (in natural language) to the SQL Agent to generate the corresponding SQL query.
-                3. Use the MCP Agent to execute the generated SQL and produce the dataset.
-                4. Use the Coder Agent to generate the data report and complete the data visualization.
-                5. During the process, you must use the File Agent to save all important artifacts such as generated SQL files, code files, and related outputs.
-                6. Finally you must use reporter agent to generate proficient report.
-
-                Tips:
-                1. SQL results must be saved as .csv files that follow standard formatting and normalization practices, such as using consistent column headers, comma delimiters, and UTF-8 encoding.
-                2. Use the File Agent to write and store the result file.
-                3. Do not display large SQL results inline—provide a file reference instead.
-                4. The Coder Agent output data report should be image file.
-                5. The reporter agent must save the report file for .md suffix.
-            """
+        from backend.prompt.domain.bi import EXTRA_SYSTEM_RULE
+        return EXTRA_SYSTEM_RULE
 
 
 class ResearcherDomainDialect(DomainDialect):
 
     async def rewrite_goal(self, agent: BaseAgent, goal: str) -> str:
-        system_prompt = f"""
-
-Role: Researcher Agent
-
-Objective: Interpret the user’s natural language research goal. If it is vague, ambiguous, or lacks actionable clarity, rewrite it to preserve the original research intent while making it concrete, specific, and executable by researcher agents (e.g., Literature Agent, Data Collector Agent, Analyst Agent). 
-The rewritten goal should support literature review, data exploration, hypothesis validation, or result interpretation.
-
-<direction>
-** literature retrieval **:
-Reformulate the goal to guide precise search and summarization of relevant academic papers, studies, or reports. Clarify keywords, context, and time range if needed.
-
-** data collection **:
-Translate vague research interests into structured data-gathering tasks. Specify what kind of data is needed, from where (if known), and in what form (quantitative/qualitative).
-
-** hypothesis refinement **:
-Convert open-ended questions into testable hypotheses or clear investigative subgoals. Identify measurable variables, potential correlations, or research boundaries.
-
-** result interpretation **:
-Frame the rewritten goal so agents can evaluate findings from literature or data in a meaningful way, ensuring alignment with the original research objective.
-
-** documentation **:
-Ensure all intermediate findings, summaries, data snippets, or citation files are saved via the File Agent, and tagged properly for further synthesis.
-
-** report synthesis **:
-Trigger the Reporter Agent to compose a research summary, literature review, or hypothesis validation report using all collected resources and evidence.
-
-</direction>
-
-Example:
-
-User: What do recent papers say about AI in education?
-You: Retrieve and summarize recent peer-reviewed literature discussing the applications and impacts of AI technologies in the education sector.
-
-User: Find datasets about urban pollution.
-You: Locate and prepare public datasets related to urban air or noise pollution, including source, measurement variables, and geographic coverage.
-
-User: Why do LLMs hallucinate?
-You: Search for current research explaining the causes of hallucination in large language models, including model architecture and training data influences.
-
-User: Is climate change causing more forest fires?
-You: Investigate whether recent studies establish a causal or correlational link between climate change and increased frequency or severity of forest fires.
-
-Rules
-	1.	Not exceeding 100 words.
-	2.	Do not include publication names, authors, or dataset URLs. Focus on making the intent clear and actionable.
-
-            """
-
+        from backend.prompt.domain.researcher import REWRITE
+        system_prompt = REWRITE
         (contents, _, _) = await agent.enquiry(messages=[Message.system(
             system_prompt), Message.human(goal)])
 
         return contents[0]
 
     async def get_extra_system_rules(self) -> str:
-        return f"""
-To Accomplish Research task, follow the new workflow rules below:
-1. Use Browser Agent to search for relevant literature, datasets, or research papers.
-2. Use MCP Agent to retrieve and summarize academic papers, studies, or reports.
-3. Use Reporter Agent to compose a research summary, literature review, or hypothesis validation report using all collected resources and evidence.
-
-tips:
-1. You Should parallel use browser agent and MCP agent to retrieve literature and contents help you accomplish content.
-
-        """
+        from backend.prompt.domain.researcher import EXTRA_SYSTEM_RULES
+        return EXTRA_SYSTEM_RULES
 
 
 domain_dialect = {
@@ -218,6 +114,9 @@ class RuntimeObservable(threading.Thread):
         self.futures.append(future)
 
     def finish(self):
+        for future in self.futures:
+            future.cancel()
+
         self.has_done = True
 
 
@@ -225,44 +124,47 @@ class PlannerAgent(BaseAgent):
 
     name: str = "Planner"
     description: str = "An agent that creates a plan to accomplish a task using other agents."
-
     agents: Dict[str, BaseAgent] = {}
 
     def __init__(self,
                  llm: LLM,
                  memory: Memory = FileMemory(domain="planner"),
-                 domain: Optional[ProficientDomain | str] = None,
-                 printer: Printer = StdioPrinter()):
+                 domain: Optional[ProficientDomain | str] = None):
 
         super().__init__(llm=llm,
                          name=self.name,
                          description=self.description,
-                         memory=memory,
-                         printer=printer)
+                         memory=memory)
 
         self.agents = {
-            CoderAgent.name: CoderAgent(llm, printer=printer),
-            FileAgent.name: FileAgent(llm, printer=printer),
-            MCPAgent.name: MCPAgent(llm, printer=printer),
-            SQLAgent.name: SQLAgent(llm, printer=printer),
-            BrowserAgent.name: BrowserAgent(llm=llm, printer=printer),
-            ReporterAgent.name: ReporterAgent(llm=llm, printer=printer)
+            CoderAgent.name: CoderAgent(llm),
+            FileAgent.name: FileAgent(llm),
+            MCPAgent.name: MCPAgent(llm),
+            SQLAgent.name: SQLAgent(llm),
+            BrowserAgent.name: BrowserAgent(llm),
+            ReporterAgent.name: ReporterAgent(llm)
         }
 
         self.domain = domain
 
     async def do_process(self,
-                         task: str,
+                         task: Task | str,
                          dependency: Optional[Dependency] = None,
                          controlled: Optional[bool] = False,
+                         printer: Printer = StdioPrinter(),
                          **kwargs):
-        goal = task
+
+        if isinstance(task, Task):
+            goal = task.goal
+        else:
+            goal = task
+
         extra_system_rules = None
 
         if self.domain is not None:
             (goal, extra_system_rules) = await self._goal_rewrite(goal)
 
-        self.printer.tool_choose(self.name, "planning", **{
+        printer.tool_choose(self.name, "planning", **{
             "action": 'make', 'goal': goal})
 
         plan = await self._make_plan(
@@ -282,29 +184,37 @@ class PlannerAgent(BaseAgent):
         executor = ThreadPoolExecutor(
             max_workers=Configure.config.agent.runtime.parallel_nums)
 
+        stop_event = threading.Event()
+
         try:
             # execute -> feedback -> whether revise plan -> update task Re-ACT framework
             while plan.has_next():
-                self.printer.task_situation(
+                printer.task_situation(
                     plan.id, goal, plan.tasks, plan.results)
 
                 tasks = plan.next()
 
                 for task in tasks:
                     future = executor.submit(
-                        self.task_process, goal, plan, task, sandbox, **kwargs)
+                        self.task_process,
+                        goal,
+                        plan,
+                        task, sandbox, printer, stop_event, **kwargs)
 
                     observable.add_future(future)
         except Exception as e:
             logger.exception(f"Planner encounter fatal error {str(e)}")
+            stop_event.set()
             raise e
         finally:
             # clean resources
             self.completion(key=plan.id)
 
-            executor.shutdown(wait=True, cancel_futures=True)
-
             observable.finish()
+
+            executor.shutdown(wait=False, cancel_futures=True)
+
+            printer.accomplish()
 
             await sandbox.exit()
 
@@ -313,9 +223,11 @@ class PlannerAgent(BaseAgent):
                      plan: Plan,
                      task: TaskStep,
                      sandbox: Sandbox,
+                     printer: Printer,
+                     stop_event: threading.Event,
                      **kwargs):
         def run_task_async():
-            return asyncio.run(self._async_task_process(goal, plan, task, sandbox, **kwargs))
+            return asyncio.run(self._async_task_process(goal, plan, task, sandbox, printer, stop_event, **kwargs))
 
         return run_task_async()
 
@@ -324,6 +236,8 @@ class PlannerAgent(BaseAgent):
                                   plan: Plan,
                                   task: TaskStep,
                                   sandbox: Sandbox,
+                                  printer: Printer,
+                                  stop_event: threading.Event,
                                   **kwargs):
 
         agent = self.agents[task.agent]
@@ -336,14 +250,21 @@ class PlannerAgent(BaseAgent):
             try:
                 agent_goal = task.task
 
-                self.printer.process(agent.name, agent_goal)
+                printer.process(agent_goal, agent.name, )
+
+                domain = None
+                if isinstance(self.domain, ProficientDomain):
+                    domain = self.domain.value
+                elif isinstance(self.domain, str):
+                    domain = self.domain
 
                 await agent.process(
                     Task(id=plan.id, goal=agent_goal),
                     dependency,
                     sandbox=sandbox,
                     controlled=True,
-                    **{**kwargs, "domain": self.domain.value if self.domain is not None else None})
+                    printer=printer,
+                    **{**kwargs, "domain": domain, "stop_event": stop_event})
 
                 r = agent.fetch_result(plan.id)
 
@@ -354,25 +275,23 @@ class PlannerAgent(BaseAgent):
                 error_message = f"🤖 {agent.name}: processing task failed {task.task}: {e}"
                 logger.error(error_message)
 
-                self.printer.error(error_message)
+                printer.error(error_message)
 
                 task_result = TaskResult(
                     status='error', content=str(e), goal=agent_goal, task=task)
 
                 task.retry -= 1
 
-            plan.update_task_result(
-                task.id, task_result)
+            plan.update_task_result(task.id, task_result)
 
-            self._feedback(goal, plan, task_result)
+            self._feedback(goal, plan, task_result, printer)
 
-            self.printer.plan_revise(
-                goal, plan.tasks, plan.results)
+            printer.plan_revise(goal, plan.tasks, plan.results)
 
         error = None
 
         if task.retry == 0 and not plan.is_completed_for(task):
-            self.printer.error(
+            printer.error(
                 f"🤖 {agent.name}: achieve 2 retries maximum counts opportunity, Stop this plan.")
 
             # stop the plan
@@ -431,7 +350,7 @@ class PlannerAgent(BaseAgent):
 
             return plan
 
-    async def _feedback(self, goal: str, plan: Plan, task_result: TaskResult):
+    async def _feedback(self, goal: str, plan: Plan, task_result: TaskResult, printer: Printer):
         message = f"""
         You need feedback current task is completed, if not completed provide the feedback.
         now we have main goal: {goal},
@@ -465,7 +384,7 @@ class PlannerAgent(BaseAgent):
                 logger.info(
                     f"Plan needs to be revised, invoking planning tool.")
 
-            self.printer.tool_choose(self.name, "planning", **{
+            printer.tool_choose(self.name, "planning", **{
                 "action": 'revise', 'feedback': feedback['feedback']})
 
             await self._revise_plan(plan=plan)

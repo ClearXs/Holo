@@ -60,13 +60,11 @@ class CoderAgent(BaseAgent):
 
     def __init__(self,
                  llm: LLM,
-                 memory: Memory = FileMemory(domain="coder"),
-                 printer: Printer = StdioPrinter()):
+                 memory: Memory = FileMemory(domain="coder")):
         super().__init__(llm=llm,
                          name=self.name,
                          description=self.description,
-                         memory=memory,
-                         printer=printer)
+                         memory=memory)
         self.prompt = self.get_prompt("coder.md")
         self.file_tool = FileTool()
         self.bash_tool = BashTool()
@@ -75,6 +73,7 @@ class CoderAgent(BaseAgent):
                          task: Task | str,
                          dependency: Optional[Dependency] = None,
                          controlled: Optional[bool] = False,
+                         printer: Printer = StdioPrinter(),
                          **kwargs):
 
         if isinstance(task, str):
@@ -109,6 +108,10 @@ class CoderAgent(BaseAgent):
         tool_situation = ""
 
         while step is None or step.step != Step.REVIEW:
+
+            if self._is_termination_from_kwargs(**kwargs):
+                return
+
             if step is None:
 
                 description = self._get_current_step_description(goal)
@@ -137,7 +140,7 @@ class CoderAgent(BaseAgent):
                     description = self._add_user_message_from_dependencies(
                         description, dependency)
 
-                self.printer.chat_content(
+                printer.chat(
                     f"\n🤖 Coding Agent Process step: {step.step.value} \n {description}")
 
                 messages = [Message.human(description)]
@@ -157,7 +160,7 @@ class CoderAgent(BaseAgent):
 
             if step is not None and step.terminate is True:
                 err_msg = f"🤖 Coding Agent Task goal {id} terminated by user: {step.error}"
-                self.printer.error(err_msg)
+                printer.error(err_msg)
 
                 raise RuntimeError(err_msg)
 
@@ -175,7 +178,7 @@ class CoderAgent(BaseAgent):
                     path = arguments.get("path")
                     file_content = arguments.get("content", None)
 
-                    self.printer.tool_choose(
+                    printer.tool_choose(
                         self.name, self.file_tool, **{"action": action, "path": path})
 
                     toll_use_message = await self.file_tool.exec_with_message(
@@ -186,7 +189,7 @@ class CoderAgent(BaseAgent):
                     arguments = json.loads(tool.arguments)
                     command = arguments.get("command")
 
-                    self.printer.tool_choose(
+                    printer.tool_choose(
                         self.name, self.file_tool, **{"command": command})
 
                     toll_use_message = await self.bash_tool.exec_with_message(command=command, sandbox=sandbox)

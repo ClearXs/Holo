@@ -34,9 +34,9 @@ export type Props = {
 };
 
 const formSchema = z.object({
-  name: z.string(),
+  name: z.string().min(1),
+  base_url: z.string().url(),
   icon: z.string().optional(),
-  base_url: z.string().optional(),
   api_key: z.string().optional(),
 });
 type VendorsForm = z.infer<typeof formSchema>;

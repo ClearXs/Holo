@@ -1,13 +1,28 @@
 import abc
+from concurrent.futures import ThreadPoolExecutor
+from queue import Queue
 import threading
-from typing import Dict, List, Optional
+from typing import Any, Dict, List, Optional
+from pydantic import BaseModel
+from typing_extensions import Literal
 
 from backend.agent.types import TaskResult, TaskStep
 from backend.llms.types import Tool
 from backend.util import logger
+from backend.util.see import GenEvent
 
 
-PRINT_DELAY = 0.000001  # Default delay for printing characters in the stream
+PRINT_DELAY = 0.0001  # Default delay for printing characters in the stream
+
+PrintType = Literal['tool_choose', 'think', 'error',
+                    'chat', 'search', 'browser', 'process', 'other']
+
+
+class PrintMessage(BaseModel):
+    message: str
+    print_type: PrintType
+    agent: Optional[str] = None
+    kwds: Dict[str, Any] = {}
 
 
 class Printer(abc.ABC):
@@ -24,18 +39,17 @@ class Printer(abc.ABC):
                     if v:
                         command += f" {k}: {v}"
 
-            message = f"🤖 {agent} 🔧 tool choose: '{tool.name if isinstance(tool, Tool) else tool}'"
+            message = f"'{tool.name if isinstance(tool, Tool) else tool}'"
 
             if command:
                 message += f"{command}"
 
-            self.achat(message, delay=PRINT_DELAY)
+            self.do_print(message, print_type='tool_choose',
+                          delay=PRINT_DELAY, agent=agent, **kwds)
             self.complete()
 
     def task_situation(self, key: str, goal: str, tasks: List[TaskStep], task_results: Dict[str, TaskResult]):
         with self.lock:
-            print("\n")
-
             message = f"""
 Plan running (key: {key}) ⏱️:
 
@@ -79,123 +93,195 @@ You goal 🎯: {goal}
 
         return message
 
-    def process(self, agent: str, goal: str):
+    def process(self, goal: str, agent: str, ):
         with self.lock:
             print("\n")
-            message = f"""
-Agent Process: 
-🤖 {agent}: {goal} ⏸️ 
-            """
-            self.achat(message, delay=PRINT_DELAY)
+            message = f" {goal} ⏸️"
+            self.do_print(message, print_type='process',
+                          delay=PRINT_DELAY, agent=agent)
             self.complete()
 
-    def browsing(self, content: str):
-        pass
-
-    def search(self, content: str):
+    def browser(self,  content: str, agent: Optional[None] = None):
         with self.lock:
-            print("\n")
-            self.achat(f"🌐 search: {content}", delay=PRINT_DELAY)
+            self.do_print(message=content, print_type='browser',
+                          delay=PRINT_DELAY, agent=agent)
+            self.complete()
+
+    def search(self, content: str, agent: Optional[None] = None):
+        with self.lock:
+            self.do_print(content,
+                          print_type='search', delay=PRINT_DELAY, agent=agent)
             self.complete()
 
     def error(self, error: str):
         with self.lock:
-            print("\n")
-            self.achat(f"Agent Process Error ❌ :\n {error}")
+            self.do_print(error, print_type='error', delay=PRINT_DELAY)
             self.complete()
 
-    def think(self, agent: str, content: str):
+    def think(self, content: str, agent: Optional[None] = None):
         with self.lock:
             print("\n")
-            self.achat(f"🤔 {agent} thinking: {content}", delay=PRINT_DELAY)
+            self.do_print(content, print_type='think',
+                          delay=PRINT_DELAY, agent=agent)
             self.complete()
 
-    def chat_reason(self, reason: str):
+    def chat(self, content: str):
         with self.lock:
             print("\n")
-            self.achat(reason, delay=PRINT_DELAY)
-            self.complete()
-
-    def chat_content(self, content: str):
-        with self.lock:
-            print("\n")
-            self.achat(content, delay=PRINT_DELAY)
+            self.do_print(content, print_type='chat', delay=PRINT_DELAY)
             self.complete()
 
     def achat(self, delta: str, delay: Optional[float] = None):
         """print chat stream content"""
-        self.do_print(delta, delay)
+        self.do_print(delta, print_type='other', delay=delay)
 
     @abc.abstractmethod
-    def do_print(self, message: str, delay: Optional[float] = None):
-        raise NotImplementedError("subclass implement print method")
+    def do_print(self,
+                 message: str,
+                 print_type: PrintType,
+                 delay: Optional[float] = None,
+                 agent: Optional[str] = None,
+                 **kwds):
+        raise NotImplementedError("subclass implement print method.")
 
     @abc.abstractmethod
     def complete(self):
-        raise NotImplementedError("subclass implement print method")
+        """complete that conversation"""
+        raise NotImplementedError("subclass implement print method.")
+
+    @abc.abstractmethod
+    def accomplish(self):
+        """accomplish printer"""
+        raise NotImplementedError("subclass implementation accomplish method.")
 
 
-class CommandPrinter(Printer):
+class CLIPrinter(Printer):
 
-    class StreamPrinter(Printer):
+    executor = ThreadPoolExecutor(max_workers=1)
 
-        last_index: int = 0
+    def do_print(self,
+                 message: str,
+                 print_type: PrintType,
+                 delay: Optional[float] = None,
+                 agent: Optional[str] = None,
+                 **kwds):
+        new_message = message
+        precedence_msg = ""
 
-        def do_print(self, message, delay):
+        if agent:
+            precedence_msg += f"🤖 {agent} "
 
-            delta = message
+        type_msg = ""
+        if print_type == 'browser':
+            type_msg = "🧭 using browser: "
+        elif print_type == 'chat':
+            type_msg = "💬 chat: "
+        elif print_type == 'error':
+            type_msg = '❌ error: '
+        elif print_type == 'think':
+            type_msg = '🤔 thinking: '
+        elif print_type == 'search':
+            type_msg = '🌐 web search: '
+        elif print_type == 'tool_choose':
+            type_msg = '🔧 tool choose: '
+        elif print_type == 'process':
+            type_msg = '🚀 process: '
 
-            if delta.startswith('<think>'):
-                delta = delta.replace('<think>', '🤔')
+        if type_msg:
+            precedence_msg = precedence_msg + f"{type_msg} "
 
-            if '</think>' in delta:
-                delta = delta.replace('</think>', '')
+        if precedence_msg:
+            new_message = precedence_msg + new_message
 
-            new_part = delta[self.last_index:]
-            self.last_index = len(delta)
-
-            for char in new_part:
-                print(char, end='', flush=True)
-                # if delay is not None:
-                #     time.sleep(delay)
-
-        def complete(self):
-            self.last_index = 0
-
-    stream_printer = StreamPrinter()
-
-    def achat(self, delta, delay=None):
-        self.stream_printer.achat(delta, delay)
-
-    def do_print(self, message, delay=None):
-        print(message, end="", flush=True)
+        try:
+            self.executor.submit(print, new_message)
+        except Exception as e:
+            logger.error("cli printer executor already shutdown.")
 
     def complete(self):
-        self.stream_printer.complete()
+        pass
+
+    def accomplish(self):
+        self.executor.shutdown()
 
 
 class StdioPrinter(Printer):
 
-    def do_print(self, message, delay=None):
-        print(message)
+    def do_print(self,
+                 message: str,
+                 print_type: PrintType,
+                 delay: Optional[float] = None,
+                 agent: Optional[str] = None,
+                 **kwds):
+        pass
 
     def complete(self):
         pass
 
+    def accomplish(self):
+        pass
 
-class LogPrinter(Printer):
 
-    def do_print(self, message, delay=None):
-        logger.debug(message)
+class StreamPrinter(Printer):
+
+    is_complete: bool = False
+    queue = Queue()
+
+    def do_print(self,
+                 message: str,
+                 print_type: PrintType,
+                 delay: Optional[float] = None,
+                 agent: Optional[str] = None,
+                 **kwds):
+        if self.is_complete:
+            logger.error("printer already closed.")
+            return
+
+        print_message = PrintMessage(
+            message=message, print_type=print_type, agent=agent, kwds=kwds)
+        self.queue.put(print_message.model_dump_json(indent=2))
 
     def complete(self):
         pass
 
+    def accomplish(self):
+        with self.lock:
+            self.is_complete = True
 
-class SSEPrint(Printer):
+    async def gen(self):
+        while not self.is_complete:
+            message = self.queue.get()
+            if message is not None:
+                print_type = PrintMessage.model_validate_json(
+                    message).print_type
+                if print_type == 'error':
+                    yield GenEvent.ERROR(message)
+                else:
+                    yield GenEvent.MESSAGE(message)
 
-    def do_print(self, message, delay=None):
-        logger.debug(message=message)
+
+class FusionPrinter(Printer):
+
+    printers: List[Printer] = []
+
+    def __init__(self, printers: List[Printer] = []):
+        super().__init__()
+        self.printers = printers
+
+    def do_print(self,
+                 message: str,
+                 print_type: PrintType,
+                 delay: Optional[float] = None,
+                 agent: Optional[str] = None,
+                 **kwds):
+        for printer in self.printers:
+            printer.do_print(
+                message=message, print_type=print_type, delay=delay, agent=agent, **kwds)
 
     def complete(self):
-        pass
+        for printer in self.printers:
+            printer.complete()
+
+    def accomplish(self):
+        for printer in self.printers:
+            printer.accomplish()

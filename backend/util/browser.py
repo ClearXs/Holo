@@ -245,7 +245,6 @@ class ChromeBrowser:
 
     def screenshot(self, filepath: str):
         """Take a screenshot of the current page, attempt to capture the full page by zooming out."""
-        logger.info("Taking full page screenshot...")
         time.sleep(0.1)
         try:
             self._get_driver().execute_script(

@@ -1,7 +1,13 @@
-data_dir = "./data"
-model = "gpt-4o"
+model = "deepseek-chat"
 embeddings_model = "text-embedding-ada-002"
 rerank_model = "gpt-4.1-nano"
+data_dir = "./data"
+log_dir = "./log"
+
+[llm]
+model = "deepseek-chat"
+base_url = "https://api.deepseek.com"
+api_key = "sk-3d30b7826100423f8d062590764532d9"
 
 [langfuse]
 public_key = "pk-lf-8379c704-0d5e-4eb0-bf27-1ba233ee4be2"
@@ -31,10 +37,9 @@ extraction_json_schema_prompt = "Analyze the following file content and extract 
 json_schema_to_json_prompt = "You are an expert in structured data transformation. Based on the following JSON Schema, convert the following unstructured text data into a valid JSON object that strictly conforms to the schema. Ensure that the field names, data types, and nested structures fully comply with the JSON Schema definition.\n\n{{json_schema}}\n\nRequirements:\n1. DO Not include contains irrelevant data with json data"
 document_summary_prompt = "Write a summary of the following. Try to use only the information provided.\nTry to include as many key details as possible.\n\nRequirements:\n1. Not exceed 100 words\n2. According document spoken language output response. like chinese language you should output chinese text"
 
-[llm]
-model = "deepseek-chat"
-base_url = "https://api.deepseek.com"
-api_key = "sk-3d30b7826100423f8d062590764532d9"
+[nltosql]
+max_rollout_steps = 1
+exploration_constant = 1.4
 
 [searxng]
 base_url = "http://192.168.110.159:3030"
@@ -46,18 +51,10 @@ stealth_mode = true
 executable_path = "./crx/nopecha.crx"
 lang = "en"
 
-[nltosql]
-max_rollout_steps = 1
-exploration_constant = 1.4
-final_sql_execution_repeat = 2
-mcts_sql_validation_max_tries = 2
-
 [nltosql.llm]
 model = "qwen2.5-coder-7b-instruct"
 base_url = "http://192.168.110.191:30010/v1"
 api_key = "chatbi"
 
-
 [agent.runtime]
 retry = 2
-parallel_nums = 3

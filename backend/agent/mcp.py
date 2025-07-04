@@ -32,14 +32,14 @@ class MCPAgent(BaseAgent):
 
     def __init__(self,
                  llm,
-                 memory: Memory = FileMemory(domain="MCP"),
-                 printer: Printer = StdioPrinter()):
-        super().__init__(llm, memory, self.name, self.description, printer=printer)
+                 memory: Memory = FileMemory(domain="MCP")):
+        super().__init__(llm, memory, self.name, self.description,)
 
     async def do_process(self,
                          task: Task | str,
                          dependency: Optional[Dependency] = None,
                          controlled: Optional[bool] = False,
+                         printer: Printer = StdioPrinter(),
                          **kwargs):
 
         if isinstance(task, str):
@@ -82,6 +82,9 @@ class MCPAgent(BaseAgent):
 
         while mcp_result is None or not mcp_result.terminate:
 
+            if self._is_termination_from_kwargs(**kwargs):
+                return
+
             user_message = f"Task goal: {goal}"
 
             if procedure:
@@ -112,7 +115,7 @@ class MCPAgent(BaseAgent):
             think = mcp_result.think
 
             if think:
-                self.printer.think(self.name, think)
+                printer.think(think, self.name,)
 
             tool_messages = [Message.tool(tool_call_id=str(uuid.uuid1()), name=tool.name,
                                           content=tool.arguments) for tool in tools]
@@ -129,7 +132,7 @@ class MCPAgent(BaseAgent):
                 if matching_tools is not None and len(matching_tools) > 0:
                     match_tool = matching_tools[0]
 
-                    self.printer.tool_choose(
+                    printer.tool_choose(
                         self.name, match_tool, **arguments)
 
                     toll_use_message = await match_tool.exec_with_message(**arguments)

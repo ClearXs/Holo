@@ -185,7 +185,7 @@ export default function ModelDetails({ vendor }: ModelDetailsProps) {
               variant='ghost'
               className='ml-auto'
               type='submit'
-              form='vendors-form'
+              form='model-details-form'
               aria-label='Save vendor'
             >
               <IconBookUpload />
@@ -194,7 +194,7 @@ export default function ModelDetails({ vendor }: ModelDetailsProps) {
           <Separator />
           <Form {...form}>
             <form
-              id='vendors-form'
+              id='model-details-form'
               onSubmit={form.handleSubmit(onSubmit)}
               className='space-y-6 pb-8'
             >

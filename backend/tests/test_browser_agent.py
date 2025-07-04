@@ -3,7 +3,7 @@ import pytest
 from backend.agent.browser import BrowserAgent
 from backend.config.configure import Configure
 from backend.llms.llm import LLM
-from backend.util.printer import CommandPrinter
+from backend.util.printer import CLIPrinter
 
 llm = LLM(model=Configure.config.llm.model,
           base_url=Configure.config.llm.base_url, api_key=Configure.config.llm.api_key)
@@ -30,9 +30,9 @@ async def test_navigate_to_page_and_extract_content():
 
 @pytest.mark.asyncio
 async def test_explain_java_and_rust():
-    agent = BrowserAgent(llm, printer=CommandPrinter())
+    agent = BrowserAgent(llm)
 
-    result = await agent.process("Explaining what's Java And Rust programming language.")
+    result = await agent.process("Explaining what's Java And Rust programming language.", printer=CLIPrinter())
 
     print(result)
 
