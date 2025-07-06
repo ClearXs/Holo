@@ -62,7 +62,7 @@ def query(knowledge_id: str, query: VectorQuery):
     vector_store = ChromaVectorStore(chroma_collection=coll)
 
     with Session(Configure.database.engine) as session:
-        stmt = select(Knowledge).where(Knowledge.id == knowledge_id)
+        stmt = select(Knowledge).where(Knowledge.id == uuid.UUID(knowledge_id))
         result = session.exec(stmt).first()
         knowledge = result[0]
 

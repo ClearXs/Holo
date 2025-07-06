@@ -49,7 +49,7 @@ const ChunkSheet: React.FC<ChunkSheetProps> = ({
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent className='h-full flex flex-col'>
+      <SheetContent className='h-full flex flex-col  w-2/5'>
         <SheetHeader className='flex flex-col gap-2'>
           <span className='text-xl text-foreground font-semibold'>Chunk</span>
           <div className='flex flex-row gap-2 items-center'>
@@ -72,7 +72,7 @@ const ChunkSheet: React.FC<ChunkSheetProps> = ({
               return { ...old, document };
             });
           }}
-        ></Textarea>
+        />
         <div className='flex flex-col gap-2 mt-auto'>
           <span className='text-foreground'>Keywords</span>
           <div className='flex flex-row gap-2 flex-wrap'>

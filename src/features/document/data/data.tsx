@@ -25,7 +25,7 @@ export const statuses = [
   {
     value: 'error',
     label: 'Failed',
-    color: 'hsl(var(--error))',
+    color: 'hsl(var(--destructive))',
     icon: IconCircleX,
   },
 ];

@@ -24,7 +24,6 @@ import {
 import useFileApi from '@/services/file';
 import PdfViewer from '@/components/viewer/pdf-viewer';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ScrollArea } from '@/components/ui/scroll-area';
 
 export default function ChunkPage() {
   const knowledge = useKnowledgeStore((state) => state.knowledge);
@@ -173,7 +172,7 @@ const ChunkPanel: React.FC<ChunkPanelProps> = ({
         <ResizablePanel>
           {chunkMethod === 'docs' && file !== undefined ? (
             <>
-              <PdfViewer file={file}></PdfViewer>
+              <PdfViewer file={file} injectDefaultLayoutPlugin={false} />
             </>
           ) : (
             <SimplePDFViewerSkeleton />
@@ -194,7 +193,7 @@ interface SimplePDFViewerSkeletonProps {
 }
 
 function SimplePDFViewerSkeleton({
-  aspectRatio = '1/0.9', // Standard PDF aspect ratio
+  aspectRatio = '1/0.9',
   maxWidth = 'max-w-2xl',
 }: SimplePDFViewerSkeletonProps) {
   return (

@@ -61,10 +61,10 @@ const VectorQueryForm: React.FC<VectorQueryFormProps> = ({ knowledgeList }) => {
   });
 
   return (
-    <div className='flex flex-col gap-1'>
-      <h4 className='scroll-m-20 text-xl font-semibold tracking-tight'>
+    <div className='flex flex-col gap-2'>
+      <h5 className='scroll-m-20 text-lg font-semibold tracking-tight'>
         Settings Vector Query
-      </h4>
+      </h5>
       <Separator />
       <Form {...form}>
         <form id='testing-form' className='space-y-6 pb-8'>

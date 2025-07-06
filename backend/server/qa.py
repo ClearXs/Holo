@@ -43,16 +43,17 @@ async def get_qa_page(
     with Session(Configure.database.engine) as session:
         clause = []
         if filters is not None:
-            for filter in filters:
-                if filter.id == 'question':
+            for col_filter in filters:
+                if col_filter.id == 'question':
                     clause.append(col(QA.question).like(
-                        f"%{filter.value}%"))
+                        f"%{col_filter.value}%"))
                     continue
-                if filter.id == 'knowledge_id':
-                    clause.append(col(QA.knowledge_id) == filter.value)
+                if col_filter.id == 'knowledge_id':
+                    clause.append(col(QA.knowledge_id) ==
+                                  uuid.UUID(col_filter.value))
                     continue
-                if filter.id == 'source':
-                    clause.append(col(QA.source) == filter.value)
+                if col_filter.id == 'source':
+                    clause.append(col(QA.source) == col_filter.value)
                     continue
 
         if sorts is not None:
@@ -63,7 +64,7 @@ async def get_qa_page(
                     clause.append(col(QA[sort.id]).desc())
 
         count = session.exec(
-            select(func.count(QA.id).label("count")).where(*clause)).first()
+            select(func.count(col(QA.id)).label("count")).where(*clause)).first()
 
         results = session.exec(select(QA).where(
             *clause).offset(page * page_size).limit(page_size)).all()

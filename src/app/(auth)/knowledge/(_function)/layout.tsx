@@ -85,7 +85,7 @@ export default function KnowledgeLayout({
   const knowledge = useKnowledgeStore((state) => state.knowledge);
 
   const [selectNavKey, setSelectNavKey] = useState(
-    knowledge!.category === 'graph' ? 'episode' : 'documents'
+    knowledge?.category === 'graph' ? 'episode' : 'documents'
   );
 
   const doc = useDocStore((state) => state.doc);
@@ -103,14 +103,14 @@ export default function KnowledgeLayout({
         item.key === 'schema' ||
         item.key === 'episode'
       ) {
-        if (knowledge!.category === 'graph') {
+        if (knowledge?.category === 'graph') {
           return true;
         }
         return false;
       }
 
       if (item.key === 'documents' || item.key === 'retrieval-testing') {
-        if (knowledge!.category === 'default') {
+        if (knowledge?.category === 'default') {
           return true;
         }
         return false;

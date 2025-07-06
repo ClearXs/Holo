@@ -106,12 +106,12 @@ const ThreadAgent = () => {
   }, [model, selectKnowledges, options, threadListItem.id]);
 
   return (
-    <div className='grid p-4 h-full overflow-hidden grid-cols-[200px_1fr]'>
-      <div className='bg-background p-2 border-solid border overflow-auto'>
+    <div className='grid p-2 h-full overflow-hidden grid-cols-[200px_1fr]'>
+      <div className='bg-background p-2 overflow-auto'>
         <ThreadList />
       </div>
-      <div className='flex flex-col h-full max-h-full overflow-hidden'>
-        <div className='flex flex-row items-center gap-2 p-2 border border-l-0 flex-shrink-0'>
+      <div className='flex flex-col h-full max-h-full overflow-hidden bg-sidebar rounded-sm'>
+        <div className='flex flex-row items-center gap-2 p-2 flex-shrink-0 bg-inherit'>
           <Popover
             open={chatModelPopoverOpen}
             onOpenChange={setChatModelPopoverOpen}
@@ -160,13 +160,14 @@ const ThreadAgent = () => {
                 </Button>
               </PopoverTrigger>
               <PopoverContent className='w-80' align='end'>
-                <ScrollArea className='-mx-1 p-4 faded-bottom scroll-smooth h-[28rem]'>
+                <ScrollArea className='-mx-1 p-3 scroll-smooth h-[28rem]'>
                   <ChatOptionsForm />
                 </ScrollArea>
               </PopoverContent>
             </Popover>
           </div>
         </div>
+        <ThreadWelcome />
         <Thread />
       </div>
     </div>

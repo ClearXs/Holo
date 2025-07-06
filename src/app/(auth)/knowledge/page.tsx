@@ -140,7 +140,7 @@ export default function Apps() {
       {loading === false && knowledgeList.length === 0 ? (
         <Empty />
       ) : (
-        <ul className='faded-bottom no-scrollbar grid gap-4 overflow-auto pb-16 pt-4 md:grid-cols-2 lg:grid-cols-4'>
+        <ul className='no-scrollbar grid gap-4 overflow-auto pb-16 pt-4 md:grid-cols-2 lg:grid-cols-4'>
           {loading === true ? (
             <>
               <CardSkeleton />

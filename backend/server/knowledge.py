@@ -90,7 +90,8 @@ async def update_settings(knowledge_id: str, settings: KnowledgeSettings):
 @router.post('/retrieval', response_model=R[Response])
 def retrieval(knowledge_ids: List[str], query: VectorQuery):
     with Session(Configure.database.engine) as session:
-        stmt = select(Knowledge).where(col(Knowledge.id).in_(knowledge_ids))
+        stmt = select(Knowledge).where(col(Knowledge.id).in_(
+            [uuid.UUID(k) for k in knowledge_ids]))
         knowledges = session.exec(stmt).all()
 
     r = vector_retrieval(knowledge_list=[

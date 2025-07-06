@@ -70,7 +70,7 @@ class ChunkParams(BaseModel):
     # qa
     enable_qa: Optional[bool] = None
     qa_num: Optional[int] = None
-    qa_text_prompt: Optional[str] = None
+    qa_prompt: Optional[str] = None
 
 
 class EpisodeParams(BaseModel):

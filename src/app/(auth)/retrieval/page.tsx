@@ -129,7 +129,7 @@ export default function KnowledgeSearch() {
                   </Button>
                 </PopoverTrigger>
                 <PopoverContent className='w-80' align='end'>
-                  <ScrollArea className='-mx-1 p-4 faded-bottom scroll-smooth h-[20rem]'>
+                  <ScrollArea className='-mx-1 p-3 scroll-smooth h-[24rem]'>
                     <VectorQueryForm knowledgeList={knowledgeList} />
                   </ScrollArea>
                 </PopoverContent>
@@ -158,7 +158,7 @@ export default function KnowledgeSearch() {
             </div>
 
             {query.knowledge_ids.length === 0 && (
-              <p className='text-sm text-amber-600 text-center'>
+              <p className='text-sm text-[hsl(var(--destructive))] text-center'>
                 Please select at least one knowledge base in settings
               </p>
             )}
@@ -209,7 +209,7 @@ export default function KnowledgeSearch() {
                   </Button>
                 </PopoverTrigger>
                 <PopoverContent className='w-80' align='end'>
-                  <ScrollArea className='-mx-1 p-4 faded-bottom scroll-smooth h-[28rem]'>
+                  <ScrollArea className='-mx-1 p-3 scroll-smooth h-[28rem]'>
                     <VectorQueryForm knowledgeList={knowledgeList} />
                   </ScrollArea>
                 </PopoverContent>

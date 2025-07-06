@@ -196,7 +196,7 @@ const PictureInformationExtraction: React.FC<Props> = ({
     <ResizablePanelGroup direction='horizontal'>
       <ResizablePanel defaultSize={40}>
         <div className='flex flex-col gap-2 px-2 h-full w-full'>
-          <ScrollArea className='-mx-1 px-2 faded-bottom scroll-smooth'>
+          <ScrollArea className='-mx-1 px-3 scroll-smooth'>
             <Form {...form}>
               <form
                 id='picture-form'

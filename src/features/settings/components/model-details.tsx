@@ -29,7 +29,11 @@ import {
 import { Textarea } from '@/components/ui/textarea';
 import ModelCard from './model-card';
 import ModelTableDialog from './model-table-dialog';
-import { Tooltip } from '@/components/ui/tooltip';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '@/components/ui/tooltip';
 
 type ModelDetailsProps = {
   vendor: Vendor;
@@ -37,7 +41,7 @@ type ModelDetailsProps = {
 
 const formSchema = z.object({
   name: z.string().optional(),
-  icon: z.string().optional(),
+  icon: z.any().optional(),
   base_url: z.string().optional(),
   api_key: z.string().optional(),
 });
@@ -178,18 +182,19 @@ export default function ModelDetails({ vendor }: ModelDetailsProps) {
               </>
             )}
 
-            <Tooltip></Tooltip>
-
-            <Button
-              size='sm'
-              variant='ghost'
-              className='ml-auto'
-              type='submit'
-              form='model-details-form'
-              aria-label='Save vendor'
-            >
-              <IconBookUpload />
-            </Button>
+            <Tooltip>
+              <TooltipTrigger className='ml-auto'>
+                <Button
+                  size='sm'
+                  variant='ghost'
+                  type='submit'
+                  form='model-details-form'
+                >
+                  <IconBookUpload />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>Save vendor</TooltipContent>
+            </Tooltip>
           </header>
           <Separator />
           <Form {...form}>

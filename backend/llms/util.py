@@ -9,7 +9,7 @@ from backend.config.configure import Configure
 from langfuse.llama_index import LlamaIndexCallbackHandler
 from llama_index.core import Settings
 from llama_index.llms.openllm import OpenLLM
-from llama_index.embeddings.openai import OpenAIEmbedding
+from llama_index.embeddings.openai_like import OpenAILikeEmbedding
 from llama_index.core.callbacks import CallbackManager
 from llama_index.core.indices.keyword_table import KeywordTableIndex
 from llama_index.core.embeddings import BaseEmbedding
@@ -140,10 +140,10 @@ def get_embeddings_model(embeddings_model: str) -> BaseEmbedding:
         vendor_name = model.vendor
         vendor_stmt = select(Vendor).where(Vendor.name == vendor_name)
         vendor = session.exec(vendor_stmt).first()
-        return OpenAIEmbedding(
+        return OpenAILikeEmbedding(
             api_base=vendor.base_url,
             api_key=vendor.api_key,
-            model=model.name)
+            model_name=model.name)
 
 
 def is_picture(filename: str) -> bool:

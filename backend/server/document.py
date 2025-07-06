@@ -18,12 +18,12 @@ router = APIRouter(prefix="/doc", tags=["doc"])
 async def upload(knowledge_id: str, files: list[UploadFile]):
     with Session(Configure.database.engine) as session:
         stmt = select(Knowledge).where(Knowledge.id == uuid.UUID(knowledge_id))
-        knowledge = session.exec(stmt).first()
+        knowledge = session.exec(stmt).one()[0]
         file_paths = []
         for file in files:
             chunk_method = _get_chunk_method(file.filename)
             chunk_params = _get_default_chunk_params(
-                knowledge.settings if knowledge else None)
+                KnowledgeSettings.model_validate(knowledge.settings) if knowledge else None)
             chunk_params['chunk_method'] = chunk_method
             try:
                 path = await write_file(file, data_dir=Configure.data_dir)
@@ -205,7 +205,7 @@ def page_documents(
 def details(doc_id: str):
     with Session(Configure.database.engine) as session:
         stmt = select(Document).where(Document.id == doc_id)
-        result = session.exec(stmt).first()
+        result = session.exec(stmt).one()[0]
     return R(code=200, msg="success", data=result[0])
 
 
@@ -215,7 +215,7 @@ async def extract(doc_id: str, background_tasks: BackgroundTasks):
         stmt = select(Document).where(Document.id == uuid.UUID(doc_id))
         doc = session.exec(stmt).one()[0]
 
-    if _validate_chunk_params(doc.chunk_params) == False:
+    if _validate_chunk_params(ChunkParams.model_validate(doc.chunk_params)) == False:
         raise ValueError("model or embeddings_model is None")
 
     background_tasks.add_task(extract_and_save, doc)
@@ -257,7 +257,7 @@ def _validate_chunk_params(chunk_params: ChunkParams) -> bool:
 
 def _get_default_chunk_params(settings: Optional[KnowledgeSettings]) -> ChunkParams:
     chunk_size = settings.chunk_size if settings else 1024
-    chunk_overlap = settings.chunk_overlap if settings else 1,
+    chunk_overlap = settings.chunk_overlap if settings else 1
     splitter = settings.splitter if settings else "splitter"
     separator = settings.separator if settings else "\\n"
     model = settings.model if settings else None

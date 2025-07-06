@@ -1,6 +1,6 @@
 'use client';
 
-import useDocApi, { Doc } from '@/services/doc';
+import useDocApi, { ChunkParams, Doc } from '@/services/doc';
 import { z } from 'zod';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -66,7 +66,7 @@ type ChunkSettingPanelProps = {
 };
 
 const formSchema = z.object({
-  chunk_method: z.enum(['picture', 'text', 'audio', 'video', 'docs']),
+  chunk_method: z.enum(['text', 'docs', 'picture', 'media']),
   chunk_size: z.number().min(0),
   chunk_overlap: z.number().min(0),
   splitter: z.enum(['sentence', 'token']),
@@ -74,13 +74,13 @@ const formSchema = z.object({
   model: z.string(),
   embeddings_model: z.string(),
   keyword_prompt: z.string().optional(),
-  text: z.string(),
-  docs: z.array(z.string()),
-  recognition_docs_prompt: z.string(),
-  pictures: z.array(z.string()),
-  recognition_picture_prompt: z.string(),
-  audios: z.array(z.string()),
-  recognition_audio_prompt: z.string(),
+  text: z.string().optional(),
+  docs: z.array(z.string()).optional(),
+  recognition_docs_prompt: z.string().optional(),
+  pictures: z.array(z.string()).optional(),
+  recognition_picture_prompt: z.string().optional(),
+  audios: z.array(z.string()).optional(),
+  recognition_audio_prompt: z.string().optional(),
 });
 
 type ChunkParamsForm = z.infer<typeof formSchema>;
@@ -88,6 +88,7 @@ type ChunkParamsForm = z.infer<typeof formSchema>;
 const ChunkSettingPanel: React.FC<ChunkSettingPanelProps> = ({ doc }) => {
   const docApi = useDocApi();
   const [loading, setLoading] = useState(false);
+  const [previewLoading, setPreviewLoading] = useState(false);
   const router = useRouter();
   const currentDoc = useMemo(() => doc, []);
   const [chunks, setChunks] = useState<Chunk[]>([]);
@@ -95,8 +96,6 @@ const ChunkSettingPanel: React.FC<ChunkSettingPanelProps> = ({ doc }) => {
     useState<boolean>(false);
   const [embeddingsModelPopoverOpen, setEmbeddingsModelPopoverOpen] =
     useState<boolean>(false);
-
-  const [submitMode, setSubmitMode] = useState<'save' | 'preview'>('save');
 
   const form = useForm<ChunkParamsForm>({
     resolver: zodResolver(formSchema),
@@ -107,45 +106,28 @@ const ChunkSettingPanel: React.FC<ChunkSettingPanelProps> = ({ doc }) => {
       separator: '',
       model: '',
       embeddings_model: '',
-      prompt: '',
-      chunk_method: 'general',
+      chunk_method: 'docs',
     },
   });
 
   const onSubmit = (data: ChunkParamsForm) => {
     setLoading(true);
-
-    if (submitMode === 'save') {
-      docApi
-        .updateChunkParams(currentDoc!.id, data)
-        .then((res) => {
-          if (res.code === 200 && res.data) {
-            // do something with the form data
-            form.reset();
-            router.back();
-            toast({
-              title: 'Document updated chunks params successfully',
-              description: res.msg,
-            });
-          } else {
-            toast({ variant: 'destructive', content: res.msg });
-          }
-        })
-        .finally(() => setLoading(false));
-    }
-
-    if (submitMode === 'preview') {
-      docApi
-        .preview(currentDoc!.id, data)
-        .then((res) => {
-          if (res.code === 200) {
-            setChunks(res.data);
-          } else {
-            toast({ variant: 'destructive', title: res.msg });
-          }
-        })
-        .finally(() => setLoading(false));
-    }
+    docApi
+      .updateChunkParams(currentDoc!.id, data)
+      .then((res) => {
+        if (res.code === 200 && res.data) {
+          // do something with the form data
+          form.reset();
+          router.back();
+          toast({
+            title: 'Document updated chunks params successfully',
+            description: res.msg,
+          });
+        } else {
+          toast({ variant: 'destructive', content: res.msg });
+        }
+      })
+      .finally(() => setLoading(false));
   };
 
   const chunk_method = form.getValues('chunk_method');
@@ -171,7 +153,7 @@ const ChunkSettingPanel: React.FC<ChunkSettingPanelProps> = ({ doc }) => {
               Update the document chunks params Click save when you&apos;re
               done.
             </p>
-            <ScrollArea className='-mx-1 p-4 faded-bottom scroll-smooth h-[28rem]'>
+            <ScrollArea className='px-3 h-[calc(100vh-300px)]'>
               <Form {...form}>
                 <form
                   id='chunk-setting-form'
@@ -434,14 +416,12 @@ const ChunkSettingPanel: React.FC<ChunkSettingPanelProps> = ({ doc }) => {
                 </form>
               </Form>
             </ScrollArea>
-
-            <div className='flex flex-col gap-2 mt-2'>
+            <div className='flex flex-col gap-2 mt-auto'>
               <Button
                 size='sm'
                 form='chunk-setting-form'
                 type='submit'
                 disabled={loading}
-                onClick={() => setSubmitMode('save')}
               >
                 {loading ? (
                   <Loader2 className='mr-2 h-4 w-4 animate-spin' />
@@ -452,12 +432,29 @@ const ChunkSettingPanel: React.FC<ChunkSettingPanelProps> = ({ doc }) => {
               </Button>
               <Button
                 size='sm'
-                form='chunk-setting-form'
-                type='submit'
-                disabled={loading}
-                onClick={() => setSubmitMode('preview')}
+                disabled={previewLoading}
+                onClick={() => {
+                  form.trigger().then((isValid) => {
+                    if (isValid) {
+                      const data = form.getValues();
+                      setPreviewLoading(true);
+                      docApi
+                        .preview(data as ChunkParams)
+                        .then((res) => {
+                          if (res.code === 200) {
+                            setChunks(res.data.chunks);
+                          } else {
+                            toast({ variant: 'destructive', title: res.msg });
+                          }
+                        })
+                        .finally(() => setPreviewLoading(false));
+                    }
+                  });
+                }}
               >
-                {loading && <Loader2 className='mr-2 h-4 w-4 animate-spin' />}
+                {previewLoading && (
+                  <Loader2 className='mr-2 h-4 w-4 animate-spin' />
+                )}
                 Preview Chunks
               </Button>
             </div>

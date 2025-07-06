@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 import { Viewer, Worker } from '@react-pdf-viewer/core';
 import { defaultLayoutPlugin } from '@react-pdf-viewer/default-layout';
@@ -11,17 +11,28 @@ import { fileToUint8Array } from '@/lib/utils';
 import { ScrollArea } from '../ui/scroll-area';
 
 export type PdfViewerProps = {
-  //
   file: File | string;
+  injectDefaultLayoutPlugin?: boolean;
 };
 
-export default function PdfViewer({ file }: PdfViewerProps) {
+export default function PdfViewer({
+  file,
+  injectDefaultLayoutPlugin = true,
+}: PdfViewerProps) {
   const [popupState, setPopupState] = useState<{
     text: string;
     rect: DOMRect;
   } | null>(null);
 
   const defaultLayoutPluginInstance = defaultLayoutPlugin();
+
+  const plugins = useMemo(() => {
+    const pluginsArray = [];
+    if (injectDefaultLayoutPlugin) {
+      pluginsArray.push(defaultLayoutPluginInstance);
+    }
+    return pluginsArray;
+  }, []);
 
   const [fileData, setFileData] = useState<Uint8Array | string>();
 
@@ -73,15 +84,10 @@ export default function PdfViewer({ file }: PdfViewerProps) {
   }, [file]);
 
   return (
-    <ScrollArea>
+    <ScrollArea className='h-[calc(100vh-64px)] w-full'>
       <div className='flex flex-col items-center bg-[hsl(var(--sidebar-background))] text-white'>
         <Worker workerUrl='https://unpkg.com/pdfjs-dist@3.4.120/build/pdf.worker.js'>
-          {fileData && (
-            <Viewer
-              fileUrl={fileData}
-              plugins={[defaultLayoutPluginInstance]}
-            />
-          )}
+          {fileData && <Viewer fileUrl={fileData} plugins={plugins} />}
         </Worker>
         {popupState && (
           <PopupMenu

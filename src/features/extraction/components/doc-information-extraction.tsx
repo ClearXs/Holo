@@ -205,199 +205,129 @@ const DocInformationExtraction: React.FC<Props> = ({
   getExtractionApi?.(api);
 
   return (
-    <ResizablePanelGroup direction='horizontal' className='h-full'>
+    <ResizablePanelGroup direction='horizontal'>
       <ResizablePanel defaultSize={40} minSize={20}>
-        <ScrollArea className='h-full'>
-          <div className='px-2 w-full flex flex-col gap-2 pb-4'>
-            <Form {...form}>
-              <form
-                id='doc-form'
-                onSubmit={form.handleSubmit(onSubmit)}
-                className='px-3'
-              >
-                <FormField
-                  control={form.control}
-                  name='docs'
-                  render={({ field }) => (
-                    <FormItem className='space-y-1'>
-                      <FormLabel>Documents</FormLabel>
-                      <FormControl>
-                        <div className='not-prose flex flex-col gap-4'>
-                          <Dropzone {...dropzone}>
-                            <div>
-                              <div className='flex justify-between'>
-                                <DropzoneDescription>
-                                  Please select up to 3 files
-                                </DropzoneDescription>
-                                <DropzoneMessage />
-                              </div>
-                              <DropZoneArea>
-                                <DropzoneTrigger className='flex flex-col items-center gap-4 bg-transparent p-10 text-center text-sm'>
-                                  <CloudUploadIcon className='size-8' />
-                                  <div className='p-2'>
-                                    <p className='font-semibold'>
-                                      Upload Files
-                                    </p>
-                                    <p className='text-sm text-muted-foreground'>
-                                      Click here or drag and drop to upload
-                                    </p>
-                                  </div>
-                                </DropzoneTrigger>
-                              </DropZoneArea>
-                            </div>
-                            <DropzoneFileList className='grid gap-3 p-0 md:grid-cols-2 lg:grid-cols-3'>
-                              {dropzone.fileStatuses.map((file) => (
-                                <DropzoneFileListItem
-                                  className='overflow-hidden rounded-md bg-secondary p-0 shadow-sm'
-                                  key={file.id}
-                                  file={file}
-                                >
-                                  {file.status === 'pending' && (
-                                    <div className='aspect-video animate-pulse bg-black/20' />
-                                  )}
-                                  <div className='flex items-center justify-between p-2 pl-4'>
-                                    <div className='min-w-0'>
-                                      <div className='flex flex-row gap-1 items-center'>
-                                        <FileIcon file={file.file} />
-                                        <p className='truncate text-sm '>
-                                          {file.fileName}
-                                        </p>
-                                      </div>
-                                      <p className='text-xs text-muted-foreground'>
-                                        {(
-                                          file.file.size /
-                                          (1024 * 1024)
-                                        ).toFixed(2)}{' '}
-                                        MB
-                                      </p>
-                                      {file.status === 'error' && (
-                                        <div
-                                          className='text-xs flex flex-row items-center gap-1'
-                                          style={{
-                                            color: 'hsl(var(--destructive))',
-                                          }}
-                                        >
-                                          <Tooltip>
-                                            <TooltipTrigger>
-                                              <IconInfoCircle size='14px' />
-                                            </TooltipTrigger>
-                                            <TooltipContent>
-                                              {file.error}
-                                            </TooltipContent>
-                                          </Tooltip>
-                                          upload failed
-                                          <span
-                                            className='cursor-pointer'
-                                            style={{
-                                              color: '#2563eb',
-                                            }}
-                                            onClick={(e) => {
-                                              e.stopPropagation();
-                                              dropzone.onRetry(file.id);
-                                            }}
-                                          >
-                                            retry
-                                          </span>
-                                        </div>
-                                      )}
-                                    </div>
-                                    <DropzoneRemoveFile
-                                      variant='ghost'
-                                      className='shrink-0 hover:outline'
-                                    >
-                                      <Trash2Icon className='size-4' />
-                                    </DropzoneRemoveFile>
-                                  </div>
-                                </DropzoneFileListItem>
-                              ))}
-                            </DropzoneFileList>
-                          </Dropzone>
-                        </div>
-                      </FormControl>
-                      <FormDescription>
-                        Maximum length of each text chunk after splitting.
-                      </FormDescription>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name='recognition_docs_prompt'
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>recognition docs prompt</FormLabel>
-                      <FormControl>
-                        <Textarea
-                          {...field}
-                          placeholder='Enter a prompt'
-                          onChange={(e) => field.onChange(e.target.value)}
-                          value={field.value}
-                          style={{ height: '200px' }}
-                        />
-                      </FormControl>
-                      <FormDescription>
-                        Prompt used to retrieve or recognize relevant documents
-                        for answering a query.
-                      </FormDescription>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name='enable_qa'
-                  render={({ field }) => (
-                    <FormItem className='flex flex-row items-center justify-between rounded-lg border p-3 shadow-sm'>
-                      <div className='space-y-0.5'>
-                        <FormLabel>Enable question-answering</FormLabel>
-                        <FormDescription>
-                          Flag to turn question-answering (QA) feature on or
-                          off.
-                        </FormDescription>
-                      </div>
-                      <FormControl>
-                        <Switch
-                          checked={field.value}
-                          onCheckedChange={field.onChange}
-                        />
-                      </FormControl>
-                    </FormItem>
-                  )}
-                />
-                {form.getValues()['enable_qa'] && (
+        <div className='flex flex-col h-full'>
+          <ScrollArea className='h-[calc(100vh-300px)]'>
+            <div className='px-2 w-full flex flex-col gap-2 pb-4 min-h-0'>
+              <Form {...form}>
+                <form
+                  id='doc-form'
+                  onSubmit={form.handleSubmit(onSubmit)}
+                  className='px-3'
+                >
                   <FormField
                     control={form.control}
-                    name='qa_num'
+                    name='docs'
                     render={({ field }) => (
                       <FormItem className='space-y-1'>
-                        <FormLabel>Q&A numbers</FormLabel>
+                        <FormLabel>Documents</FormLabel>
                         <FormControl>
-                          <Input
-                            {...field}
-                            placeholder='Enter a chunk numbers'
-                            type='number'
-                            onChange={(e) =>
-                              field.onChange(Number(e.target.value))
-                            }
-                            value={field.value}
-                          />
+                          <div className='not-prose flex flex-col gap-4'>
+                            <Dropzone {...dropzone}>
+                              <div>
+                                <div className='flex justify-between'>
+                                  <DropzoneDescription>
+                                    Please select up to 3 files
+                                  </DropzoneDescription>
+                                  <DropzoneMessage />
+                                </div>
+                                <DropZoneArea>
+                                  <DropzoneTrigger className='flex flex-col items-center gap-4 bg-transparent p-10 text-center text-sm'>
+                                    <CloudUploadIcon className='size-8' />
+                                    <div className='p-2'>
+                                      <p className='font-semibold'>
+                                        Upload Files
+                                      </p>
+                                      <p className='text-sm text-muted-foreground'>
+                                        Click here or drag and drop to upload
+                                      </p>
+                                    </div>
+                                  </DropzoneTrigger>
+                                </DropZoneArea>
+                              </div>
+                              <DropzoneFileList className='grid gap-3 p-0 md:grid-cols-2 lg:grid-cols-3'>
+                                {dropzone.fileStatuses.map((file) => (
+                                  <DropzoneFileListItem
+                                    className='overflow-hidden rounded-md bg-secondary p-0 shadow-sm'
+                                    key={file.id}
+                                    file={file}
+                                  >
+                                    {file.status === 'pending' && (
+                                      <div className='aspect-video animate-pulse bg-black/20' />
+                                    )}
+                                    <div className='flex items-center justify-between p-2 pl-4'>
+                                      <div className='min-w-0'>
+                                        <div className='flex flex-row gap-1 items-center'>
+                                          <FileIcon file={file.file} />
+                                          <p className='truncate text-sm '>
+                                            {file.fileName}
+                                          </p>
+                                        </div>
+                                        <p className='text-xs text-muted-foreground'>
+                                          {(
+                                            file.file.size /
+                                            (1024 * 1024)
+                                          ).toFixed(2)}{' '}
+                                          MB
+                                        </p>
+                                        {file.status === 'error' && (
+                                          <div
+                                            className='text-xs flex flex-row items-center gap-1'
+                                            style={{
+                                              color: 'hsl(var(--destructive))',
+                                            }}
+                                          >
+                                            <Tooltip>
+                                              <TooltipTrigger>
+                                                <IconInfoCircle size='14px' />
+                                              </TooltipTrigger>
+                                              <TooltipContent>
+                                                {file.error}
+                                              </TooltipContent>
+                                            </Tooltip>
+                                            upload failed
+                                            <span
+                                              className='cursor-pointer'
+                                              style={{
+                                                color: '#2563eb',
+                                              }}
+                                              onClick={(e) => {
+                                                e.stopPropagation();
+                                                dropzone.onRetry(file.id);
+                                              }}
+                                            >
+                                              retry
+                                            </span>
+                                          </div>
+                                        )}
+                                      </div>
+                                      <DropzoneRemoveFile
+                                        variant='ghost'
+                                        className='shrink-0 hover:outline'
+                                      >
+                                        <Trash2Icon className='size-4' />
+                                      </DropzoneRemoveFile>
+                                    </div>
+                                  </DropzoneFileListItem>
+                                ))}
+                              </DropzoneFileList>
+                            </Dropzone>
+                          </div>
                         </FormControl>
                         <FormDescription>
-                          Number of QA pairs or samples to retrieve or generate.
+                          Maximum length of each text chunk after splitting.
                         </FormDescription>
                         <FormMessage />
                       </FormItem>
                     )}
                   />
-                )}
-                {form.getValues()['enable_qa'] && (
                   <FormField
                     control={form.control}
-                    name='qa_text_prompt'
+                    name='recognition_docs_prompt'
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Q&A Text prompt</FormLabel>
+                        <FormLabel>recognition docs prompt</FormLabel>
                         <FormControl>
                           <Textarea
                             {...field}
@@ -408,42 +338,115 @@ const DocInformationExtraction: React.FC<Props> = ({
                           />
                         </FormControl>
                         <FormDescription>
-                          Text prompt used to generate or retrieve QA pairs.
+                          Prompt used to retrieve or recognize relevant
+                          documents for answering a query.
                         </FormDescription>
                         <FormMessage />
                       </FormItem>
                     )}
                   />
-                )}
-              </form>
-            </Form>
-            <div className='flex flex-col items-center justify-between w-full gap-2 mt-4 px-3'>
-              <Button
-                size='sm'
-                variant='outline'
-                className='w-full'
-                onClick={() => setOpenChunkSetting(true)}
-              >
-                <IconSettings />
-                Chunks Setting
-              </Button>
-              <Button
-                className='w-full'
-                size='sm'
-                form='text-form'
-                type='submit'
-                disabled={loading}
-              >
-                {loading && <Loader2 className='mr-2 h-4 w-4 animate-spin' />}
-                <IconPresentation />
-                Preview
-              </Button>
+                  <FormField
+                    control={form.control}
+                    name='enable_qa'
+                    render={({ field }) => (
+                      <FormItem className='flex flex-row items-center justify-between rounded-lg border p-3 shadow-sm'>
+                        <div className='space-y-0.5'>
+                          <FormLabel>Enable question-answering</FormLabel>
+                          <FormDescription>
+                            Flag to turn question-answering (QA) feature on or
+                            off.
+                          </FormDescription>
+                        </div>
+                        <FormControl>
+                          <Switch
+                            checked={field.value}
+                            onCheckedChange={field.onChange}
+                          />
+                        </FormControl>
+                      </FormItem>
+                    )}
+                  />
+                  {form.getValues()['enable_qa'] && (
+                    <FormField
+                      control={form.control}
+                      name='qa_num'
+                      render={({ field }) => (
+                        <FormItem className='space-y-1'>
+                          <FormLabel>Q&A numbers</FormLabel>
+                          <FormControl>
+                            <Input
+                              {...field}
+                              placeholder='Enter a chunk numbers'
+                              type='number'
+                              onChange={(e) =>
+                                field.onChange(Number(e.target.value))
+                              }
+                              value={field.value}
+                            />
+                          </FormControl>
+                          <FormDescription>
+                            Number of QA pairs or samples to retrieve or
+                            generate.
+                          </FormDescription>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  )}
+                  {form.getValues()['enable_qa'] && (
+                    <FormField
+                      control={form.control}
+                      name='qa_text_prompt'
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Q&A Text prompt</FormLabel>
+                          <FormControl>
+                            <Textarea
+                              {...field}
+                              placeholder='Enter a prompt'
+                              onChange={(e) => field.onChange(e.target.value)}
+                              value={field.value}
+                              style={{ height: '200px' }}
+                            />
+                          </FormControl>
+                          <FormDescription>
+                            Text prompt used to generate or retrieve QA pairs.
+                          </FormDescription>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  )}
+                </form>
+              </Form>
             </div>
+          </ScrollArea>
+          <div className='flex flex-col items-center justify-between w-full gap-2 px-3 mt-auto'>
+            <Button
+              size='sm'
+              variant='outline'
+              className='w-full'
+              onClick={() => setOpenChunkSetting(true)}
+            >
+              <IconSettings />
+              Chunks Setting
+            </Button>
+            <Button
+              className='w-full'
+              size='sm'
+              form='text-form'
+              type='submit'
+              disabled={loading}
+            >
+              {loading && <Loader2 className='mr-2 h-4 w-4 animate-spin' />}
+              <IconPresentation />
+              Preview
+            </Button>
           </div>
-        </ScrollArea>
+        </div>
       </ResizablePanel>
       <ResizableHandle withHandle />
-      <ResizablePanel defaultSize={60}>
+      <ResizablePanel defaultSize={60} minSize={40}>
         <div className='flex flex-col justify-center p-2 gap-2'>
           <span className='text-sm font-semibold'>Preview</span>
           <Separator />

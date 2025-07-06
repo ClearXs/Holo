@@ -132,7 +132,7 @@ def do_embedding(chunk_params: ChunkParams, doc_id: str):
             'qa_num', 3) if chunk_params else 3
 
         qa_text_prompt = chunk_params.get(
-            'qa_text_prompt', prompts.DEFAULT_TEXT_QA_PROMPT) if chunk_params else prompts.DEFAULT_TEXT_QA_PROMPT
+            'qa_prompt', prompts.DEFAULT_TEXT_QA_PROMPT) if chunk_params else prompts.DEFAULT_TEXT_QA_PROMPT
         qa_list = do_qa_extract(Settings.llm, nodes=nodes,
                                 nums=qa_num, prompt=qa_text_prompt)
 
