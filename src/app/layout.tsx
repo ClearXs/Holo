@@ -5,6 +5,7 @@ import { Toaster } from '@/components/ui/toaster';
 import { Toaster as SonnerToast } from '@/components/ui/sonner';
 
 import '@/index.css';
+import NextIntlProvider from '@/context/next-int-context';
 
 export default function RootLayout({
   children,
@@ -15,7 +16,7 @@ export default function RootLayout({
     <html lang='en'>
       <body>
         <FontProvider>
-          {children}
+          <NextIntlProvider>{children}</NextIntlProvider>
           <Toaster />
           <SonnerToast />
         </FontProvider>

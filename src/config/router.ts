@@ -57,6 +57,12 @@ export const sidebarData: SidebarData = {
           url: '/ask',
           icon: IconMoodSmile,
         },
+        {
+          id: 'chat',
+          title: 'Chat',
+          url: '/chat',
+          icon: IconMoodSmile,
+        },
       ],
     },
     {
