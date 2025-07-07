@@ -247,8 +247,6 @@ class CostBase(SQLModel):
 class Cost(CostBase, table=True):
     id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
 
-# 扩展 ThreadBase 类
-
 
 class ThreadBase(SQLModel):
     title: str = Field(nullable=True)
@@ -261,12 +259,10 @@ class ThreadBase(SQLModel):
     create_by: str = Field(nullable=True)
 
 
-# 定义数据库表模型
 class Thread(ThreadBase, table=True):
     id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
 
 
-# 用于 API 响应的公共模型
 class ThreadPublic(ThreadBase):
     id: str
 

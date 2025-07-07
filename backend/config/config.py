@@ -49,6 +49,7 @@ class Prompts:
     extraction_json_schema_prompt: str
     json_schema_to_json_prompt: str
     document_summary_prompt: str
+    concise_for_content: str
 
 
 @dataclass

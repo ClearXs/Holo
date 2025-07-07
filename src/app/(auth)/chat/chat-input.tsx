@@ -1,4 +1,5 @@
 'use client';
+
 import * as React from 'react';
 import { useEffect, useRef, useState } from 'react';
 import { Send, Square } from 'lucide-react';

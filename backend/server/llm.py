@@ -1,7 +1,6 @@
-import asyncio
 import json
 import pathlib
-from typing import AsyncGenerator, List, Optional
+from typing import List, Optional
 import uuid
 import tempfile
 import os
@@ -9,14 +8,17 @@ import os
 from fastapi import APIRouter, Request, UploadFile
 from fastapi.responses import FileResponse
 from sqlmodel import Session, select
-from sse_starlette import EventSourceResponse, ServerSentEvent
 
 from backend.llms.types import ChatStoreOptions, ModelOptions
-from backend.llms.util import get_agent
-from backend.server.models import Model, ModelAddPublic, ModelPublic, Vendor, VendorAdd, VendorPublic
+from backend.llms.util import get_agent, get_llm
+from backend.server.models import Model, ModelAddPublic, ModelPublic, Thread, Vendor, VendorAdd, VendorPublic
 from backend.server.types import R, ModelInfo, VendorInfo
 from backend.config.configure import Configure
 from backend.llms.models_sync import retrieve_models, sync_llm_vendors
+
+from llama_index.core.base.llms.types import ChatMessage, MessageRole
+
+from backend.util.see import create_event_source_generator
 
 router = APIRouter(prefix="/llm", tags=["llm"])
 
@@ -293,10 +295,17 @@ async def import_vendor(files: list[UploadFile]):
 
 
 @router.post('/chat')
-async def chat(prompt: str, model: str,
+async def chat(prompt: str,
                thread_key: str = str(uuid.uuid4()),
-               store_options: Optional[ChatStoreOptions] = None,
-               model_options: Optional[ModelOptions] = None):
+               model: Optional[str] = None,
+               store_options: Optional[ChatStoreOptions] = ChatStoreOptions(
+                   token_limit=2048),
+               model_options: Optional[ModelOptions] = ModelOptions(max_tokens=2048, temperature=0.1)):
+    if model is None:
+        model = Configure.config.model
+
+    generate_thread(prompt=prompt, model=model, thread_key=thread_key)
+
     agent = get_agent(model=model, thread_key=thread_key,
                       store_options=store_options, model_options=model_options)
     response = agent.chat(prompt)
@@ -306,70 +315,41 @@ async def chat(prompt: str, model: str,
 @router.get("/stream")
 async def stream(request: Request,
                  prompt: str,
-                 model: str,
                  thread_key: str = str(uuid.uuid4()),
-                 token_limit: int | None = None,
-                 temperature: float | None = None,
-                 max_tokens: float | None = None):
+                 model: Optional[str] = None,
+                 token_limit: Optional[int] = None,
+                 temperature: Optional[float] = None,
+                 max_tokens: Optional[float] = None):
+    if model is None:
+        model = Configure.config.model
 
-    return EventSourceResponse(
-        event_generator(request, prompt=prompt, model=model, thread_key=thread_key,
-                        store_options={"token_limit": token_limit}, model_options={"temperature": temperature, "max_tokens": max_tokens}),
-        ping=None,  # 禁用内置ping，我们使用自己的心跳机制
-        media_type="text/event-stream",
-        headers={
-            "Cache-Control": "no-cache, no-transform",
-            "Connection": "keep-alive",
-            "X-Accel-Buffering": "no"
-        }
-    )
+    generate_thread(prompt=prompt, model=model, thread_key=thread_key)
+
+    store_options = {"token_limit": token_limit}
+    model_options = {"temperature": temperature, "max_tokens": max_tokens}
+
+    agent = get_agent(model=model, thread_key=thread_key,
+                      store_options=store_options, model_options=model_options)
+    response = await agent.astream_chat(prompt)
+    response_generator = response.async_response_gen()
+
+    return create_event_source_generator(request=request, gen=response_generator)
 
 
-async def event_generator(
-    request: Request,
-    prompt: str,
-    model: str,
-    thread_key: str = str(uuid.uuid4()),
-    store_options: Optional[ChatStoreOptions] = None,
-    model_options: Optional[ModelOptions] = None
-) -> AsyncGenerator[str, None]:
-    last_event_time = asyncio.get_event_loop().time()
-    complete = False
+def generate_thread(prompt: str, model: str, thread_key: str):
+    with Session(Configure.database.engine) as session:
+        stmt = select(Thread).where(Thread.id == uuid.UUID(thread_key))
+        r = session.exec(stmt).first()
+        if r is None:
+            # gen concise content extraction as thread title.
+            concise_for_content_prompt = Configure.config.prompts.concise_for_content
+            llm = get_llm(model_name=model)
 
-    try:
-        agent = get_agent(model=model, thread_key=thread_key,
-                          store_options=store_options, model_options=model_options)
-        response = await agent.astream_chat(prompt)
-        response_generator = response.async_response_gen()
-        last_event_time = asyncio.get_event_loop().time()
-        while not complete:
-            if await request.is_disconnected():
-                break
+            r = llm.chat([ChatMessage(role=MessageRole.USER, content=prompt), ChatMessage(
+                role=MessageRole.SYSTEM, content=concise_for_content_prompt)])
+            title = r.message.content
+            thread = Thread(id=uuid.UUID(thread_key), title=title)
 
-            current_time = asyncio.get_event_loop().time()
-            time_since_last_event = current_time - last_event_time
-
-            if time_since_last_event >= 30:
-                yield ServerSentEvent(data="", event="heartbeat")
-                last_event_time = current_time
-
-            content = ""
-            try:
-                chat_content = await asyncio.wait_for(
-                    anext(response_generator),
-                    timeout=0.1
-                )
-                content += chat_content
-                yield ServerSentEvent(data=json.dumps({'thread_key': thread_key, 'content': content}), event="token")
-                last_event_time = asyncio.get_event_loop().time()
-            except StopAsyncIteration as e:
-                yield ServerSentEvent(data=json.dumps({"status": "complete"}), event="end")
-                complete = True
-                break
-            except asyncio.TimeoutError:
-                await asyncio.sleep(0.1)
-
-    except Exception as e:
-        yield f"event: error\ndata: {json.dumps({"status": "error", "message": str(e)})}\n\n"
-    finally:
-        yield ServerSentEvent(data="[done]", event="done")
+            session.add(thread)
+            session.commit()
+            session.refresh(thread)

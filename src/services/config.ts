@@ -35,6 +35,7 @@ export interface Prompts {
   extraction_json_schema_prompt: string;
   json_schema_to_json_prompt: string;
   document_summary_prompt: string;
+  concise_for_content: string;
 }
 
 export interface Config {

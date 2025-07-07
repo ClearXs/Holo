@@ -14,6 +14,9 @@ import ChatThinking from './chat-thinking';
 import ChatEmpty from './chat-empty';
 import MessageControl from './message-control';
 import { MarkText } from './mark-text';
+import useThreadState from '@/store/thread';
+import useChatApi, { Chat } from '@/services/message';
+import { toast } from '@/hooks/use-toast';
 
 export function scrollToBottom() {
   const md = document.querySelector('#chats-wrapper');
@@ -23,14 +26,26 @@ export function scrollToBottom() {
 }
 
 export default function ChatContent() {
+  const chatApi = useChatApi();
   const [isOnBottom, setIsOnBottom] = useState(true);
-  const [chats, setChats] = useState<any[]>([]);
+  const threadState = useThreadState();
+  const [chats, setChats] = useState<Chat[]>([]);
 
-  function handleScroll() {
-    const md = document.querySelector('#chats-wrapper');
-    if (!md) return;
-    setIsOnBottom(md.scrollHeight - md.scrollTop - md.clientHeight < 1);
-  }
+  useEffect(() => {
+    if (threadState.thread) {
+      chatApi.list(threadState.thread.id).then((res) => {
+        if (res.code === 200) {
+          setChats(res.data);
+        } else {
+          toast({
+            variant: 'destructive',
+            title: 'Error',
+            description: res.msg || 'Failed to load chats.',
+          });
+        }
+      });
+    }
+  }, [threadState.thread]);
 
   useEffect(() => {
     const md = document.querySelector('#chats-wrapper');
@@ -39,6 +54,12 @@ export default function ChatContent() {
     setTimeout(() => scrollToBottom(), 1000);
     return () => md.removeEventListener('scroll', handleScroll);
   }, []);
+
+  function handleScroll() {
+    const md = document.querySelector('#chats-wrapper');
+    if (!md) return;
+    setIsOnBottom(md.scrollHeight - md.scrollTop - md.clientHeight < 1);
+  }
 
   return (
     <div
@@ -69,7 +90,7 @@ function MessageWrapper({
   chat,
   children,
 }: {
-  chat: any;
+  chat: Chat;
   children: React.ReactNode;
 }) {
   const revertChat = () => {
@@ -78,7 +99,7 @@ function MessageWrapper({
 
   return (
     <div className='flex w-full lg:gap-4'>
-      {chat.role === 'user' ? (
+      {chat.content.role === 'user' ? (
         <div className='relative'>
           <Avatar className='rounded size-6 items-center justify-center hidden lg:flex'>
             <UserRound />
@@ -101,10 +122,10 @@ function MessageWrapper({
   );
 }
 
-function Message({ chat }) {
-  const content = chat.content?.includes('thinking')
-    ? chat.content.split('<thinking>')[2]
-    : chat.content;
+function Message({ chat }: { chat: Chat }) {
+  const content = chat.content.content[0].text?.includes('thinking')
+    ? chat.content.content[0].text.split('<thinking>')[2]
+    : chat.content.content[0].text;
 
   return (
     <MessageWrapper chat={chat}>

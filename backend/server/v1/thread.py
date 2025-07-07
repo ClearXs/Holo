@@ -19,11 +19,11 @@ def list_thread(limit: int | None = None, is_archived: bool | None = None):
             stmt.limit(limit)
         result = session.exec(stmt).all()
 
-        return {"threads": [{"title": r.title, "last_message_at": r.last_message_at, "id": r.id, "create_at": r.created_at, "is_archived": r.is_archived, "metadata": r.thread_metadata}
-                for r in result]}
+        return {"code": 200, "data": [{"title": r.title, "last_message_at": r.last_message_at, "id": r.id, "create_at": r.created_at, "is_archived": r.is_archived, "metadata": r.thread_metadata}
+                for r in result], "msg": "success", "count": len(result)}
 
 
-@router.post("/threads")
+@router.post("/thread")
 def add_thread(thread_create: ThreadCreate):
     with Session(Configure.database.engine) as session:
         thread = Thread(title=thread_create.title,
@@ -34,10 +34,10 @@ def add_thread(thread_create: ThreadCreate):
         session.commit()
         session.refresh(thread)
         session.close()
-        return {'thread_id': thread.id}
+        return {"code": 200, "data": {"thread_id": thread.id}, "msg": "success"}
 
 
-@router.put('/threads/{id}')
+@router.put('/thread/{id}')
 def update_thread(id: str, thread_update: ThreadUpdate):
     with Session(Configure.database.engine) as session:
         stmt = select(Thread).where(Thread.id == id)
@@ -57,7 +57,7 @@ def update_thread(id: str, thread_update: ThreadUpdate):
         session.add(db_thread)
         session.commit()
         session.refresh(db_thread)
-        return True
+        return {"code": 200, "data": True, "msg": "success"}
 
 
 @router.delete('/thread/{id}')
@@ -70,6 +70,7 @@ def delete_thread(id: str):
 
         session.delete(result[0])
         session.commit()
+        return {"code": 200, "data": True, "msg": "success"}
 
 
 def iso_to_timestamp(iso: str) -> int:

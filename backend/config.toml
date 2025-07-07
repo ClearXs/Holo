@@ -1,5 +1,5 @@
 model = "deepseek-chat"
-embeddings_model = "text-embedding-ada-002"
+embeddings_model = "text-embedding-mxbai-embed-large-v1"
 rerank_model = "gpt-4.1-nano"
 data_dir = "./data"
 log_dir = "./log"
@@ -36,6 +36,7 @@ qa_text_prompt = "Extract exactly {nums} question-answer pairs from the followin
 extraction_json_schema_prompt = "Analyze the following file content and extract a complete JSON Schema that represents its data structure.\nRequirements:\n\t•\tFollow JSON Schema Draft 07 standards;\n\t•\tIdentify and preserve all fields and their names;\n\t•\tAccurately infer data types (string, number, integer, boolean, object, array);\n\t•\tMark required fields if clearly implied;\n\t•\tUse \"enum\" where applicable for fixed sets of values;\n\t•\tIf the structure is an array, include a detailed \"items\" schema;\n\t•\tInclude \"description\" fields to explain each property when the context allows;\n\t•\tIgnore actual data values — focus only on structure;\n\t•\tIf the schema cannot be precisely inferred, make best-effort assumptions and annotate accordingly;"
 json_schema_to_json_prompt = "You are an expert in structured data transformation. Based on the following JSON Schema, convert the following unstructured text data into a valid JSON object that strictly conforms to the schema. Ensure that the field names, data types, and nested structures fully comply with the JSON Schema definition.\n\n{{json_schema}}\n\nRequirements:\n1. DO Not include contains irrelevant data with json data"
 document_summary_prompt = "Write a summary of the following. Try to use only the information provided.\nTry to include as many key details as possible.\n\nRequirements:\n1. Not exceed 100 words\n2. According document spoken language output response. like chinese language you should output chinese text"
+concise_for_content = "Role: You are a proficient content extraction master.\nMission: Given a statement, you must extract its core meaning concisely without deviating from the original intent.\n\nExample:\n\nUser: To improve system performance, we decided to refactor the legacy code and upgrade the server infrastructure.\nYou: Refactor legacy code and upgrade server to improve system performance.\n\nRules:\n\t1.\tThe extracted content must not exceed 20 words.\n    2. Do Not response for Do irrelevant content."
 
 [nltosql]
 max_rollout_steps = 1

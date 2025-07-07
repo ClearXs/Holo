@@ -34,6 +34,7 @@ const databaseFormSchema = z.object({
   extraction_json_schema_prompt: z.string().optional(),
   json_schema_to_json_prompt: z.string().optional(),
   document_summary_prompt: z.string().optional(),
+  concise_for_content: z.string().optional(),
 });
 
 type DatabaseFormValues = z.infer<typeof databaseFormSchema>;
@@ -57,6 +58,7 @@ export default function SettingsPrompts({
       json_schema_to_json_prompt:
         config?.prompts?.json_schema_to_json_prompt || '',
       document_summary_prompt: config?.prompts?.document_summary_prompt || '',
+      concise_for_content: config?.prompts?.concise_for_content || '',
     },
     mode: 'onChange',
   });
@@ -74,6 +76,7 @@ export default function SettingsPrompts({
         extraction_json_schema_prompt: data.extraction_json_schema_prompt!,
         json_schema_to_json_prompt: data.json_schema_to_json_prompt!,
         document_summary_prompt: data.document_summary_prompt!,
+        concise_for_content: data.concise_for_content!,
       },
     };
     updateConfig(newConfig);
@@ -269,6 +272,26 @@ export default function SettingsPrompts({
                   </FormControl>
                   <FormDescription>
                     prompt that guides the system in summarizing a document.
+                  </FormDescription>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name='concise_for_content'
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Concise for Content</FormLabel>
+                  <FormControl>
+                    <Textarea
+                      placeholder='Enter concise content prompt'
+                      {...field}
+                      style={{ height: '200px' }}
+                    />
+                  </FormControl>
+                  <FormDescription>
+                    prompt that concise for content.
                   </FormDescription>
                   <FormMessage />
                 </FormItem>

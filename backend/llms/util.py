@@ -89,7 +89,7 @@ def get_model_keys(model_names: List[str]) -> Dict[str, ModelKey]:
         return {model.name: ModelKey(model=model.name, vendor=model.vendor, api_key=vendors[model.vendor].api_key, base_url=vendors[model.vendor].base_url) for model in db_models}
 
 
-def get_llm(model_name: str, model_options: Optional[ModelOptions] = None) -> OpenLLM | None:
+def get_llm(model_name: str, model_options: Optional[ModelOptions] = ModelOptions(max_tokens=2048, temperature=0.1)) -> OpenLLM | None:
     engine = Configure.database.engine
     with Session(engine) as session:
         model_stmt = select(Model).where(Model.name == model_name)
@@ -112,11 +112,15 @@ def _get_llm(model_key: ModelKey, model_options: Optional[ModelOptions] = None) 
         max_tokens=model_options.get(
             'max_tokens') if model_options else 2048,
         is_chat_model=True,
-        is_function_calling_model=True,
         temperature=model_options.get('temperature') if model_options else DEFAULT_TEMPERATURE,)
 
 
-def get_agent(model: str, thread_key: str, tools: Optional[List[BaseTool]] = [], store_options: Optional[ChatStoreOptions] = None, model_options: Optional[ModelOptions] = None) -> OpenAIAgent:
+def get_agent(model: str,
+              thread_key: str,
+              tools: Optional[List[BaseTool]] = [],
+              store_options: Optional[ChatStoreOptions] = ChatStoreOptions(
+                  token_limit=2048),
+              model_options: Optional[ModelOptions] = ModelOptions(max_tokens=2048, temperature=0.1)) -> OpenAIAgent:
     llm = get_llm(model_name=model, model_options=model_options)
     chat_store = Configure.chat_store.chat_store
     memory = ChatMemoryBuffer.from_defaults(llm=llm, chat_store=chat_store, chat_store_key=thread_key,

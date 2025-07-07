@@ -26,9 +26,9 @@ def list_message(thread_id: str):
                 last_message = message
                 messages.append(message)
             messages.reverse()
-            return {"messages": messages}
+            return {"code": 200, "data": messages, "msg": "success", "count": len(messages)}
         else:
-            return {"messages": []}
+            return {"code": 200, "data": [], "msg": "not found", "count": 0}
 
 
 @router.post("/threads/{thread_id}/messages")
