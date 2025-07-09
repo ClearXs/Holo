@@ -5,14 +5,19 @@ import { useEffect, useRef, useState } from 'react';
 import { Send, Square } from 'lucide-react';
 import { Textarea } from '@/components/ui/textarea';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { MarkGen } from './mark-gen';
 import { useTranslations } from 'next-intl';
 import { TooltipButton } from '@/components/tooltip-button';
 import { useLocalStorage } from 'react-use';
 import emitter from '@/lib/emitter';
+import useStreamChat from '@/features/chat/stream-chat';
+import { Chat } from '@/services/message';
+import useMessageState from '@/store/message';
 
 export function ChatInput() {
   const [text, setText] = useState('');
+
+  const messageState = useMessageState();
+
   // const { primaryModel } = useSettingStore();
   // const { currentTagId } = useTagStore();
   // const { insert, loading, setLoading, saveChat, chats, isPlaceholderEnabled } =
@@ -26,6 +31,8 @@ export function ChatInput() {
   // const { isLinkMark } = useChatStore();
   // const { isRagEnabled } = useVectorStore();
   const abortControllerRef = useRef<AbortController | null>(null);
+
+  const streamChat = useStreamChat();
 
   // 终止对话功能
   function terminateChat() {
@@ -45,6 +52,31 @@ export function ChatInput() {
     if (textarea) {
       textarea.style.height = 'auto';
     }
+
+    // prepare generate user message
+
+    const useMessage: Chat = {
+      id: '',
+      content: {
+        role: 'user',
+        blocks: [{ type: 'block_type', text: text }],
+      },
+      format: 'aui/v0',
+    };
+    messageState.append(useMessage);
+
+    // const generator = streamChat({ message: text });
+
+    // for await (const r of generator) {
+    //   if (abortSignal.aborted) {
+    //     updateMessage({
+    //       status: { type: 'incomplete', reason: 'cancelled' },
+    //     });
+    //     break;
+    //   }
+
+    //   updateMessage(r);
+    // }
   }
 
   // 获取输入框占位符

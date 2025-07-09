@@ -4,6 +4,7 @@ from typing import AsyncGenerator, Literal, TypedDict, Union
 
 from fastapi import Request
 from sse_starlette import EventSourceResponse, ServerSentEvent
+from backend.util import logger
 
 
 Event = Union[Literal["progress", "start", "message", "token"
@@ -62,6 +63,10 @@ async def event_generator(
 
     try:
         last_event_time = asyncio.get_event_loop().time()
+
+        # begin
+        yield ServerSentEvent(data=json.dumps({"event": 'start'}), event="start")
+
         while not complete:
             if await request.is_disconnected():
                 break
@@ -91,6 +96,7 @@ async def event_generator(
                 await asyncio.sleep(0.1)
 
     except Exception as e:
+        logger.exception(e)
         yield ServerSentEvent(data=json.dumps({"message": str(e), "event": 'error'}), event="error")
     finally:
         yield ServerSentEvent(data=json.dumps({"event": 'done'}), event="done")

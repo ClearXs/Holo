@@ -3,7 +3,6 @@ import { create } from 'zustand';
 
 interface ThreadState {
   thread?: Thread;
-
   setThread: (thread: Thread) => void;
 }
 

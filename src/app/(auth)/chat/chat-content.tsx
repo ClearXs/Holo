@@ -17,6 +17,7 @@ import { MarkText } from './mark-text';
 import useThreadState from '@/store/thread';
 import useChatApi, { Chat } from '@/services/message';
 import { toast } from '@/hooks/use-toast';
+import useMessageState from '@/store/message';
 
 export function scrollToBottom() {
   const md = document.querySelector('#chats-wrapper');
@@ -29,13 +30,14 @@ export default function ChatContent() {
   const chatApi = useChatApi();
   const [isOnBottom, setIsOnBottom] = useState(true);
   const threadState = useThreadState();
-  const [chats, setChats] = useState<Chat[]>([]);
+
+  const messageState = useMessageState();
 
   useEffect(() => {
     if (threadState.thread) {
       chatApi.list(threadState.thread.id).then((res) => {
         if (res.code === 200) {
-          setChats(res.data);
+          messageState.setChats(res.data);
         } else {
           toast({
             variant: 'destructive',
@@ -66,8 +68,8 @@ export default function ChatContent() {
       id='chats-wrapper'
       className='flex-1 relative overflow-y-auto overflow-x-hidden w-full flex flex-col items-end p-4 gap-6'
     >
-      {chats.length ? (
-        chats.map((chat) => {
+      {messageState.chats.length ? (
+        messageState.chats.map((chat) => {
           return <Message key={chat.id} chat={chat} />;
         })
       ) : (
@@ -100,32 +102,42 @@ function MessageWrapper({
   return (
     <div className='flex w-full lg:gap-4'>
       {chat.content.role === 'user' ? (
-        <div className='relative'>
-          <Avatar className='rounded size-6 items-center justify-center hidden lg:flex'>
-            <UserRound />
-          </Avatar>
-          <Button
-            onClick={revertChat}
-            size='icon'
-            className='absolute top-0 right-0 hidden group-hover:flex'
-          >
-            <Undo2 />
-          </Button>
-        </div>
+        <>
+          <div className='flex-1' />
+          <div className='text-sm leading-6 flex-1 break-words text-right'>
+            {children}
+          </div>
+          <div className='relative'>
+            <Avatar className='rounded size-6 items-center justify-center hidden lg:flex'>
+              <UserRound />
+            </Avatar>
+            <Button
+              onClick={revertChat}
+              size='icon'
+              className='absolute top-0 right-0 hidden group-hover:flex'
+            >
+              <Undo2 />
+            </Button>
+          </div>
+        </>
       ) : (
-        <div className='hidden lg:flex'>
-          <BotMessageSquare />
-        </div>
+        <>
+          <div className='hidden lg:flex lg:gap-2'>
+            <BotMessageSquare />
+            <div className='text-sm leading-6 flex-1 break-words w-full'>
+              {children}
+            </div>
+          </div>
+        </>
       )}
-      <div className='text-sm leading-6 flex-1 break-words'>{children}</div>
     </div>
   );
 }
 
 function Message({ chat }: { chat: Chat }) {
-  const content = chat.content.content[0].text?.includes('thinking')
-    ? chat.content.content[0].text.split('<thinking>')[2]
-    : chat.content.content[0].text;
+  const content = chat.content.blocks[0].text?.includes('thinking')
+    ? chat.content.blocks[0].text.split('<thinking>')[2]
+    : chat.content.blocks[0].text;
 
   return (
     <MessageWrapper chat={chat}>

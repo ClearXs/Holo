@@ -1,6 +1,7 @@
+import asyncio
 import json
 import pathlib
-from typing import List, Optional
+from typing import AsyncGenerator, List, Optional
 import uuid
 import tempfile
 import os
@@ -18,7 +19,7 @@ from backend.llms.models_sync import retrieve_models, sync_llm_vendors
 
 from llama_index.core.base.llms.types import ChatMessage, MessageRole
 
-from backend.util.see import create_event_source_generator
+from backend.util.see import GenEvent, create_event_source_generator
 
 router = APIRouter(prefix="/llm", tags=["llm"])
 
@@ -295,7 +296,7 @@ async def import_vendor(files: list[UploadFile]):
 
 
 @router.post('/chat')
-async def chat(prompt: str,
+async def chat(message: str,
                thread_key: str = str(uuid.uuid4()),
                model: Optional[str] = None,
                store_options: Optional[ChatStoreOptions] = ChatStoreOptions(
@@ -304,39 +305,51 @@ async def chat(prompt: str,
     if model is None:
         model = Configure.config.model
 
-    generate_thread(prompt=prompt, model=model, thread_key=thread_key)
+    generate_thread(message=message, model=model, thread_key=thread_key)
 
     agent = get_agent(model=model, thread_key=thread_key,
                       store_options=store_options, model_options=model_options)
-    response = agent.chat(prompt)
+    response = agent.chat(message)
     return R(code=200, data=response.response, msg="success")
 
 
 @router.get("/stream")
 async def stream(request: Request,
-                 prompt: str,
+                 message: str,
                  thread_key: str = str(uuid.uuid4()),
                  model: Optional[str] = None,
-                 token_limit: Optional[int] = None,
-                 temperature: Optional[float] = None,
-                 max_tokens: Optional[float] = None):
+                 token_limit: Optional[int] = 2048,
+                 temperature: Optional[float] = 0.1,
+                 max_tokens: Optional[float] = 2048):
     if model is None:
         model = Configure.config.model
 
-    generate_thread(prompt=prompt, model=model, thread_key=thread_key)
+    generate_thread(message=message, model=model, thread_key=thread_key)
 
     store_options = {"token_limit": token_limit}
     model_options = {"temperature": temperature, "max_tokens": max_tokens}
 
     agent = get_agent(model=model, thread_key=thread_key,
                       store_options=store_options, model_options=model_options)
-    response = await agent.astream_chat(prompt)
+    response = await agent.astream_chat(message)
     response_generator = response.async_response_gen()
 
-    return create_event_source_generator(request=request, gen=response_generator)
+    async def gen() -> AsyncGenerator[GenEvent, None]:
+        complete = False
+        while not complete:
+            try:
+                data = await asyncio.wait_for(
+                    anext(response_generator),
+                    timeout=0.1
+                )
+                yield GenEvent(event="message", content=data, )
+            except StopAsyncIteration:
+                complete = True
+
+    return create_event_source_generator(request=request, gen=gen())
 
 
-def generate_thread(prompt: str, model: str, thread_key: str):
+def generate_thread(message: str, model: str, thread_key: str):
     with Session(Configure.database.engine) as session:
         stmt = select(Thread).where(Thread.id == uuid.UUID(thread_key))
         r = session.exec(stmt).first()
@@ -345,7 +358,7 @@ def generate_thread(prompt: str, model: str, thread_key: str):
             concise_for_content_prompt = Configure.config.prompts.concise_for_content
             llm = get_llm(model_name=model)
 
-            r = llm.chat([ChatMessage(role=MessageRole.USER, content=prompt), ChatMessage(
+            r = llm.chat([ChatMessage(role=MessageRole.USER, content=message), ChatMessage(
                 role=MessageRole.SYSTEM, content=concise_for_content_prompt)])
             title = r.message.content
             thread = Thread(id=uuid.UUID(thread_key), title=title)

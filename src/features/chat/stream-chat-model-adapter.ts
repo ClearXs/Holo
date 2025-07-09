@@ -33,6 +33,7 @@ const useStreamChatModelAdapter = () => {
           store_options: custom.store_options as ChatStoreOptions,
           model_options: custom.model_options as ModelOptions,
         };
+
         return (async function* () {
           try {
             const params = new URLSearchParams();

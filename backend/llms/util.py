@@ -112,6 +112,7 @@ def _get_llm(model_key: ModelKey, model_options: Optional[ModelOptions] = None) 
         max_tokens=model_options.get(
             'max_tokens') if model_options else 2048,
         is_chat_model=True,
+        is_function_calling_model=True,
         temperature=model_options.get('temperature') if model_options else DEFAULT_TEMPERATURE,)
 
 

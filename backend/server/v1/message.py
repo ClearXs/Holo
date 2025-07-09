@@ -1,9 +1,28 @@
-import uuid
+from typing import Any, Dict, List, Optional
 from fastapi import APIRouter
+from pydantic import BaseModel
 from sqlmodel import Session, select
 
 from backend.config.configure import Configure
 from backend.server.models import DataChatStore
+
+
+class Block(BaseModel):
+    type: str = "block_type"
+    text: str
+
+
+class ChatContent(BaseModel):
+    role: str
+    additional_kwargs: Dict[str, Any] = {}
+    blocks: List[Block]
+
+
+class Chat(BaseModel):
+    id: str
+    content: ChatContent
+    format: str = 'aui/v0'
+    parent_id: Optional[str] = None
 
 
 router = APIRouter(prefix="/v1", tags=["v1"])
@@ -13,19 +32,18 @@ router = APIRouter(prefix="/v1", tags=["v1"])
 def list_message(thread_id: str):
     with Session(Configure.database.engine) as session:
         stmt = select(DataChatStore).where(DataChatStore.key == thread_id)
-        chat_store = session.exec(stmt).first()
-        if chat_store is not None:
-            value = chat_store.value
-            messages = []
-            last_message = None
-            for row in value:
-                message = {"id": str(uuid.uuid4()), "content": {"role": row.get('role'), "content": [{"type": block.get(
-                    "block_type"), "text": block.get("text")} for block in row.get("blocks")]}, "format": "aui/v0", "parent_id": None}
+        chat_history = session.exec(stmt).all()
+        messages = []
+        last_message = None
+        if chat_history is not None:
+            for chat_store in chat_history:
+                value = chat_store.value
+                content = ChatContent.model_validate(value)
+                message = Chat(id=str(chat_store.id), content=content)
                 if last_message is not None:
-                    message["parent_id"] = last_message["id"]
+                    message.parent_id = last_message.id
                 last_message = message
                 messages.append(message)
-            messages.reverse()
             return {"code": 200, "data": messages, "msg": "success", "count": len(messages)}
         else:
             return {"code": 200, "data": [], "msg": "not found", "count": 0}

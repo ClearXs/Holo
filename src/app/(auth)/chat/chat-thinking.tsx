@@ -7,17 +7,19 @@ import {
 import { Button } from '@/components/ui/button';
 import { Brain, ChevronsUpDown, LoaderCircle } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { Chat } from '@/services/message';
 
-export default function ChatThinking({ chat }) {
+export default function ChatThinking({ chat }: { chat: Chat }) {
   const t = useTranslations();
   const [isThinkOpen, setIsThinkOpen] = useState(true);
-  const thinkingContent = chat.content?.split('<thinking>')[1] || '';
-  const content = chat.content?.includes('thinking')
-    ? chat.content.split('<thinking>')[2]
-    : chat.content;
+  const thinkingContent =
+    chat.content.blocks[0].text?.split('<thinking>')[1] || '';
+  const content = chat.content.blocks[0].text?.includes('thinking')
+    ? chat.content.blocks[0].text.split('<thinking>')[2]
+    : chat.content.blocks[0].text;
 
   return (
-    chat.content?.includes('<thinking>') && (
+    chat.content.blocks[0].text?.includes('<thinking>') && (
       <Collapsible
         open={isThinkOpen}
         onOpenChange={setIsThinkOpen}

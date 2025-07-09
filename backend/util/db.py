@@ -1,5 +1,4 @@
-from typing import Any, List, Literal
-from pydantic import BaseModel
+from typing import Any, List
 from sqlmodel import Session, create_engine, SQLModel, text
 
 from backend.config.config import Database
