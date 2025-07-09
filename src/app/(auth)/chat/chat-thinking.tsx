@@ -7,9 +7,9 @@ import {
 import { Button } from '@/components/ui/button';
 import { Brain, ChevronsUpDown, LoaderCircle } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { Chat } from '@/services/message';
+import { ChatMessage } from '@/store/message';
 
-export default function ChatThinking({ chat }: { chat: Chat }) {
+export default function ChatThinking({ chat }: { chat: ChatMessage }) {
   const t = useTranslations();
   const [isThinkOpen, setIsThinkOpen] = useState(true);
   const thinkingContent =

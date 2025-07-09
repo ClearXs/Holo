@@ -10,11 +10,13 @@ import { TooltipButton } from '@/components/tooltip-button';
 import { useLocalStorage } from 'react-use';
 import emitter from '@/lib/emitter';
 import useStreamChat from '@/features/chat/stream-chat';
-import { Chat } from '@/services/message';
-import useMessageState from '@/store/message';
+import useMessageState, { ChatMessage } from '@/store/message';
+
+import { randomUUID } from 'crypto';
 
 export function ChatInput() {
   const [text, setText] = useState('');
+  const [loading, setLoading] = useState(false);
 
   const messageState = useMessageState();
 
@@ -54,29 +56,95 @@ export function ChatInput() {
     }
 
     // prepare generate user message
-
-    const useMessage: Chat = {
-      id: '',
+    const userMessageId = new Date().getTime().toString();
+    const useMessage: ChatMessage = {
+      id: userMessageId,
       content: {
         role: 'user',
         blocks: [{ type: 'block_type', text: text }],
       },
       format: 'aui/v0',
+      status: 'complete',
     };
     messageState.append(useMessage);
 
-    // const generator = streamChat({ message: text });
+    // append assistant message
+    const assistantMessageId = new Date().getTime().toString();
 
-    // for await (const r of generator) {
-    //   if (abortSignal.aborted) {
-    //     updateMessage({
-    //       status: { type: 'incomplete', reason: 'cancelled' },
-    //     });
-    //     break;
-    //   }
+    let genContent = '';
+    const assistantMessage: ChatMessage = {
+      id: assistantMessageId,
+      content: {
+        role: 'assistant',
+        blocks: [{ type: 'block_type', text: genContent }],
+      },
+      format: 'aui/v0',
+      status: 'wait',
+    };
 
-    //   updateMessage(r);
-    // }
+    messageState.append(assistantMessage);
+
+    setLoading(true);
+    abortControllerRef.current = new AbortController();
+    const signal = abortControllerRef.current.signal;
+
+    try {
+      const generator = streamChat({ message: text });
+
+      for await (const r of generator) {
+        if (r.event === 'message') {
+          genContent += r.content;
+          messageState.update(assistantMessageId, {
+            content: {
+              ...assistantMessage.content,
+              blocks: [{ type: 'block_type', text: genContent }],
+            },
+            status: 'incomplete',
+          });
+        } else if (r.event === 'error') {
+          messageState.update(assistantMessageId, {
+            content: {
+              ...assistantMessage.content,
+              blocks: [{ type: 'block_type', text: genContent }],
+            },
+            status: 'error',
+            reason: r.message,
+          });
+        } else if (r.event === 'end') {
+          messageState.update(assistantMessageId, {
+            content: {
+              ...assistantMessage.content,
+              blocks: [{ type: 'block_type', text: genContent }],
+            },
+            status: 'complete',
+          });
+        }
+
+        if (signal.aborted) {
+          messageState.update(assistantMessageId, {
+            content: {
+              ...assistantMessage.content,
+              blocks: [{ type: 'block_type', text: genContent }],
+            },
+            status: 'incomplete',
+            reason: r.message,
+          });
+          break;
+        }
+      }
+    } catch (error) {
+      messageState.update(assistantMessageId, {
+        content: {
+          ...assistantMessage.content,
+          blocks: [{ type: 'block_type', text: genContent }],
+        },
+        status: 'error',
+        reason: String(error),
+      });
+    } finally {
+      setLoading(false);
+      abortControllerRef.current = null;
+    }
   }
 
   // 获取输入框占位符
@@ -102,7 +170,7 @@ export function ChatInput() {
         <Textarea
           className='flex-1 p-2 relative border-none text-xs placeholder:text-xs lg:placeholder:text-sm lg:text-sm focus-visible:ring-0 shadow-none min-h-[36px] max-h-[240px] resize-none overflow-y-auto'
           rows={1}
-          // disabled={!primaryModel || loading}
+          disabled={loading}
           value={text}
           onChange={(e) => {
             setText(e.target.value);
@@ -152,13 +220,23 @@ export function ChatInput() {
               </TabsTrigger>
             </TabsList>
           </Tabs>
-          <TooltipButton
-            variant={'default'}
-            size='sm'
-            icon={<Send className='size-4' />}
-            tooltipText={t('record.chat.input.send')}
-            onClick={handleSubmit}
-          />
+          {loading ? (
+            <TooltipButton
+              variant={'ghost'}
+              size='sm'
+              icon={<Square className='text-destructive' />}
+              tooltipText={t('record.chat.input.terminate')}
+              onClick={terminateChat}
+            />
+          ) : (
+            <TooltipButton
+              variant={'default'}
+              size='sm'
+              icon={<Send className='size-4' />}
+              tooltipText={t('record.chat.input.send')}
+              onClick={handleSubmit}
+            />
+          )}
         </div>
       </div>
     </footer>

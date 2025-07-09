@@ -3,7 +3,7 @@ import { create } from 'zustand';
 
 interface ThreadState {
   thread?: Thread;
-  setThread: (thread: Thread) => void;
+  setThread: (thread?: Thread) => void;
 }
 
 const useThreadState = create<ThreadState>((set) => ({

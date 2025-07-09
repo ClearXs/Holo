@@ -17,7 +17,7 @@ import { MarkText } from './mark-text';
 import useThreadState from '@/store/thread';
 import useChatApi, { Chat } from '@/services/message';
 import { toast } from '@/hooks/use-toast';
-import useMessageState from '@/store/message';
+import useMessageState, { ChatMessage } from '@/store/message';
 
 export function scrollToBottom() {
   const md = document.querySelector('#chats-wrapper');
@@ -37,7 +37,11 @@ export default function ChatContent() {
     if (threadState.thread) {
       chatApi.list(threadState.thread.id).then((res) => {
         if (res.code === 200) {
-          messageState.setChats(res.data);
+          const chatMessage: ChatMessage[] = res.data.map((chat) => ({
+            ...chat,
+            status: 'complete',
+          }));
+          messageState.setChats(chatMessage);
         } else {
           toast({
             variant: 'destructive',
@@ -92,7 +96,7 @@ function MessageWrapper({
   chat,
   children,
 }: {
-  chat: Chat;
+  chat: ChatMessage;
   children: React.ReactNode;
 }) {
   const revertChat = () => {
@@ -134,7 +138,7 @@ function MessageWrapper({
   );
 }
 
-function Message({ chat }: { chat: Chat }) {
+function Message({ chat }: { chat: ChatMessage }) {
   const content = chat.content.blocks[0].text?.includes('thinking')
     ? chat.content.blocks[0].text.split('<thinking>')[2]
     : chat.content.blocks[0].text;
