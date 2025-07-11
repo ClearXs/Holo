@@ -1,6 +1,6 @@
 import { useMemo, useRef } from 'react';
 
-type ChatOptions = {
+export type ChatOptions = {
   message: string;
   thread_key?: string;
   model?: string;
@@ -13,7 +13,7 @@ type ChatOptions = {
   };
 };
 
-type ChatEvent = {
+export type ChatEvent = {
   content: string;
   event: 'progress' | 'start' | 'message' | 'token' | 'end' | 'error';
   message: string;
@@ -56,12 +56,13 @@ const useStreamChat = () => {
         );
       }
 
-      return async function* () {
+      return (async function* () {
         const url = `/backend/llm/stream?${params.toString()}`;
 
         if (eventSourceRef.current) {
           eventSourceRef.current.close();
         }
+
         const eventSource = new EventSource(url);
         eventSourceRef.current = eventSource;
         let responseText = '';
@@ -106,30 +107,30 @@ const useStreamChat = () => {
             const result = await messagePromise();
             if (result.done) {
               yield {
-                content: [{ type: 'text', text: responseText }],
-                status: { type: 'complete', reason: 'stop' },
-              };
+                content: responseText,
+                event: 'end',
+                message: '',
+              } as ChatEvent;
               break;
             }
             if (result.data) {
               responseText += result.data.content;
               yield {
-                content: [{ type: 'text', text: responseText }],
-                status: { type: 'running' },
-              };
+                content: responseText,
+                event: 'message',
+                message: '',
+              } as ChatEvent;
             }
           } catch (error) {
             yield {
-              content: [{ type: 'text', text: 'unknown error' }],
-              status: {
-                type: 'incomplete',
-                reason: 'error',
-              },
-            };
+              content: String(error),
+              event: 'error',
+              message: '',
+            } as ChatEvent;
             break;
           }
         }
-      };
+      })();
     };
   }, []);
 

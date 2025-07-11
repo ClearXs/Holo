@@ -3,22 +3,21 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
 import { toast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
-import useThreadApi, { Thread } from '@/services/thread';
+import useThreadApi from '@/services/thread';
 import useMessageState from '@/store/message';
 import useThreadState from '@/store/thread';
 import { PlusIcon } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo } from 'react';
 
 export default function SideThread() {
   const threadApi = useThreadApi();
-  const [threads, setThreads] = useState<Thread[]>([]);
   const threadState = useThreadState();
   const messageState = useMessageState();
 
   useEffect(() => {
     threadApi.list().then((res) => {
       if (res.code === 200) {
-        setThreads(res.data);
+        threadState.setThreads(res.data);
       } else {
         toast({
           variant: 'destructive',
@@ -31,7 +30,7 @@ export default function SideThread() {
 
   const handleNewThread = useMemo(() => {
     return () => {
-      threadState.setThread(undefined);
+      threadState.setCurrentThread(undefined);
       messageState.setChats([]);
     };
   }, []);
@@ -51,14 +50,14 @@ export default function SideThread() {
 
       <ScrollArea>
         <div className='flex flex-col gap-1'>
-          {threads.map((thread) => (
+          {threadState.threads.map((thread) => (
             <div
               key={thread.id}
               className={cn(
                 'px-2 placeholder:flex flex-row hover:bg-muted cursor-pointer h-10 items-center',
-                thread.id === threadState.thread?.id && 'bg-muted'
+                thread.id === threadState.currentThread?.id && 'bg-muted'
               )}
-              onClick={() => threadState.setThread(thread)}
+              onClick={() => threadState.setCurrentThread(thread)}
             >
               <span className='text-sm truncate'>{thread.title}</span>
               <Button size='sm' variant='ghost' className='ml-auto'>

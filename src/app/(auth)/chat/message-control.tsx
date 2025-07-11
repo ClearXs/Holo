@@ -10,6 +10,9 @@ import {
   DropdownMenu,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { ChatMessage } from '@/store/message';
+
+import * as chatUtil from '@/util/chat-utils';
 
 dayjs.extend(relativeTime);
 
@@ -17,16 +20,18 @@ export default function MessageControl({
   chat,
   children,
 }: {
-  chat: any;
+  chat: ChatMessage;
   children: React.ReactNode;
 }) {
-  const count = wordsCount(chat.content || '');
+  const content = chatUtil.extractContent(chat);
+
+  const count = wordsCount(content || '');
   const t = useTranslations();
   const [loading, setLoading] = useState<boolean>(false);
   const [translatedContent, setTranslatedContent] = useState<string>('');
   const [isTranslating, setIsTranslating] = useState(false);
   const [selectedLanguage, setSelectedLanguage] = useState<string>('');
-  const translateT = useTranslations('record.chat.input.translate');
+  const translateT = useTranslations('chat.input.translate');
 
   // 可翻译的语言列表
   const languageOptions = [
@@ -93,7 +98,7 @@ export default function MessageControl({
               <Button variant={'ghost'} size='sm' disabled>
                 <TypeIcon className='size-4 hidden lg:inline' />
                 <span>
-                  {count} {t('record.chat.messageControl.words')}
+                  {count} {t('chat.messageControl.words')}
                 </span>
               </Button>
               <Separator orientation='vertical' className='h-4' />

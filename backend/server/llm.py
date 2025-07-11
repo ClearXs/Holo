@@ -324,13 +324,15 @@ async def stream(request: Request,
     if model is None:
         model = Configure.config.model
 
-    generate_thread(message=message, model=model, thread_key=thread_key)
+    thread = generate_thread(
+        message=message, model=model, thread_key=thread_key)
 
     store_options = {"token_limit": token_limit}
     model_options = {"temperature": temperature, "max_tokens": max_tokens}
 
     agent = get_agent(model=model, thread_key=thread_key,
                       store_options=store_options, model_options=model_options)
+
     response = await agent.astream_chat(message)
     response_generator = response.async_response_gen()
 
@@ -342,7 +344,7 @@ async def stream(request: Request,
                     anext(response_generator),
                     timeout=0.1
                 )
-                yield GenEvent(event="message", content=data, )
+                yield GenEvent(event="message", content=data)
             except StopAsyncIteration:
                 complete = True
 
@@ -366,3 +368,7 @@ def generate_thread(message: str, model: str, thread_key: str):
             session.add(thread)
             session.commit()
             session.refresh(thread)
+
+            return thread
+        else:
+            return r

@@ -5,7 +5,6 @@ const useQASuggestionAdapter = () => {
   const qaSuggestionAdapter = useMemo<SuggestionAdapter>(() => {
     return {
       generate: (options) => {
-        debugger;
         const suggestion: ThreadSuggestion[] = [];
         return Promise.resolve(suggestion);
       },

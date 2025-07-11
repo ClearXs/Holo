@@ -2,7 +2,7 @@ import { Bot, NotebookPen, Clipboard, Link } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 export default function ChatEmpty() {
-  const t = useTranslations('record.chat');
+  const t = useTranslations('chat');
 
   const list = [
     {

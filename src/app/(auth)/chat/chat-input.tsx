@@ -9,16 +9,21 @@ import { useTranslations } from 'next-intl';
 import { TooltipButton } from '@/components/tooltip-button';
 import { useLocalStorage } from 'react-use';
 import emitter from '@/lib/emitter';
-import useStreamChat from '@/features/chat/stream-chat';
+import useStreamChat, { ChatEvent } from '@/features/chat/stream-chat';
 import useMessageState, { ChatMessage } from '@/store/message';
-
-import { randomUUID } from 'crypto';
+import { uniqueId } from 'lodash';
+import { sleep } from '@/util/concurrency';
+import useThreadState from '@/store/thread';
+import * as chatUtils from '@/util/chat-utils';
+import useThreadApi from '@/services/thread';
 
 export function ChatInput() {
   const [text, setText] = useState('');
   const [loading, setLoading] = useState(false);
 
   const messageState = useMessageState();
+  const threadState = useThreadState();
+  const threadApi = useThreadApi();
 
   // const { primaryModel } = useSettingStore();
   // const { currentTagId } = useTagStore();
@@ -33,7 +38,6 @@ export function ChatInput() {
   // const { isLinkMark } = useChatStore();
   // const { isRagEnabled } = useVectorStore();
   const abortControllerRef = useRef<AbortController | null>(null);
-
   const streamChat = useStreamChat();
 
   // 终止对话功能
@@ -56,42 +60,71 @@ export function ChatInput() {
     }
 
     // prepare generate user message
-    const userMessageId = new Date().getTime().toString();
-    const useMessage: ChatMessage = {
-      id: userMessageId,
-      content: {
-        role: 'user',
-        blocks: [{ type: 'block_type', text: text }],
-      },
-      format: 'aui/v0',
-      status: 'complete',
-    };
-    messageState.append(useMessage);
+    const userMessageId = uniqueId();
+    const useMessage = chatUtils.newChatMessage('user', text, userMessageId);
 
     // append assistant message
-    const assistantMessageId = new Date().getTime().toString();
-
-    let genContent = '';
-    const assistantMessage: ChatMessage = {
-      id: assistantMessageId,
-      content: {
-        role: 'assistant',
-        blocks: [{ type: 'block_type', text: genContent }],
-      },
-      format: 'aui/v0',
-      status: 'wait',
-    };
-
-    messageState.append(assistantMessage);
+    const assistantMessageId = uniqueId();
+    const assistantMessage = chatUtils.newChatMessage(
+      'assistant',
+      '',
+      assistantMessageId,
+      'wait'
+    );
+    messageState.append([useMessage, assistantMessage]);
 
     setLoading(true);
-    abortControllerRef.current = new AbortController();
-    const signal = abortControllerRef.current.signal;
+
+    if (threadState.currentThread === undefined) {
+      threadState.newThread();
+      // threadState.setLatestIsCurrentThread();
+    }
+
+    await sleep(100);
 
     try {
-      const generator = streamChat({ message: text });
+      const generator = streamChat({
+        message: text,
+        thread_key: threadState.currentThread?.id,
+      });
 
-      for await (const r of generator) {
+      await handleGen(assistantMessage, generator);
+    } catch (error) {
+      messageState.update(assistantMessageId, {
+        content: {
+          ...assistantMessage.content,
+          blocks: [{ type: 'block_type', text: '' }],
+        },
+        status: 'error',
+        reason: String(error),
+      });
+    } finally {
+      setLoading(false);
+      abortControllerRef.current = null;
+    }
+  }
+
+  const handleGen = React.useMemo(() => {
+    return async (
+      assistantMessage: ChatMessage,
+      gen: AsyncGenerator<ChatEvent, void>
+    ) => {
+      const assistantMessageId = assistantMessage.id;
+      let genContent = '';
+
+      abortControllerRef.current = new AbortController();
+      const signal = abortControllerRef.current.signal;
+
+      for await (const r of gen) {
+        if (r.event === 'start') {
+          const res = await threadApi.list();
+          if (res.code === 200) {
+            threadState.threads = res.data;
+            await sleep(100);
+            threadState.setLatestIsCurrentThread();
+          }
+        }
+
         if (r.event === 'message') {
           genContent += r.content;
           messageState.update(assistantMessageId, {
@@ -119,7 +152,6 @@ export function ChatInput() {
             status: 'complete',
           });
         }
-
         if (signal.aborted) {
           messageState.update(assistantMessageId, {
             content: {
@@ -132,20 +164,8 @@ export function ChatInput() {
           break;
         }
       }
-    } catch (error) {
-      messageState.update(assistantMessageId, {
-        content: {
-          ...assistantMessage.content,
-          blocks: [{ type: 'block_type', text: genContent }],
-        },
-        status: 'error',
-        reason: String(error),
-      });
-    } finally {
-      setLoading(false);
-      abortControllerRef.current = null;
-    }
-  }
+    };
+  }, []);
 
   // 获取输入框占位符
   async function genInputPlaceholder() {}
@@ -212,12 +232,8 @@ export function ChatInput() {
         <div className='flex items-center justify-end gap-2 pr-1'>
           <Tabs value={inputType} onValueChange={inputTypeChangeHandler}>
             <TabsList className='grid w-full grid-cols-2'>
-              <TabsTrigger value='gen'>
-                {t('record.chat.input.organize')}
-              </TabsTrigger>
-              <TabsTrigger value='chat'>
-                {t('record.chat.input.chat')}
-              </TabsTrigger>
+              <TabsTrigger value='gen'>{t('chat.input.organize')}</TabsTrigger>
+              <TabsTrigger value='chat'>{t('chat.input.chat')}</TabsTrigger>
             </TabsList>
           </Tabs>
           {loading ? (
@@ -225,7 +241,7 @@ export function ChatInput() {
               variant={'ghost'}
               size='sm'
               icon={<Square className='text-destructive' />}
-              tooltipText={t('record.chat.input.terminate')}
+              tooltipText={t('chat.input.terminate')}
               onClick={terminateChat}
             />
           ) : (
@@ -233,7 +249,7 @@ export function ChatInput() {
               variant={'default'}
               size='sm'
               icon={<Send className='size-4' />}
-              tooltipText={t('record.chat.input.send')}
+              tooltipText={t('chat.input.send')}
               onClick={handleSubmit}
             />
           )}

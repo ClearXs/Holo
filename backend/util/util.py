@@ -1,12 +1,12 @@
-from datetime import datetime
+from datetime import datetime, timezone
 import pathlib
 
 from fastapi import UploadFile
 
 
 def generate_datetime_now():
-    now = datetime.now()
-    return int(now.timestamp())
+    now = datetime.now(timezone.utc)
+    return int(now.timestamp() * 1000)
 
 
 async def write_file(file: UploadFile, data_dir: str):

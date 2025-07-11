@@ -15,7 +15,7 @@ import ChatEmpty from './chat-empty';
 import MessageControl from './message-control';
 import { MarkText } from './mark-text';
 import useThreadState from '@/store/thread';
-import useChatApi, { Chat } from '@/services/message';
+import useChatApi from '@/services/message';
 import { toast } from '@/hooks/use-toast';
 import useMessageState, { ChatMessage } from '@/store/message';
 
@@ -30,12 +30,11 @@ export default function ChatContent() {
   const chatApi = useChatApi();
   const [isOnBottom, setIsOnBottom] = useState(true);
   const threadState = useThreadState();
-
   const messageState = useMessageState();
 
   useEffect(() => {
-    if (threadState.thread) {
-      chatApi.list(threadState.thread.id).then((res) => {
+    if (threadState.currentThread) {
+      chatApi.list(threadState.currentThread.id).then((res) => {
         if (res.code === 200) {
           const chatMessage: ChatMessage[] = res.data.map((chat) => ({
             ...chat,
@@ -51,7 +50,7 @@ export default function ChatContent() {
         }
       });
     }
-  }, [threadState.thread]);
+  }, [threadState.currentThread]);
 
   useEffect(() => {
     const md = document.querySelector('#chats-wrapper');
@@ -139,14 +138,10 @@ function MessageWrapper({
 }
 
 function Message({ chat }: { chat: ChatMessage }) {
-  const content = chat.content.blocks[0].text?.includes('thinking')
-    ? chat.content.blocks[0].text.split('<thinking>')[2]
-    : chat.content.blocks[0].text;
-
   return (
     <MessageWrapper chat={chat}>
       <ChatThinking chat={chat} />
-      <ChatPreview text={content || ''} />
+      <ChatPreview chat={chat} />
       <MessageControl chat={chat}>
         <MarkText chat={chat} />
       </MessageControl>

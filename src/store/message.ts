@@ -1,4 +1,5 @@
 import { Chat } from '@/services/message';
+import { isArray } from 'lodash';
 import { create } from 'zustand';
 
 export type ChatMessage = Chat & {
@@ -9,7 +10,7 @@ export type ChatMessage = Chat & {
 interface MessageState {
   chats: ChatMessage[];
   setChats: (chats: ChatMessage[]) => void;
-  append: (chat: ChatMessage) => void;
+  append: (chat: ChatMessage | ChatMessage[]) => void;
   update: (id: string, update: Partial<ChatMessage>) => void;
 }
 
@@ -21,7 +22,11 @@ const useMessageState = create<MessageState>((set) => ({
   append(chat) {
     set((state) => {
       const newChats = [...state.chats];
-      newChats.push(chat);
+      if (isArray(chat)) {
+        newChats.push(...chat);
+      } else {
+        newChats.push(chat);
+      }
       return { chats: newChats };
     });
   },

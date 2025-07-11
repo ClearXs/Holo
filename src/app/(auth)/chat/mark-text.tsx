@@ -6,7 +6,7 @@ export function MarkText({ chat }) {
   // const { currentTagId, fetchTags, getCurrentTag } = useTagStore()
   // const { fetchMarks } = useMarkStore()
   // const { updateInsert, chats } = useChatStore()
-  const t = useTranslations('record.chat');
+  const t = useTranslations('chat');
 
   async function handleSuccess() {
     //     const currentIndex = chats.findIndex(item => item.id === chat.id)

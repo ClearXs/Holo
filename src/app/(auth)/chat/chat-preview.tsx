@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useTheme } from 'next-themes';
 import MarkdownIt from 'markdown-it';
 import hljs from 'highlight.js/lib/core';
@@ -11,13 +11,17 @@ import css from 'highlight.js/lib/languages/css';
 import 'highlight.js/styles/github.css';
 import 'highlight.js/styles/github-dark.css';
 import './chat.scss';
+import { ChatMessage } from '@/store/message';
+
+import * as chatUtil from '@/util/chat-utils';
+import { Loader2, X } from 'lucide-react';
 
 type ThemeType = 'light' | 'dark' | 'system';
 
 export default function ChatPreview({
-  text,
+  chat,
 }: {
-  text: string;
+  chat: ChatMessage;
   themeReverse?: boolean;
 }) {
   useEffect(() => {
@@ -34,6 +38,8 @@ export default function ChatPreview({
   const [htmlContent, setHtmlContent] = useState<string>('');
 
   const md = useRef<MarkdownIt | null>(null);
+
+  const text = useMemo(() => chatUtil.extractContent(chat), [chat]);
 
   useEffect(() => {
     md.current = new MarkdownIt({
@@ -133,12 +139,24 @@ export default function ChatPreview({
 
   return (
     <div className='flex-1 max-w-[calc(100vw-30px)] lg:max-w-[calc(100vw-440px)]'>
-      <div
-        ref={previewRef}
-        className={getThemeClass()}
-        dangerouslySetInnerHTML={{ __html: htmlContent }}
-        data-highlight-style={getHighlightStyle()}
-      />
+      {chat.status === 'wait' && (
+        <Loader2 className='mr-2 h-4 w-4 animate-spin' />
+      )}
+
+      {chat.status === 'error' && (
+        <p className='text-destructive flex flex-row gap-1'>
+          <X /> {chat.reason}
+        </p>
+      )}
+      {chat.status === 'incomplete' ||
+        (chat.status === 'complete' && (
+          <div
+            ref={previewRef}
+            className={getThemeClass()}
+            dangerouslySetInnerHTML={{ __html: htmlContent }}
+            data-highlight-style={getHighlightStyle()}
+          />
+        ))}
     </div>
   );
 }

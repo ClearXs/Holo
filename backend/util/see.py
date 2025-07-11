@@ -82,7 +82,6 @@ async def event_generator(
                     anext(gen),
                     timeout=0.1
                 )
-
                 if event["event"] == 'error':
                     raise ValueError(
                         "Error in GenEvent: " + event["message"])

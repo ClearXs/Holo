@@ -3,9 +3,9 @@ import R from './type';
 export type Thread = {
   id: string;
   title: string;
-  last_message_at: number;
   thread_metadata: Record<string, any>;
-  is_archived: boolean;
+  last_message_at?: number;
+  is_archived?: boolean;
   create_at?: number;
   create_by?: string;
 };

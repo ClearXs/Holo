@@ -17,7 +17,7 @@ import { useState } from 'react';
 import { Input } from '@/components/ui/input';
 
 export function NewChat() {
-  const t = useTranslations('record.chat');
+  const t = useTranslations('chat');
   const ct = useTranslations('common');
   const [name, setName] = useState('Untitled Chat');
 

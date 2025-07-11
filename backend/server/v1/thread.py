@@ -1,6 +1,6 @@
 from datetime import datetime
 from fastapi import APIRouter
-from sqlmodel import Session, select
+from sqlmodel import Session, col, select
 
 from backend.config.configure import Configure
 from backend.server.models import Thread
@@ -17,6 +17,9 @@ def list_thread(limit: int | None = None, is_archived: bool | None = None):
             stmt = stmt.where(Thread.is_archived == is_archived)
         if limit is not None:
             stmt.limit(limit)
+
+        stmt.order_by(col(Thread.create_by).desc())
+
         result = session.exec(stmt).all()
 
         return {"code": 200, "data": [{"title": r.title, "last_message_at": r.last_message_at, "id": r.id, "create_at": r.created_at, "is_archived": r.is_archived, "metadata": r.thread_metadata}
