@@ -20,6 +20,7 @@ from backend.llms.models_sync import retrieve_models, sync_llm_vendors
 from llama_index.core.base.llms.types import ChatMessage, MessageRole
 
 from backend.util.see import GenEvent, create_event_source_generator
+from backend.util.logger import logger
 
 router = APIRouter(prefix="/llm", tags=["llm"])
 
@@ -336,19 +337,7 @@ async def stream(request: Request,
     response = await agent.astream_chat(message)
     response_generator = response.async_response_gen()
 
-    async def gen() -> AsyncGenerator[GenEvent, None]:
-        complete = False
-        while not complete:
-            try:
-                data = await asyncio.wait_for(
-                    anext(response_generator),
-                    timeout=0.1
-                )
-                yield GenEvent(event="message", content=data)
-            except StopAsyncIteration:
-                complete = True
-
-    return create_event_source_generator(request=request, gen=gen())
+    return create_event_source_generator(request=request, gen=response_generator)
 
 
 def generate_thread(message: str, model: str, thread_key: str):

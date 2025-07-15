@@ -1,4 +1,5 @@
 import asyncio
+from dataclasses import dataclass
 import json
 from typing import AsyncGenerator, Literal, TypedDict, Union
 
@@ -9,6 +10,11 @@ from backend.util import logger
 
 Event = Union[Literal["progress", "start", "message", "token"
                       "end", "error", "done"], str]
+
+
+@dataclass
+class GeneratorConfig:
+    timeout: float = 1.0
 
 
 class GenEvent(TypedDict):
@@ -39,9 +45,11 @@ class GenEvent(TypedDict):
         return event
 
 
-def create_event_source_generator(request: Request, gen: AsyncGenerator[GenEvent, None]):
+def create_event_source_generator(request: Request,
+                                  gen: AsyncGenerator[GenEvent, None],
+                                  config: GeneratorConfig = GeneratorConfig(timeout=1.0)) -> EventSourceResponse:
     return EventSourceResponse(
-        event_generator(request, gen=gen),
+        event_generator(request, gen=gen, config=config),
         ping=None,
         media_type="text/event-stream",
         headers={
@@ -56,7 +64,8 @@ def create_event_source_generator(request: Request, gen: AsyncGenerator[GenEvent
 
 async def event_generator(
     request: Request,
-    gen: AsyncGenerator[GenEvent, None],
+    gen: AsyncGenerator[str, None],
+    config: GeneratorConfig = GeneratorConfig(timeout=0.1)
 ) -> AsyncGenerator[str, None]:
     last_event_time = asyncio.get_event_loop().time()
     complete = False
@@ -64,7 +73,6 @@ async def event_generator(
     try:
         last_event_time = asyncio.get_event_loop().time()
 
-        # begin
         yield ServerSentEvent(data=json.dumps({"event": 'start'}), event="start")
 
         while not complete:
@@ -78,14 +86,14 @@ async def event_generator(
                 yield ServerSentEvent(data="", event="heartbeat")
                 last_event_time = current_time
             try:
-                event = await asyncio.wait_for(
+                text = await asyncio.wait_for(
                     anext(gen),
-                    timeout=0.1
+                    timeout=config.timeout
                 )
-                if event["event"] == 'error':
-                    raise ValueError(
-                        "Error in GenEvent: " + event["message"])
-                yield ServerSentEvent(data=json.dumps(event), event=event["event"])
+
+                event = GenEvent.MESSAGE(text)
+
+                yield ServerSentEvent(data=json.dumps(event), event="message")
                 last_event_time = asyncio.get_event_loop().time()
             except StopAsyncIteration as e:
                 yield ServerSentEvent(data=json.dumps({"event": 'end'}), event="end")
@@ -93,6 +101,11 @@ async def event_generator(
                 break
             except asyncio.TimeoutError:
                 await asyncio.sleep(0.1)
+            except Exception as e:
+                logger.exception(e)
+                yield ServerSentEvent(data=json.dumps({"message": str(e), "event": 'error'}), event="error")
+                complete = True
+                break
 
     except Exception as e:
         logger.exception(e)

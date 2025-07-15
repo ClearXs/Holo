@@ -1,5 +1,13 @@
 import { useMemo, useRef } from 'react';
 
+type ChatEventLiteral =
+  | 'progress'
+  | 'start'
+  | 'message'
+  | 'token'
+  | 'end'
+  | 'error';
+
 export type ChatOptions = {
   message: string;
   thread_key?: string;
@@ -14,9 +22,9 @@ export type ChatOptions = {
 };
 
 export type ChatEvent = {
-  content: string;
-  event: 'progress' | 'start' | 'message' | 'token' | 'end' | 'error';
-  message: string;
+  content?: string;
+  event: ChatEventLiteral;
+  message?: string;
 };
 
 const useStreamChat = () => {
@@ -68,34 +76,41 @@ const useStreamChat = () => {
         let responseText = '';
 
         const messagePromise = () =>
-          new Promise<{ data?: any; done: boolean }>((resolve, reject) => {
-            function tokenHandler(event: Event) {
+          new Promise<{
+            data?: { content?: string };
+            done: boolean;
+            event: ChatEventLiteral;
+          }>((resolve, reject) => {
+            function messageHandler(event: Event) {
               try {
                 const parsedData = JSON.parse((event as MessageEvent).data);
-                const content = parsedData.content;
-                resolve({ data: { content }, done: false });
+                const content = parsedData.message;
+                resolve({ data: { content }, done: false, event: 'message' });
               } catch (e) {
                 reject(e);
               }
             }
 
             function endHandler() {
-              eventSource.removeEventListener('token', tokenHandler);
+              eventSource.removeEventListener('message', messageHandler);
               eventSource.removeEventListener('end', endHandler);
               eventSource.removeEventListener('error', errorHandler);
               eventSource.close();
-              resolve({ done: true });
+              resolve({ done: true, event: 'end' });
             }
 
             function errorHandler(error: Event) {
-              eventSource.removeEventListener('token', tokenHandler);
+              eventSource.removeEventListener('token', messageHandler);
               eventSource.removeEventListener('end', endHandler);
               eventSource.removeEventListener('error', errorHandler);
               eventSource.close();
               reject(error);
             }
 
-            eventSource.addEventListener('token', tokenHandler);
+            eventSource.addEventListener('start', () =>
+              resolve({ done: false, event: 'start' })
+            );
+            eventSource.addEventListener('message', messageHandler);
             eventSource.addEventListener('end', endHandler);
             eventSource.addEventListener('error', errorHandler);
 
@@ -117,7 +132,7 @@ const useStreamChat = () => {
               responseText += result.data.content;
               yield {
                 content: responseText,
-                event: 'message',
+                event: result.event,
                 message: '',
               } as ChatEvent;
             }

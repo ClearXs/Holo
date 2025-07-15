@@ -120,7 +120,6 @@ export function ChatInput() {
           const res = await threadApi.list();
           if (res.code === 200) {
             threadState.threads = res.data;
-            await sleep(100);
             threadState.setLatestIsCurrentThread();
           }
         }
