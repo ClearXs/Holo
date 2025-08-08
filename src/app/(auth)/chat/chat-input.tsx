@@ -48,12 +48,10 @@ export function ChatInput() {
     }
   }
 
-  // 对话
   async function handleSubmit() {
     if (text === '') return;
     setText('');
 
-    // 重置 textarea 的高度为默认值
     const textarea = document.querySelector('textarea');
     if (textarea) {
       textarea.style.height = 'auto';
@@ -116,16 +114,31 @@ export function ChatInput() {
       const signal = abortControllerRef.current.signal;
 
       for await (const r of gen) {
+        if (signal.aborted) {
+          messageState.update(assistantMessageId, {
+            content: {
+              ...assistantMessage.content,
+              blocks: [{ type: 'block_type', text: genContent }],
+            },
+            status: 'incomplete',
+            reason: 'Aborted by user',
+          });
+          break;
+        }
+
         if (r.event === 'start') {
-          const res = await threadApi.list();
-          if (res.code === 200) {
-            threadState.threads = res.data;
-            threadState.setLatestIsCurrentThread();
-          }
+          threadApi
+            .list()
+            .then((res) => {
+              if (res.code === 200) {
+                threadState.threads = res.data;
+              }
+            })
+            .catch(console.error);
         }
 
         if (r.event === 'message') {
-          genContent += r.content;
+          genContent = r.content || '';
           messageState.update(assistantMessageId, {
             content: {
               ...assistantMessage.content,
@@ -134,32 +147,31 @@ export function ChatInput() {
             status: 'incomplete',
           });
         } else if (r.event === 'error') {
-          messageState.update(assistantMessageId, {
-            content: {
-              ...assistantMessage.content,
-              blocks: [{ type: 'block_type', text: genContent }],
+          messageState.update(
+            assistantMessageId,
+            {
+              content: {
+                ...assistantMessage.content,
+                blocks: [{ type: 'block_type', text: genContent }],
+              },
+              status: 'error',
+              reason: r.message,
             },
-            status: 'error',
-            reason: r.message,
-          });
+            true
+          );
+          break;
         } else if (r.event === 'end') {
-          messageState.update(assistantMessageId, {
-            content: {
-              ...assistantMessage.content,
-              blocks: [{ type: 'block_type', text: genContent }],
+          messageState.update(
+            assistantMessageId,
+            {
+              content: {
+                ...assistantMessage.content,
+                blocks: [{ type: 'block_type', text: genContent }],
+              },
+              status: 'complete',
             },
-            status: 'complete',
-          });
-        }
-        if (signal.aborted) {
-          messageState.update(assistantMessageId, {
-            content: {
-              ...assistantMessage.content,
-              blocks: [{ type: 'block_type', text: genContent }],
-            },
-            status: 'incomplete',
-            reason: r.message,
-          });
+            true
+          );
           break;
         }
       }

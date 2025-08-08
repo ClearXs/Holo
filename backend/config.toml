@@ -1,18 +1,18 @@
-model = "deepseek-chat"
+model = "your-model"
 embeddings_model = "text-embedding-mxbai-embed-large-v1"
 rerank_model = "gpt-4.1-nano"
 data_dir = "./data"
 log_dir = "./log"
 
 [llm]
-model = "deepseek-chat"
-base_url = "https://api.deepseek.com"
-api_key = "sk-3d30b7826100423f8d062590764532d9"
+model = "your-model"
+base_url = "your-base-url"
+api_key = "your-api-key"
 
 [langfuse]
-public_key = "pk-lf-8379c704-0d5e-4eb0-bf27-1ba233ee4be2"
-secret_key = "sk-lf-9f3f7c33-b369-4308-8984-0d23457a52d9"
-host = "https://cloud.langfuse.com"
+public_key = "your-public-key"
+secret_key = "your-secret-key"
+host = "your-host"
 
 [database]
 database = "holo.db"
@@ -22,14 +22,14 @@ db_type = "sqlite"
 host = "local"
 
 [neo4j]
-url = "neo4j://74.48.78.226:7687"
+url = "neo4j://localhost:7687"
 username = "neo4j"
-password = "allio@123"
+password = "neo4j"
 
 [prompts]
 keyword_extract_prompt = "Some text is provided below. Given the text, extract up to {max_keywords} keywords from the text. Avoid stopwords.---------------------\\n{text}\\n---------------------\\nProvide keywords in the following comma-separated format: 'KEYWORDS: <keywords>'\\n"
 rewrite_query_prompt = ""
-recognition_docs_prompt = "你是一个有着大量提取数据经验的专家。现在需要你从给定的文本中，一步一步的思考，提取出其中的信息。\n\n## 要求\n1. 并按照表达的格式提取出来.\n2. 如果用户指出你的错误，请及时更改.\n3. 不要输出与给定文本中不相关的信息.\n4. 不要输出与给定例子中不相关的信息.\n5. 提取的结果化数据传入收集工具中，并等待用户确认是否需要对提取的数据进行评估.\n\n\n## 步骤\n1. 提取数据\n2. 传入收集工具中\n3. 等待用户下一步指示\n\n## 例子\n现在给你需要提取的信息：\n\n裸眼视力：\nOD（右眼）, OS（左眼）\n\n近视力：\nOD（右眼）, OS（左眼）\n\n视功能调节检查：\n\n负相对调节（NRA）\n\n正相对调节（PRA）\n\n调节反应（BCC）\n\n近点检查（NPC）\n\n\n视功能诊断结果：\n\n处理建议：\n"
+recognition_docs_prompt = "你是一个有着大量提取数据经验的专家。现在需要你从给定的文本中，一步一步的思考，提取出其中的信息。"
 recognition_picture_prompt = ""
 recognition_audio_prompt = ""
 qa_text_prompt = "Extract exactly {nums} question-answer pairs from the following text. Each pair should be concise, factual, and directly derived from the content. Return the result in the following JSON format:\n\n[\n  { \"question\": \"\", \"answer\": \"\" }\n]\n"
@@ -43,7 +43,7 @@ max_rollout_steps = 1
 exploration_constant = 1.4
 
 [searxng]
-base_url = "http://192.168.110.159:3030"
+base_url = "http://localhost:3030"
 
 [browser]
 type = "chromium"
@@ -54,7 +54,7 @@ lang = "en"
 
 [nltosql.llm]
 model = "qwen2.5-coder-7b-instruct"
-base_url = "http://192.168.110.191:30010/v1"
+base_url = "http://localhost:30010/v1"
 api_key = "chatbi"
 
 [agent.runtime]

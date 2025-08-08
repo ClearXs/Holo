@@ -120,14 +120,7 @@ const useStreamChat = () => {
         while (true) {
           try {
             const result = await messagePromise();
-            if (result.done) {
-              yield {
-                content: responseText,
-                event: 'end',
-                message: '',
-              } as ChatEvent;
-              break;
-            }
+
             if (result.data) {
               responseText += result.data.content;
               yield {
@@ -135,6 +128,15 @@ const useStreamChat = () => {
                 event: result.event,
                 message: '',
               } as ChatEvent;
+            }
+
+            if (result.done) {
+              yield {
+                content: responseText,
+                event: 'end',
+                message: '',
+              } as ChatEvent;
+              break;
             }
           } catch (error) {
             yield {

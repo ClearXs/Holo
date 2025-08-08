@@ -1,36 +1,168 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+Holo is a full-featured cross-platform private Retrieval-Augmented Generation (RAG) system that provides intelligent knowledge management, document processing, and AI Agent conversation capabilities.
 
-## Getting Started
+### ✨ Features
 
-First, run the development server:
+#### 🌐 Cross-Platform Support
+
+- **Web Application**: Modern web interface built with Next.js
+- **Desktop Application**: Native desktop experience powered by Tauri
+- **Mobile Friendly**: Responsive design supporting mobile device access
+- **Consistent Experience**: Unified user interface and functionality across platforms
+
+#### 🧠 Intelligent Knowledge Management
+
+- **Multi-modal Information Extraction**: Support for documents, images, audio, and video information extraction
+- **Smart Chunking**: Automatically split documents into optimal knowledge blocks
+- **Vector Retrieval**: Efficient semantic search and similarity matching
+- **Knowledge Graph**: Build structured knowledge relationship networks
+
+#### 📄 Document Processing
+
+- Support for multiple document formats: PDF, Word, PowerPoint, CSV, HTML, Markdown
+- Automatic content recognition and structured processing
+- Intelligent Q&A generation and preview functionality
+- Document chunking and vectorized storage
+
+#### 💬 AI Conversation System
+
+- Retrieval-augmented intelligent conversations
+- Support for multiple AI model integrations
+- Real-time Markdown rendering
+- Code highlighting and syntax support
+
+#### 🎨 Creative Tools
+
+- Integrated Novel editor with rich text editing support
+- AI-assisted writing and content generation
+- Mathematical formulas and chart support
+- Real-time collaboration and version control
+
+#### 🔧 Multi-Agent System
+
+- **Planner Agent**: Task planning and decomposition
+- **Coder Agent**: Code generation and analysis
+- **Reporter Agent**: Report generation and BI analysis
+- **Researcher Agent**: Research and information gathering
+
+### 🏗️ Technical Architecture
+
+#### Frontend Stack
+
+- **Framework**: Next.js 14 + TypeScript
+- **UI Components**: Tailwind CSS + shadcn/ui
+- **Editor**: TipTap + Novel
+- **State Management**: Zustand
+- **Form Handling**: React Hook Form + Zod
+
+#### Backend Stack
+
+- **Framework**: FastAPI + Python
+- **AI Integration**: LlamaIndex + Ollama
+- **Vector Database**: ChromaDB
+- **File Storage**: Local storage + multi-format support
+- **Memory Management**: File system caching
+
+#### Desktop Application
+
+- **Cross-Platform**: Tauri + Rust
+- **Local Deployment**: Completely offline operation
+- **System Integration**: Native desktop experience
+
+### 🚀 Quick Start
+
+#### Prerequisites
+
+- Node.js 18+
+- Python 3.12+
+- Rust (for Tauri)
+
+#### Install Dependencies
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+# Frontend dependencies
+npm install
+
+# Backend dependencies
+cd backend
+pip install -r requirements.txt
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+#### Start Development Environment
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+# Start frontend development server
+npm run dev
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+# Start backend service
+cd backend
+uvicorn main:app --reload
 
-## Learn More
+# Start Tauri desktop application
+npm run tauri dev
+```
 
-To learn more about Next.js, take a look at the following resources:
+#### Build for Production
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```bash
+# Build frontend
+npm run build
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+# Build desktop application
+npm run tauri build
+```
 
-## Deploy on Vercel
+### 📁 Project Structure
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+```
+holo/
+├── src/                          # Frontend source code
+│   ├── app/                      # Next.js page routing
+│   ├── components/               # Common components
+│   ├── features/                 # Feature modules
+│   │   ├── extraction/           # Information extraction
+│   │   ├── knowledge/            # Knowledge management
+│   │   ├── editor/               # Editor
+│   │   └── chunk/                # Chunking processing
+│   └── services/                 # API services
+├── backend/                      # Backend source code
+│   ├── agent/                    # Agent system
+│   ├── prompt/                   # Prompt templates
+│   └── services/                 # Business services
+├── src-tauri/                    # Tauri desktop application
+└── public/                       # Static assets
+```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+### 🔧 Main Features
+
+#### Knowledge Base Management
+
+- Create and manage multiple knowledge bases
+- Document upload and automatic processing
+- Intelligent chunking and vectorization
+- Retrieval testing and optimization
+
+#### Multi-modal Processing
+
+- Document information extraction: [`DocInformationExtraction`](src/features/extraction/components/doc-information-extraction.tsx)
+- Image information extraction: [`PictureInformationExtraction`](src/features/extraction/components/picture-information-extraction.tsx)
+- Multi-media processing: [`MultiModalInformationExtraction`](src/features/extraction/components/multi-modal-information-extraction.tsx)
+
+#### AI Conversation
+
+- Intelligent Q&A system
+- Contextual understanding
+- Multi-turn conversation support
+- Markdown rendering: [`MarkdownText`](src/components/assistant-ui/markdown-text.tsx)
+
+#### Code Editing
+
+- Syntax highlighting
+- Code completion
+- Real-time preview
+- Multi-language support
+
+### 📱 Platform Support
+
+- **🖥️ Desktop**: Windows 10+, macOS 10.15+, Linux (Ubuntu 18.04+)
+- **🌐 Web**: Modern browsers (Chrome 88+, Firefox 85+, Safari 14+)
+- **📱 Mobile**: iOS and Android support via PWA
